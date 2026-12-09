@@ -112,9 +112,21 @@ export const getCategoryRef = (booking, kind) => {
 const isObjectId = (value) =>
   typeof value === "string" && /^[0-9a-fA-F]{24}$/.test(value);
 
-export const buildDomainAnalytics = (bookingsInput, categoriesInput, kind) => {
+export const buildDomainAnalytics = (
+  bookingsInput,
+  categoriesInput,
+  kind,
+  catalogInput = []
+) => {
   const bookings = Array.isArray(bookingsInput) ? bookingsInput : [];
   const categories = Array.isArray(categoriesInput) ? categoriesInput : [];
+  // Bookings reference a service/product, not a category. Map each catalog
+  // item id to its category id so bookings land in the right category.
+  const itemCategory = {};
+  (Array.isArray(catalogInput) ? catalogInput : []).forEach((item) => {
+    const cat = item?.categoryId?._id || item?.categoryId;
+    if (item?._id && cat) itemCategory[String(item._id)] = String(cat);
+  });
 
   const categoryMap = {};
   categories.forEach((category) => {
@@ -153,7 +165,11 @@ export const buildDomainAnalytics = (bookingsInput, categoriesInput, kind) => {
     if (!booking) return;
 
     let categoryName = "Uncategorized";
-    const categoryRef = getCategoryRef(booking, kind);
+    const itemRef =
+      kind === "product" ? booking?.productId : booking?.serviceId;
+    const itemId = String(itemRef?._id || itemRef || "");
+    const categoryRef =
+      getCategoryRef(booking, kind) || itemCategory[itemId];
 
     if (categoryRef) {
       if (typeof categoryRef === "string") {

@@ -27,6 +27,8 @@ import {
 import {
   fetchCategories,
   fetchProducts,
+  fetchServices,
+  selectServices,
   selectServiceCategories,
   selectProductCategories,
   selectProducts,
@@ -86,6 +88,7 @@ export default function Dashboard() {
   const serviceCategories = useAppSelector(selectServiceCategories);
   const productCategories = useAppSelector(selectProductCategories);
   const products = useAppSelector(selectProducts);
+  const services = useAppSelector(selectServices);
 
   const hasExistingData =
     (serviceBookings && serviceBookings.length > 0) ||
@@ -133,6 +136,11 @@ export default function Dashboard() {
           .unwrap()
           .catch((error) => {
             console.warn("Service categories fetch warning:", error);
+          }),
+        dispatch(fetchServices({ force }))
+          .unwrap()
+          .catch((error) => {
+            console.warn("Services fetch warning:", error);
           }),
       ];
 
@@ -206,13 +214,23 @@ export default function Dashboard() {
   );
 
   const serviceAnalytics = useMemo(
-    () => buildDomainAnalytics(serviceBookings, serviceCategories, "service"),
-    [serviceBookings, serviceCategories]
+    () => buildDomainAnalytics(
+        serviceBookings,
+        serviceCategories,
+        "service",
+        services
+      ),
+    [serviceBookings, serviceCategories, services]
   );
 
   const productAnalytics = useMemo(
-    () => buildDomainAnalytics(productBookings, productCategories, "product"),
-    [productBookings, productCategories]
+    () => buildDomainAnalytics(
+        productBookings,
+        productCategories,
+        "product",
+        products
+      ),
+    [productBookings, productCategories, products]
   );
 
   const catalog = useMemo(() => {
@@ -490,7 +508,7 @@ export default function Dashboard() {
               label="Paid Bookings"
               value={kpiData.successPayments.toLocaleString("en-IN")}
               icon={FaCheckCircle}
-              subValue={`${kpiData.successRate.toFixed(1)}% success rate`}
+              subValue={`${kpiData.successRate.toFixed(1)}% of all bookings paid`}
               trend={kpiData.successTrend}
             />
             <KpiTile

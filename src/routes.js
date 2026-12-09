@@ -38,6 +38,7 @@ const Dashboard = lazy(() => import("views/Dashboard/Dashboard.js"));
 const Profile = lazy(() => import("views/Dashboard/Profile.js"));
 const SignIn = lazy(() => import("views/Pages/SignIn.js"));
 const AdminManagement = lazy(() => import("views/Dashboard/AdminManagement.js"));
+const SkillRequests = lazy(() => import("views/Dashboard/SkillRequests.js"));
 const UserManagement = lazy(() => import("views/Dashboard/UserManagement.js"));
 const ServiceManagement = lazy(() => import("views/Dashboard/ServiceManagement.js"));
 const ReportsManagement = lazy(() => import("views/Dashboard/ReportsManagement.js"));
@@ -114,6 +115,16 @@ const dashRoutes = [
     name: "Technician Management",
     icon: <FaUserGear color={ICON_COLOR} size={ICON_SIZE} />,
     element: <AdminManagement />,
+    layout: "/owner",
+    roles: ["owner", "admin"],
+    moduleKey: "technicians",
+    requiredAction: "view",
+  },
+  {
+    path: "/skill-requests",
+    name: "Skill Requests",
+    icon: <MdHomeRepairService color={ICON_COLOR} size={ICON_SIZE} />,
+    element: <SkillRequests />,
     layout: "/owner",
     roles: ["owner", "admin"],
     moduleKey: "technicians",

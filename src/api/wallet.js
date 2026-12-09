@@ -19,8 +19,9 @@ export const rejectWithdrawal = (id, body) =>
 export const cancelWithdrawal = (id, body) =>
   handle(apiClient.put(`/admin/wallet/withdrawal/${id}/cancel`, body));
 
+// QA R7: there is no /pay route; paying is mark-paid.
 export const payWithdrawal = (id, body) =>
-  handle(apiClient.put(`/admin/wallet/withdrawal/${id}/pay`, body));
+  handle(apiClient.post(`/admin/wallet/withdrawal/${id}/mark-paid`, body));
 
 export const getAutoPayoutSummary = () =>
   handle(apiClient.get("/admin/wallet/auto-payouts/summary"));
@@ -91,8 +92,9 @@ export const exportBulkPayments = (params) =>
 export const markWithdrawalPaid = (id, body) =>
   handle(apiClient.post(`/admin/wallet/withdrawal/${id}/mark-paid`, body));
 
+// QA R7: the backend route for retrying a failed payout is /re-pay.
 export const retryWithdrawal = (id, body = {}) =>
-  handle(apiClient.post(`/admin/wallet/withdrawal/${id}/retry`, body));
+  handle(apiClient.post(`/admin/wallet/withdrawal/${id}/re-pay`, body));
 
 export const revertPaidWithdrawal = (id, body) =>
   handle(apiClient.post(`/admin/wallet/withdrawal/${id}/revert-paid`, body));

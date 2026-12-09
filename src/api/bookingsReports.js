@@ -27,8 +27,6 @@ export const deleteRating = (id) =>
   handle(apiClient.delete(`/user/admin/ratings/${id}`));
 
 // Admin bookings / ratings ops (Postman folder 17, Routes/User.js)
-export const deleteBookingAsAdmin = (id) =>
-  handle(apiClient.delete(`/user/booking/admin/${id}`));
 
 export const listAdminRatings = (params) =>
   handle(apiClient.get("/user/admin/ratings", { params }));

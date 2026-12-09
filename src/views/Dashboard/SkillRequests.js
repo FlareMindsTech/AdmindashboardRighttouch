@@ -34,6 +34,9 @@ import { MobileCard, MobileCardActions } from "components/common/MobileCard";
 import StatusBadge from "components/common/StatusBadge";
 import { TableSkeleton } from "components/common";
 import { listSkillRequests, reviewSkillRequest } from "api/skillRequests";
+import { useAppSelector } from "store/hooks";
+import { selectRole, selectUser } from "store/slices/authSlice";
+import { hasActionPermission, isOwnerRole } from "config/accessPolicy";
 
 const BRAND = "#008080";
 
@@ -46,6 +49,11 @@ const statusColor = (s) => {
 
 export default function SkillRequests() {
   const toast = useAppToast();
+  const authUser = useAppSelector(selectUser);
+  const userRole = useAppSelector(selectRole);
+  const canReview =
+    isOwnerRole(userRole) ||
+    hasActionPermission(authUser || { role: userRole }, "technicians", "manage_skills");
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState(null);
@@ -95,6 +103,10 @@ export default function SkillRequests() {
 
   const submitReview = async () => {
     if (!reviewTarget) return;
+    if (action === "reject" && !remarks.trim()) {
+      toast.error("Add a reason when rejecting", { title: "Remarks required", duration: 3000, isClosable: true });
+      return;
+    }
     const id = reviewTarget._id || reviewTarget.requestId || reviewTarget.id;
     if (!id) return;
     setSubmitting(true);
@@ -181,7 +193,7 @@ export default function SkillRequests() {
                           />
                         </Td>
                         <Td>
-                          <Button size="xs" variant="brand" onClick={() => openReview(r)}>Review</Button>
+                          <Button size="xs" variant="brand" isDisabled={!canReview || r.status !== "pending"} onClick={() => openReview(r)}>Review</Button>
                         </Td>
                       </Tr>
                     ))}
@@ -196,7 +208,9 @@ export default function SkillRequests() {
                       label={r.status || "pending"}
                       variant="subtle"
                     />
-                    <MobileCardActions actions={[{ label: "Review", colorScheme: "teal", onClick: () => openReview(r) }]} />
+                    {canReview && r.status === "pending" && (
+                      <MobileCardActions actions={[{ label: "Review", colorScheme: "teal", onClick: () => openReview(r) }]} />
+                    )}
                   </MobileCard>
                 ))}
               </Box>
@@ -225,6 +239,17 @@ export default function SkillRequests() {
         }}
         secondaryAction={{ label: "Cancel", onClick: () => setReviewTarget(null) }}
       >
+        {reviewTarget && (
+          <Box mb={4} fontSize="sm">
+            <Text><b>Technician:</b> {techOf(reviewTarget)}{reviewTarget.technicianMobile ? ` (${reviewTarget.technicianMobile})` : ""}</Text>
+            <Text><b>Skill:</b> {skillOf(reviewTarget)}</Text>
+            <Text><b>Experience:</b> {reviewTarget.experienceYears ?? 0} yrs</Text>
+            <Text><b>Reason:</b> {reviewTarget.reason || "—"}</Text>
+            {Array.isArray(reviewTarget.documentUrls) && reviewTarget.documentUrls.length > 0 && (
+              <Text><b>Documents:</b> {reviewTarget.documentUrls.length} attached</Text>
+            )}
+          </Box>
+        )}
         <FormControl mb={3}>
           <FormLabel>Decision</FormLabel>
           <Select value={action} onChange={(e) => setAction(e.target.value)}>

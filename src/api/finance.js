@@ -9,7 +9,5 @@ export const getPaymentsLedger = (params) =>
   handle(apiClient.get("/admin/finance/payments", { params }));
 export const getTechnicianFinance = (technicianId) =>
   handle(apiClient.get(`/admin/finance/technician/${technicianId}`));
-export const getFinanceEarnings = (params) =>
-  handle(apiClient.get("/admin/finance/earnings", { params }));
 
 

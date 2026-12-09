@@ -2496,8 +2496,8 @@ export const getWithdrawalsWithFilter = async (options = {}) => {
 export const payWithdrawal = async (withdrawalId, payData) => {
   try {
     const token = getToken();
-    const response = await fetch(`${BASE_URL}/admin/wallet/withdrawal/${withdrawalId}/pay`, {
-      method: "PUT",
+    const response = await fetch(`${BASE_URL}/admin/wallet/withdrawal/${withdrawalId}/mark-paid`, {
+      method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(payData),
     });
@@ -3633,35 +3633,6 @@ export const getAllTechniciansForFinance = async () => {
   }
 };
 
-export const getFinanceEarnings = async (params = {}) => {
-  try {
-    const token = getToken();
-    const query = new URLSearchParams();
-    if (params && typeof params === "object") {
-      if (params.type) query.append("type", params.type);
-      if (params.month) query.append("month", params.month);
-      if (params.year) query.append("year", params.year);
-    }
-    const queryString = query.toString();
-    const url = queryString ? `${BASE_URL}/admin/finance/earnings?${queryString}` : `${BASE_URL}/admin/finance/earnings`;
-    const response = await fetch(url, {
-      method: "GET",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-    });
-    if (!response.ok) {
-      let serverMsg = "";
-      try {
-        const body = await response.json();
-        serverMsg = body.message || body.error || "";
-      } catch (e) { /* ignore */ }
-      throw new Error(serverMsg || `Error: ${response.status}`);
-    }
-    return await response.json();
-  } catch (error) {
-    console.error("Error fetching finance earnings:", error);
-    throw error;
-  }
-};
 
 
 // =========================================================

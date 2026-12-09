@@ -54,9 +54,6 @@
   "resolutions": {
     "react-error-overlay": "6.0.9"
   },
-  "overrides": {
-    "webpack": "5.97.1"
-  },
   "scripts": {
     "start": "node scripts/generate-env.js build && serve -s build -l ${PORT:-3000}",
     "start:prod": "node scripts/generate-env.js build && serve -s build -l ${PORT:-3000}",
@@ -92,8 +89,7 @@
     "gulp": "4.0.2",
     "gulp-append-prepend": "1.0.9",
     "mapshaper": "^0.7.101",
-    "prettier": "2.2.1",
-    "webpack": "5.97.1"
+    "prettier": "2.2.1"
   },
   "eslintConfig": {
     "extends": [

@@ -18,6 +18,7 @@ export const OWNER_ONLY_PATHS = Object.freeze([
   "/permissions",
   "/city-zones/create-district",
   "/skill-requests",
+  "/bank-change-requests",
 ]);
 
 export const ALWAYS_ALLOWED_AUTHENTICATED_PATHS = Object.freeze(["/profile"]);

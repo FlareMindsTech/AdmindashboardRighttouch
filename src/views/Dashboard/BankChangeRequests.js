@@ -1,0 +1,234 @@
+// src/views/Dashboard/BankChangeRequests.js — Technician bank change approvals (P17 #10).
+// A technician's edit of verified bank details waits here. Payouts keep going
+// to the current verified account until the Owner approves the new one.
+import React, { useState, useEffect, useCallback } from "react";
+import { useAppToast } from "components/feedback";
+import AppModal from "components/common/AppModal";
+import RefreshButton from "components/common/RefreshButton";
+import ErrorState from "components/feedback/ErrorState";
+import {
+  Box,
+  Button,
+  Flex,
+  Heading,
+  Text,
+  Table,
+  Tbody,
+  Td,
+  Th,
+  Thead,
+  Tr,
+  Center,
+  HStack,
+  Select,
+  Textarea,
+  FormControl,
+  FormLabel,
+  SimpleGrid,
+} from "@chakra-ui/react";
+import Card from "components/Card/Card.js";
+import CardBody from "components/Card/CardBody.js";
+import CardHeader from "components/Card/CardHeader.js";
+import { MobileCard, MobileCardActions } from "components/common/MobileCard";
+import StatusBadge from "components/common/StatusBadge";
+import { TableSkeleton } from "components/common";
+import { listBankChangeRequests, reviewBankChangeRequest } from "api/bankChangeRequests";
+import { useAppSelector } from "store/hooks";
+import { selectRole } from "store/slices/authSlice";
+import { isOwnerRole } from "config/accessPolicy";
+
+const statusColor = (s) => {
+  const v = String(s || "").toLowerCase();
+  if (v === "approved") return "green";
+  if (v === "rejected") return "red";
+  return "yellow";
+};
+
+const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "—");
+
+function BankBox({ title, bank }) {
+  const b = bank || {};
+  return (
+    <Box borderWidth="1px" borderRadius="md" p={3}>
+      <Text fontWeight="bold" mb={2}>{title}</Text>
+      <Text fontSize="sm"><b>Holder:</b> {b.accountHolderName || "—"}</Text>
+      <Text fontSize="sm"><b>Bank:</b> {b.bankName || "—"}</Text>
+      <Text fontSize="sm"><b>Account:</b> {b.accountNumberMasked || "—"}</Text>
+      <Text fontSize="sm"><b>IFSC:</b> {b.ifscCode || "—"}</Text>
+      <Text fontSize="sm"><b>Branch:</b> {b.branchName || "—"}</Text>
+      <Text fontSize="sm"><b>UPI:</b> {b.upiId || "—"}</Text>
+    </Box>
+  );
+}
+
+export default function BankChangeRequests() {
+  const toast = useAppToast();
+  const userRole = useAppSelector(selectRole);
+  const canReview = isOwnerRole(userRole);
+  const [rows, setRows] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState(null);
+  const [statusFilter, setStatusFilter] = useState("pending");
+
+  const [target, setTarget] = useState(null);
+  const [decision, setDecision] = useState("approve");
+  const [reason, setReason] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const fetchList = useCallback(async () => {
+    setLoading(true);
+    const { data, error } = await listBankChangeRequests({ status: statusFilter });
+    setLoading(false);
+    if (error) {
+      setLoadError(error);
+      toast.error(error, { title: "Failed to load bank change requests", duration: 3000, isClosable: true });
+      return;
+    }
+    setLoadError(null);
+    const list = data?.result ?? data?.data ?? data ?? [];
+    setRows(Array.isArray(list) ? list : []);
+  }, [statusFilter, toast]);
+
+  useEffect(() => {
+    fetchList();
+  }, [fetchList]);
+
+  const openReview = (row) => {
+    setTarget(row);
+    setDecision("approve");
+    setReason("");
+  };
+
+  const submitReview = async () => {
+    if (!target) return;
+    const approve = decision === "approve";
+    if (!approve && reason.trim().length < 3) {
+      toast.error("Add a reason when rejecting", { title: "Reason required", duration: 3000, isClosable: true });
+      return;
+    }
+    setSubmitting(true);
+    const { error } = await reviewBankChangeRequest(target.technicianId, { approve, reason: reason.trim() });
+    setSubmitting(false);
+    if (error) {
+      toast.error(error, { title: "Review failed", duration: 3000, isClosable: true });
+      return;
+    }
+    toast({ title: approve ? "Bank change approved" : "Bank change rejected", status: "success", duration: 2500, isClosable: true });
+    setTarget(null);
+    fetchList();
+  };
+
+  const techOf = (r) => r?.technicianName || r?.technicianId || "—";
+
+  return (
+    <Box pt={0}>
+      <Card>
+        <CardHeader>
+          <Flex justify="space-between" align="center" w="100%" wrap="wrap" gap={3}>
+            <Box>
+              <Heading size="md">Bank Change Requests</Heading>
+              <Text fontSize="sm" color="gray.500">
+                Payouts stay on the current verified account until a change is approved.
+              </Text>
+            </Box>
+            <HStack>
+              <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm">
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+              </Select>
+              <RefreshButton isLoading={loading} onClick={fetchList} aria-label="Refresh bank change requests" />
+            </HStack>
+          </Flex>
+        </CardHeader>
+        <CardBody>
+          {loadError ? (
+            <ErrorState compact error={loadError} title="Could not load bank change requests" onRetry={fetchList} />
+          ) : loading ? (
+            <Box py={4}><TableSkeleton rows={6} columns={5} /></Box>
+          ) : rows.length === 0 ? (
+            <Center py={10}><Text color="gray.500">No bank change requests.</Text></Center>
+          ) : (
+            <>
+              <Box overflowX="auto" display={{ base: "none", md: "block" }}>
+                <Table variant="simple" size="sm">
+                  <Thead>
+                    <Tr>
+                      <Th>Technician</Th>
+                      <Th>Current account</Th>
+                      <Th>Requested account</Th>
+                      <Th>Requested</Th>
+                      <Th>Status</Th>
+                      <Th>Actions</Th>
+                    </Tr>
+                  </Thead>
+                  <Tbody>
+                    {rows.map((r) => (
+                      <Tr key={r.technicianId}>
+                        <Td>
+                          {techOf(r)}
+                          {r.technicianMobile ? <Text fontSize="xs" color="gray.500">{r.technicianMobile}</Text> : null}
+                        </Td>
+                        <Td fontSize="sm">{r.current?.bankName || "—"} {r.current?.accountNumberMasked || ""}</Td>
+                        <Td fontSize="sm">{r.requested?.bankName || "—"} {r.requested?.accountNumberMasked || ""}</Td>
+                        <Td fontSize="xs">{fmtDate(r.requestedAt)}</Td>
+                        <Td><StatusBadge colorScheme={statusColor(r.status)} label={r.status} variant="subtle" /></Td>
+                        <Td>
+                          <Button size="xs" variant="brand" isDisabled={!canReview || r.status !== "pending"} onClick={() => openReview(r)}>
+                            Review
+                          </Button>
+                        </Td>
+                      </Tr>
+                    ))}
+                  </Tbody>
+                </Table>
+              </Box>
+              <Box display={{ base: "block", md: "none" }}>
+                {rows.map((r) => (
+                  <MobileCard key={r.technicianId} title={techOf(r)} subtitle={`${r.requested?.bankName || ""} ${r.requested?.accountNumberMasked || ""}`}>
+                    <StatusBadge colorScheme={statusColor(r.status)} label={r.status} variant="subtle" />
+                    {canReview && r.status === "pending" && (
+                      <MobileCardActions actions={[{ label: "Review", colorScheme: "teal", onClick: () => openReview(r) }]} />
+                    )}
+                  </MobileCard>
+                ))}
+              </Box>
+            </>
+          )}
+        </CardBody>
+      </Card>
+
+      <AppModal
+        isOpen={Boolean(target)}
+        onClose={() => setTarget(null)}
+        title="Review bank change"
+        size="lg"
+        primaryAction={{ label: "Submit", onClick: submitReview, isLoading: submitting, colorScheme: "teal" }}
+        secondaryAction={{ label: "Cancel", onClick: () => setTarget(null) }}
+      >
+        {target && (
+          <>
+            <Text mb={3} fontSize="sm">
+              <b>Technician:</b> {techOf(target)}{target.technicianMobile ? ` (${target.technicianMobile})` : ""}
+            </Text>
+            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3} mb={4}>
+              <BankBox title="Current (verified)" bank={target.current} />
+              <BankBox title="Requested" bank={target.requested} />
+            </SimpleGrid>
+          </>
+        )}
+        <FormControl mb={3}>
+          <FormLabel>Decision</FormLabel>
+          <Select value={decision} onChange={(e) => setDecision(e.target.value)}>
+            <option value="approve">Approve: payouts move to the new account</option>
+            <option value="reject">Reject: keep the current account</option>
+          </Select>
+        </FormControl>
+        <FormControl>
+          <FormLabel>Reason {decision === "reject" ? "(required)" : "(optional)"}</FormLabel>
+          <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Shown to the technician when rejected" />
+        </FormControl>
+      </AppModal>
+    </Box>
+  );
+}

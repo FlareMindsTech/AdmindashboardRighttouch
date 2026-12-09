@@ -32,6 +32,7 @@ import * as addresses from "./addresses";
 import * as quotations from "./quotations";
 import * as adminKyc from "./adminKyc";
 import * as skillRequests from "./skillRequests";
+import * as bankChangeRequests from "./bankChangeRequests";
 import * as productDashboard from "./productDashboard";
 import * as adminPayments from "./adminPayments";
 import * as dispatch from "./dispatch";
@@ -65,6 +66,7 @@ export {
   quotations,
   adminKyc,
   skillRequests,
+  bankChangeRequests,
   productDashboard,
   adminPayments,
   dispatch,
@@ -99,6 +101,7 @@ export default {
   quotations,
   adminKyc,
   skillRequests,
+  bankChangeRequests,
   productDashboard,
   adminPayments,
   dispatch,

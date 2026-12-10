@@ -542,7 +542,7 @@ export default function TechnicianPayouts() {
               >
                 Export
               </MenuButton>
-              <MenuList fontSize="xs" shadow="xl" borderRadius="12px" py={1.5} minW="220px">
+              <MenuList zIndex={1000} fontSize="xs" shadow="xl" borderRadius="12px" py={1.5} minW="220px">
                 <MenuItem icon={<FaFileCsv color="#008080" size={14} />} onClick={handleExportAll}>
                   Export Filtered CSV ({withdrawals.length} records)
                 </MenuItem>

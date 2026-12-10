@@ -86,6 +86,8 @@ export const normalizeWithdrawal = (item = {}) => {
 
   return {
     ...item,
+    // The details endpoint returns `withdrawalId`; the list returns `_id`.
+    _id: item._id ?? item.withdrawalId,
     payoutCode,
     proofUrl,
     requestedAmountPaise,

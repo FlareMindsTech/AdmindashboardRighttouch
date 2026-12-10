@@ -66,8 +66,16 @@ const serveJsonSrc = path.join(projectRoot, "serve.json");
 const serveJsonDest = path.join(projectRoot, "build", "serve.json");
 if (fs.existsSync(serveJsonSrc) && fs.existsSync(path.join(projectRoot, "build"))) {
   try {
-    fs.copyFileSync(serveJsonSrc, serveJsonDest);
-  } catch (err) {}
+    // "public" is relative to the served folder. Inside build/ it would point
+    // at build/build and every request would return 404, so leave it out.
+    const { public: _public, ...serveConfig } = JSON.parse(
+      fs.readFileSync(serveJsonSrc, "utf8")
+    );
+    fs.writeFileSync(serveJsonDest, `${JSON.stringify(serveConfig, null, 2)}
+`, "utf8");
+  } catch (err) {
+    console.error("[generate-env] Error writing build/serve.json:", err.message);
+  }
 }
 
 console.log(`[generate-env] Active REACT_APP_API_BASE_URL: ${envConfig.REACT_APP_API_BASE_URL}`);

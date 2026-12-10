@@ -453,6 +453,18 @@ export default function TechnicianWalletDetailsCard({
                   </Badge>
 
                   {/* Actions for this technician */}
+                  {onOpenSendMoney && (
+                    <Button
+                      size="xs"
+                      colorScheme="teal"
+                      variant="solid"
+                      leftIcon={<FaPaperPlane />}
+                      isDisabled={Boolean(eligibility.payoutBlocked)}
+                      onClick={() => onOpenSendMoney(overview.technician)}
+                    >
+                      Pay Technician
+                    </Button>
+                  )}
                   {onFilterTableByTech && (
                     <Button
                       size="xs"

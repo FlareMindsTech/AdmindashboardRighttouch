@@ -18,6 +18,7 @@ export const OWNER_ONLY_PATHS = Object.freeze([
   "/permissions",
   "/city-zones/create-district",
   "/skill-requests",
+  "/bank-change-requests",
 ]);
 
 export const ALWAYS_ALLOWED_AUTHENTICATED_PATHS = Object.freeze(["/profile"]);
@@ -43,7 +44,7 @@ export const ADMIN_PERMISSION_MODULES = Object.freeze([
     label: "Technician Management",
     description:
       "Manage technicians, KYC/bank verification, training, base location, district coverage, and work status inside assigned districts.",
-    paths: ["/admin-management"],
+    paths: ["/admin-management", "/skill-requests"],
     actions: [
       {
         key: "view",
@@ -80,6 +81,12 @@ export const ADMIN_PERMISSION_MODULES = Object.freeze([
         label: "Manage District Coverage",
         description:
           "Grant or revoke assigned district coverage for technicians.",
+      },
+      {
+        key: "manage_skills",
+        label: "Review Skill Requests",
+        description:
+          "Approve or reject technician requests to add a service skill.",
       },
     ],
   },

@@ -336,7 +336,7 @@ export default function CategoryPerformancePanel({
 
         <SimpleGrid columns={3} spacing={2.5} mt={5}>
           <MiniMetric
-            label="Success"
+            label={kind === "product" ? "Orders paid" : "Bookings paid"}
             value={`${successRate.toFixed(1)}%`}
             isDark={isDark}
           />

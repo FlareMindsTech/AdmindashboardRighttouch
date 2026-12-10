@@ -131,21 +131,11 @@ const doRefresh = async ({ staleToken, staleRefreshToken } = {}) => {
 
   let response;
   try {
-    try {
-      response = await refreshClient.post("/admin/auth/refresh", {
-        refresh_token: refreshToken,
-        refreshToken,
-      });
-    } catch (adminErr) {
-      if (adminErr.response?.status === 404) {
-        response = await refreshClient.post("/user/auth/refresh", {
-          refresh_token: refreshToken,
-          refreshToken,
-        });
-      } else {
-        throw adminErr;
-      }
-    }
+    // QA R7: the backend serves refresh only at /user/auth/refresh (all roles).
+    response = await refreshClient.post("/user/auth/refresh", {
+      refresh_token: refreshToken,
+      refreshToken,
+    });
   } catch (err) {
     const status = err.response?.status || 0;
     const code = err.response?.data?.code || "";

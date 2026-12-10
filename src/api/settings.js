@@ -19,19 +19,13 @@ export const updateAutoPayoutSettings = (body) =>
   handle(apiClient.put("/admin/settings/auto-payout", body));
 
 // Withdrawal Configuration & Limits (Manual Payouts)
+// QA R7: served at /admin/settings/auto-payout only. The old catch-all
+// fallback re-sent a rejected PUT (403/400) to the second route.
 export const getWithdrawalSettings = () =>
-  handle(
-    apiClient
-      .get("/admin/settings/withdrawal")
-      .catch(() => apiClient.get("/admin/settings/auto-payout"))
-  );
+  handle(apiClient.get("/admin/settings/auto-payout"));
 
 export const updateWithdrawalSettings = (body) =>
-  handle(
-    apiClient
-      .put("/admin/settings/withdrawal", body)
-      .catch(() => apiClient.put("/admin/settings/auto-payout", body))
-  );
+  handle(apiClient.put("/admin/settings/auto-payout", body));
 
 
 // Global INCLUSIVE GST rate — single source of truth for service pricing.

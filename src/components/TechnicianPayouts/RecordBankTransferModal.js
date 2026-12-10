@@ -36,7 +36,7 @@ import {
   FaFileUpload,
   FaUniversity,
 } from "react-icons/fa";
-import { markWithdrawalPaid, uploadPayoutReceipt } from "api/wallet";
+import { getWithdrawalDetails, markWithdrawalPaid, uploadPayoutReceipt } from "api/wallet";
 import { parseRupeesToPaise } from "utils/money";
 import { formatInr } from "./FinancialBreakdown";
 import { normalizeWithdrawal } from "./withdrawalNormalize";
@@ -66,6 +66,7 @@ export default function RecordBankTransferModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const submittingRef = useRef(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [fullBank, setFullBank] = useState(null);
 
   const normalized = useMemo(() => normalizeWithdrawal(withdrawal || {}), [withdrawal]);
   const initialNetPaise = normalized.netPayoutAmountPaise || 0;
@@ -101,6 +102,28 @@ export default function RecordBankTransferModal({
       setIsSubmitting(false);
     }
   }, [isOpen, initialNetPaise, normalized.tdsDeductedPaise, normalized.tdsSection, normalized.proofUrl]);
+
+  // The list only carries masked bank details, so load the full ones to pay to.
+  const withdrawalId = normalized._id;
+  useEffect(() => {
+    setFullBank(null);
+    if (!isOpen || !withdrawalId) return undefined;
+    let active = true;
+    getWithdrawalDetails(withdrawalId).then(({ data, error }) => {
+      if (!active) return;
+      const bankDetails = (data?.result || data)?.bankDetails;
+      if (error || !bankDetails) {
+        setErrorMsg(
+          `Could not load the full bank details${error ? `: ${error}` : "."} Do not transfer until they load.`
+        );
+        return;
+      }
+      setFullBank(bankDetails);
+    });
+    return () => {
+      active = false;
+    };
+  }, [isOpen, withdrawalId]);
 
   const handleTdsChange = (val) => {
     setTdsRupees(val);
@@ -209,7 +232,7 @@ export default function RecordBankTransferModal({
         utr: trimmedUtr,
         payoutMode,
         paymentMode: payoutMode,
-        transferDate: transferDate.toISOString(),
+        paidAt: transferDate.toISOString(),
         confirmedAmountPaise: effectiveNetPaise,
         tdsDeductedPaise: effectiveTdsPaise,
         tdsSection: effectiveTdsPaise > 0 ? tdsSection : undefined,
@@ -217,7 +240,7 @@ export default function RecordBankTransferModal({
         adminNote: adminNote.trim() || undefined,
       };
 
-      const { data, error } = await markWithdrawalPaid(withdrawal._id, payload);
+      const { data, error } = await markWithdrawalPaid(withdrawalId, payload);
 
       if (error) {
         setErrorMsg(error);
@@ -227,7 +250,7 @@ export default function RecordBankTransferModal({
 
       toast({
         title: "Bank Transfer Recorded",
-        description: `Disbursement #${withdrawal._id} recorded as paid with UTR ${trimmedUtr}. Reserve released & ledger debited.`,
+        description: `Disbursement #${withdrawalId} recorded as paid with UTR ${trimmedUtr}. Reserve released & ledger debited.`,
         status: "success",
         duration: 5000,
         isClosable: true,
@@ -262,6 +285,7 @@ export default function RecordBankTransferModal({
       : "Technician");
 
   const bank =
+    fullBank ||
     withdrawal?.bankDetails ||
     withdrawal?.technician?.bankDetails ||
     withdrawal?.technicianId?.bankDetails ||
@@ -307,7 +331,7 @@ export default function RecordBankTransferModal({
                 Record Manual Bank Transfer
               </Text>
               <Text fontSize="xs" color="teal.200" fontFamily="mono">
-                Withdrawal #{withdrawal?._id} • {techName}
+                Withdrawal #{withdrawalId} • {techName}
               </Text>
             </Box>
           </HStack>

@@ -61,6 +61,11 @@ const downloadCsv = (rows) => {
     "Withdrawal ID",
     "Booking ID",
     "Note",
+    "Payout Status",
+    "Approved By",
+    "Paid By",
+    "UTR",
+    "Paid At",
   ];
   const lines = rows.map((row) => {
     const grossPaise = row.grossAmountPaise ?? row.amountPaise ?? 0;
@@ -89,6 +94,11 @@ const downloadCsv = (rows) => {
       row.withdrawalId,
       row.bookingId,
       row.reasonNote || row.note || row.reason,
+      row.payout?.status,
+      row.payout?.approvedBy,
+      row.payout?.paidBy,
+      row.payout?.utr,
+      row.payout?.paidAt ? new Date(row.payout.paidAt).toISOString() : "",
     ]
       .map(sanitize)
       .join(",");
@@ -332,6 +342,7 @@ export default function WalletTransactionsTab() {
               <Th fontSize="2xs" isNumeric>Net</Th>
               <Th fontSize="2xs" isNumeric>Balance After</Th>
               <Th fontSize="2xs">Created By</Th>
+              <Th fontSize="2xs">Payout</Th>
               <Th fontSize="2xs">Note</Th>
             </Tr>
           </Thead>
@@ -339,12 +350,12 @@ export default function WalletTransactionsTab() {
             {loading ? (
               Array.from({ length: 6 }).map((_, i) => (
                 <Tr key={i}>
-                  <Td colSpan={10}><Skeleton height="30px" /></Td>
+                  <Td colSpan={11}><Skeleton height="30px" /></Td>
                 </Tr>
               ))
             ) : rows.length === 0 ? (
               <Tr>
-                <Td colSpan={10} py={12}>
+                <Td colSpan={11} py={12}>
                   <Center>
                     <VStack spacing={2}>
                       <Icon as={FaWallet} boxSize={8} color="gray.400" />
@@ -389,10 +400,10 @@ export default function WalletTransactionsTab() {
                     <Td fontSize="xs" isNumeric>
                       {formatInr(grossPaise)}
                     </Td>
-                    <Td fontSize="xs" isNumeric color="gray.500">
+                    <Td fontSize="xs" isNumeric color="gray.500" whiteSpace="nowrap">
                       {commGstPaise > 0 ? `-${formatInr(commGstPaise)}` : "—"}
                     </Td>
-                    <Td fontSize="xs" fontWeight="800" isNumeric color={isCredit ? "green.600" : "red.600"}>
+                    <Td fontSize="xs" fontWeight="800" isNumeric whiteSpace="nowrap" color={isCredit ? "green.600" : "red.600"}>
                       {netPaise >= 0 ? "+" : "-"}{formatInr(Math.abs(netPaise))}
                     </Td>
                     <Td fontSize="xs" fontWeight="700" isNumeric color={row.balanceAfterPaise < 0 ? "red.500" : undefined}>
@@ -401,8 +412,32 @@ export default function WalletTransactionsTab() {
                     <Td fontSize="2xs">
                       <Text fontWeight="600">{row.createdBy?.label || "SYSTEM"}</Text>
                     </Td>
-                    <Td fontSize="2xs" color="gray.500" maxW="240px" noOfLines={2}>
-                      {row.reasonNote || row.note || row.reason || "—"}
+                    <Td fontSize="2xs" minW="150px">
+                      {row.payout ? (
+                        <VStack align="start" spacing={0.5}>
+                          <Badge colorScheme={row.payout.status === "paid" ? "green" : "orange"} fontSize="2xs">
+                            {String(row.payout.status || "").replace(/_/g, " ")}
+                          </Badge>
+                          {row.payout.paidBy ? (
+                            <Text fontWeight="600">Paid by {row.payout.paidBy}</Text>
+                          ) : row.payout.approvedBy ? (
+                            <Text fontWeight="600">Approved by {row.payout.approvedBy}</Text>
+                          ) : null}
+                          {row.payout.utr && (
+                            <Text color="gray.500">
+                              {[row.payout.payoutMode, row.payout.utr].filter(Boolean).join(" · ")}
+                            </Text>
+                          )}
+                          {row.payout.paidAt && (
+                            <Text color="gray.500">{new Date(row.payout.paidAt).toLocaleString("en-IN")}</Text>
+                          )}
+                        </VStack>
+                      ) : (
+                        "—"
+                      )}
+                    </Td>
+                    <Td fontSize="2xs" color="gray.500" maxW="240px">
+                      <Text noOfLines={2}>{row.reasonNote || row.note || row.reason || "—"}</Text>
                     </Td>
                   </Tr>
                 );

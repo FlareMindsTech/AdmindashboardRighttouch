@@ -1073,6 +1073,10 @@ export default function ComplaintManagement() {
   };
 
   // Helper to extract booking/item details
+  const complaintPhotos = (c) => [
+    ...new Set([c.image, ...(c.customerEvidence || [])].filter(Boolean)),
+  ];
+
   const getComplaintItemDetails = (c) => {
     if (!c) return { name: "N/A", type: "SERVICE", ref: "—", cost: 0 };
     const isProd = c.bookingType === "product" || c.productId;
@@ -1201,7 +1205,7 @@ export default function ComplaintManagement() {
                           >
                             #{String(cid).slice(-8)}
                           </Badge>
-                          {c.image && (
+                          {complaintPhotos(c).length > 0 && (
                             <Badge colorScheme="blue" fontSize="3xs" borderRadius="full">
                               Photo Evidence
                             </Badge>
@@ -1985,25 +1989,60 @@ export default function ComplaintManagement() {
                   </Text>
                 </Box>
 
-                {/* Dispute Evidence Image */}
-                {selectedComplaint.image && (
+                {/* Details the customer added after filing */}
+                {(selectedComplaint.internalNotes || []).some((n) => n.addedByRole === "Customer") && (
+                  <Box>
+                    <Text fontSize="xs" fontWeight="800" color="gray.500" textTransform="uppercase" mb={2}>
+                      Added by Customer
+                    </Text>
+                    <VStack align="stretch" spacing={2}>
+                      {selectedComplaint.internalNotes
+                        .filter((n) => n.addedByRole === "Customer")
+                        .map((n, i) => (
+                          <Box
+                            key={n._id || i}
+                            p={3}
+                            borderRadius="md"
+                            bg={isDark ? "gray.850" : "white"}
+                            border="1px solid"
+                            borderColor={isDark ? "gray.700" : "gray.200"}
+                          >
+                            <Text fontSize="xs" color={isDark ? "gray.200" : "gray.800"}>
+                              {String(n.note || "").replace(/^Customer replied: /, "")}
+                            </Text>
+                            <Text fontSize="3xs" color="gray.400" mt={1}>
+                              {formatDate(n.createdAt)}
+                            </Text>
+                          </Box>
+                        ))}
+                    </VStack>
+                  </Box>
+                )}
+
+                {/* Dispute Evidence Images */}
+                {complaintPhotos(selectedComplaint).length > 0 && (
                   <Box>
                     <Text fontSize="xs" fontWeight="800" color="gray.500" textTransform="uppercase" mb={2}>
                       Dispute Evidence Attachment
                     </Text>
-                    <Image
-                      src={selectedComplaint.image}
-                      alt="Dispute Evidence"
-                      maxH="220px"
-                      w="100%"
-                      borderRadius="lg"
-                      objectFit="cover"
-                      cursor="pointer"
-                      onClick={() => setPreviewImage(selectedComplaint.image)}
-                      border="1px solid"
-                      borderColor={isDark ? "gray.700" : "gray.200"}
-                      fallback={<Text fontSize="xs" color="gray.400">Image attachment could not be loaded</Text>}
-                    />
+                    <Flex wrap="wrap" gap={2}>
+                      {complaintPhotos(selectedComplaint).map((src) => (
+                        <Image
+                          key={src}
+                          src={src}
+                          alt="Dispute Evidence"
+                          boxSize="120px"
+                          borderRadius="lg"
+                          objectFit="cover"
+                          cursor="pointer"
+                          onClick={() => setPreviewImage(src)}
+                          border="1px solid"
+                          borderColor={isDark ? "gray.700" : "gray.200"}
+                          fallbackStrategy="onError"
+                          fallback={<Text fontSize="xs" color="gray.400">Image attachment could not be loaded</Text>}
+                        />
+                      ))}
+                    </Flex>
                   </Box>
                 )}
 

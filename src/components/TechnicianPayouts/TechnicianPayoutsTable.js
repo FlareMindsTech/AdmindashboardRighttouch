@@ -1,6 +1,7 @@
 import React from "react";
 import { useAppToast, ErrorState } from "components/feedback";
 import {
+  Portal,
   Table,
   Thead,
   Tbody,
@@ -621,7 +622,8 @@ export default function TechnicianPayoutsTable({
                             aria-label="More Options"
                           />
                         </Tooltip>
-                        <MenuList fontSize="xs" shadow="xl" borderRadius="12px" py={1} minW="210px">
+                        <Portal>
+                        <MenuList fontSize="xs" shadow="xl" borderRadius="12px" py={1} minW="210px" zIndex={1400}>
                           <MenuItem icon={<FaEye />} onClick={() => onViewDetails && onViewDetails(item)}>
                             View Full Details Drawer
                           </MenuItem>
@@ -688,6 +690,7 @@ export default function TechnicianPayoutsTable({
                             Copy Withdrawal ID
                           </MenuItem>
                         </MenuList>
+                        </Portal>
                       </Menu>
                     </HStack>
                   </Td>

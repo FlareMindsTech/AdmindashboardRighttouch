@@ -49,8 +49,9 @@ export default function ServicesTab({ form, updateField }) {
         setLoading(true);
         setLoadError(null);
         const res = await getAllServices();
+        if (res?.error) throw new Error(res.error);
         if (isMounted) {
-          const list = normalizeServices(res);
+          const list = normalizeServices(res?.data);
           setServices(Array.isArray(list) ? list : []);
         }
       } catch (err) {

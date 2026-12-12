@@ -575,7 +575,7 @@ export default function WalletsTab() {
                         </Thead>
                         <Tbody>
                           {selectedCustomer.recentTransactions.map((tx) => {
-                            const { sign, color } = getTransactionSignAndColor(tx.type);
+                            const { sign, textColor: color } = getTransactionSignAndColor(tx.type);
                             return (
                               <Tr key={tx._id}>
                                 <Td>

@@ -40,6 +40,8 @@ export function useRewardPolicy() {
   const [error, setError] = useState(null);
   const [policyData, setPolicyData] = useState(null);
   const [policyHistory, setPolicyHistory] = useState([]);
+  // True only after a successful load that found no active policy.
+  const [noPolicy, setNoPolicy] = useState(false);
   const [form, setForm] = useState(DEFAULT_POLICY_FORM);
   const [savedBaseline, setSavedBaseline] = useState(DEFAULT_POLICY_FORM);
   const [confirmModalOpen, setConfirmModalOpen] = useState(false);
@@ -51,11 +53,12 @@ export function useRewardPolicy() {
       setLoading(true);
       setError(null);
       const res = await getRewardPolicy();
-      const active = res?.result?.active || res?.result || null;
+      const active = res?.result?.active || null;
       const history = res?.result?.history || [];
 
+      setPolicyData(active);
+      setNoPolicy(!active);
       if (active) {
-        setPolicyData(active);
         const mapped = {
           earningEnabled: active.earningEnabled !== false,
           redemptionEnabled: Boolean(active.redemptionEnabled),
@@ -108,8 +111,8 @@ export function useRewardPolicy() {
 
   // Track whether form has unsaved modifications
   const isDirty = useMemo(() => {
-    return JSON.stringify(form) !== JSON.stringify(savedBaseline);
-  }, [form, savedBaseline]);
+    return noPolicy || JSON.stringify(form) !== JSON.stringify(savedBaseline);
+  }, [form, savedBaseline, noPolicy]);
 
   const updateField = useCallback((field, value) => {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -196,6 +199,7 @@ export function useRewardPolicy() {
     saving,
     error,
     policyData,
+    noPolicy,
     policyHistory,
     form,
     setForm,

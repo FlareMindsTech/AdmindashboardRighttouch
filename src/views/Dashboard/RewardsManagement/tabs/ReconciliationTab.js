@@ -53,7 +53,9 @@ export default function ReconciliationTab() {
   const recon = data?.reconciliation || {};
   const wallets = data?.wallets || {};
   const discrepancy = recon.discrepancy ?? (data?.outstandingCoins != null && recon.ledgerNet != null ? data.outstandingCoins - recon.ledgerNet : 0);
-  const isBalanced = discrepancy === 0;
+  // Customers whose coin lots do not add up to their wallet balance.
+  const lotMismatches = Number(recon.lotMismatchedCustomers || 0);
+  const isBalanced = discrepancy === 0 && lotMismatches === 0;
 
   return (
     <VStack spacing={6} align="stretch">
@@ -250,7 +252,11 @@ export default function ReconciliationTab() {
                     {discrepancy.toLocaleString("en-IN")}
                   </Text>
                   <Text fontSize="xs" color={isBalanced ? "green.700" : "red.700"} fontWeight="bold">
-                    {isBalanced ? "Zero coins drift. Perfectly matched." : "Discrepancy requires investigation."}
+                    {isBalanced
+                      ? "Zero coins drift. Perfectly matched."
+                      : lotMismatches > 0
+                      ? `${lotMismatches} customer(s) have coin lots that do not match their wallet.`
+                      : "Discrepancy requires investigation."}
                   </Text>
                 </Box>
 

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
+  Portal,
   Alert,
   AlertIcon,
   Avatar,
@@ -832,7 +833,8 @@ export default function PermissionsManagement() {
                                 >
                                   Copy from Admin
                                 </MenuButton>
-                                <MenuList fontSize="xs" shadow="lg" maxH="240px" overflowY="auto">
+                                <Portal>
+                                <MenuList fontSize="xs" shadow="lg" maxH="240px" overflowY="auto" zIndex={1400}>
                                   {otherAdmins.map((other) => {
                                     const otherName =
                                       `${other.fname || ""} ${other.lname || ""}`.trim() ||
@@ -849,6 +851,7 @@ export default function PermissionsManagement() {
                                     );
                                   })}
                                 </MenuList>
+                                </Portal>
                               </Menu>
                             )}
 

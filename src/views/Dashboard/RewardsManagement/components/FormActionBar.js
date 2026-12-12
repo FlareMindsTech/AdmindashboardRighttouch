@@ -5,6 +5,7 @@ import { FaExclamationCircle, FaUndo, FaCheck } from "react-icons/fa";
 
 export default function FormActionBar({
   isDirty,
+  isNew = false,
   onReset,
   onSave,
   saving = false,
@@ -37,10 +38,12 @@ export default function FormActionBar({
           <Icon as={FaExclamationCircle} color="yellow.400" boxSize={4} />
           <Box>
             <Text fontSize="sm" fontWeight="bold">
-              Unsaved Policy Changes
+              {isNew ? "No Reward Policy Yet" : "Unsaved Policy Changes"}
             </Text>
             <Text fontSize="xs" color="gray.400">
-              You have modified policy parameters. Changes will take effect upon publishing.
+              {isNew
+                ? "Rewards are off. Check these default values, then publish to turn rewards on."
+                : "You have modified policy parameters. Changes will take effect upon publishing."}
             </Text>
           </Box>
         </HStack>
@@ -77,6 +80,7 @@ export default function FormActionBar({
 
 FormActionBar.propTypes = {
   isDirty: PropTypes.bool.isRequired,
+  isNew: PropTypes.bool,
   onReset: PropTypes.func.isRequired,
   onSave: PropTypes.func.isRequired,
   saving: PropTypes.bool,

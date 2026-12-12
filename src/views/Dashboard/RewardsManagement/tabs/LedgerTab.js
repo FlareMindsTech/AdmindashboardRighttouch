@@ -159,10 +159,9 @@ export default function LedgerTab() {
               bg="white"
             >
               <option value="ALL">All Statuses</option>
-              <option value="applied">Applied (Confirmed)</option>
+              <option value="consumed">Used (Confirmed)</option>
               <option value="reserved">Reserved (Pending)</option>
               <option value="released">Released</option>
-              <option value="reversed">Reversed</option>
             </Select>
           )}
         </Flex>
@@ -212,7 +211,7 @@ export default function LedgerTab() {
                       </Thead>
                       <Tbody>
                         {transactions.map((tx) => {
-                          const { sign, color } = getTransactionSignAndColor(tx.type);
+                          const { sign, textColor: color } = getTransactionSignAndColor(tx.type);
                           const coins = Number(tx.coins || 0);
                           const cust = typeof tx.customerId === "object" ? tx.customerId : null;
                           const custDisplay = cust
@@ -254,7 +253,7 @@ export default function LedgerTab() {
                                   : "—"}
                               </Td>
                               <Td fontSize="xs" fontFamily="mono" color="gray.500">
-                                {tx.bookingId ? `#${String(tx.bookingId).slice(-8)}` : "—"}
+                                {tx.bookingId ? `#${String(tx.bookingId._id || tx.bookingId).slice(-8)}` : "—"}
                               </Td>
                               <Td fontSize="xs" color="gray.500">
                                 {formatISTDateTime(tx.createdAt)}
@@ -345,7 +344,7 @@ export default function LedgerTab() {
                               <Td>
                                 <Badge
                                   colorScheme={
-                                    r.status === "applied"
+                                    r.status === "consumed"
                                       ? "green"
                                       : r.status === "reserved"
                                       ? "orange"

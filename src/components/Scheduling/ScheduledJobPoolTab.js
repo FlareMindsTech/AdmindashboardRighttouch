@@ -1,6 +1,7 @@
 // src/components/Scheduling/ScheduledJobPoolTab.js
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
+  Portal,
   Box,
   Flex,
   HStack,
@@ -1092,7 +1093,8 @@ export default function ScheduledJobPoolTab({
                               icon={<FaEllipsisV />}
                               aria-label="More actions"
                             />
-                            <MenuList fontSize="xs" shadow="lg" zIndex={20}>
+                            <Portal>
+                            <MenuList fontSize="xs" shadow="lg" zIndex={1400}>
                               {onOpenDrawer && (
                                 <MenuItem
                                   icon={<FaEye />}
@@ -1216,6 +1218,7 @@ export default function ScheduledJobPoolTab({
                                 </>
                               )}
                             </MenuList>
+                            </Portal>
                           </Menu>
                         </HStack>
                       </Td>

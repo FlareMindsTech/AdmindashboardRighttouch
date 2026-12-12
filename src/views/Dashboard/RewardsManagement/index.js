@@ -21,7 +21,6 @@ import {
   FaSlidersH,
   FaCogs,
   FaWallet,
-  FaTrophy,
   FaBook,
   FaBalanceScale,
   FaCoins,
@@ -33,7 +32,6 @@ import {
 import PolicyTab from "./tabs/PolicyTab";
 import ServicesTab from "./tabs/ServicesTab";
 import WalletsTab from "./tabs/WalletsTab";
-import TechnicianTab from "./tabs/TechnicianTab";
 import LedgerTab from "./tabs/LedgerTab";
 import ReconciliationTab from "./tabs/ReconciliationTab";
 import FormActionBar from "./components/FormActionBar";
@@ -54,10 +52,10 @@ export default function RewardsManagement() {
     saving,
     error: policyError,
     policyData,
+    noPolicy,
     policyHistory,
     form,
     updateField,
-    updateTechField,
     resetForm,
     isDirty,
     confirmModalOpen,
@@ -118,7 +116,7 @@ export default function RewardsManagement() {
               </Badge>
             </HStack>
             <Text fontSize="sm" color="gray.500" mt={1}>
-              Unified control for customer coin accruals, service eligibility, wallet liabilities, and partner incentives.
+              Unified control for customer coin accruals, service eligibility, and wallet liabilities.
             </Text>
           </Box>
 
@@ -280,13 +278,6 @@ export default function RewardsManagement() {
 
             <Tab fontWeight="bold" fontSize="xs">
               <HStack spacing={2}>
-                <Icon as={FaTrophy} />
-                <Text>Technician Incentives</Text>
-              </HStack>
-            </Tab>
-
-            <Tab fontWeight="bold" fontSize="xs">
-              <HStack spacing={2}>
                 <Icon as={FaBook} />
                 <Text>Audit Ledgers</Text>
               </HStack>
@@ -307,6 +298,7 @@ export default function RewardsManagement() {
                 form={form}
                 updateField={updateField}
                 policyData={policyData}
+                noPolicy={noPolicy}
                 policyHistory={policyHistory}
               />
             </TabPanel>
@@ -321,17 +313,14 @@ export default function RewardsManagement() {
               <WalletsTab />
             </TabPanel>
 
-            {/* Tab 3: Technician Incentives */}
-            <TabPanel p={0}>
-              <TechnicianTab form={form} updateTechField={updateTechField} />
-            </TabPanel>
+            {/* Technician incentives stay hidden: nothing in the backend pays them yet. */}
 
-            {/* Tab 4: Audit Ledgers */}
+            {/* Tab 3: Audit Ledgers */}
             <TabPanel p={0}>
               <LedgerTab />
             </TabPanel>
 
-            {/* Tab 5: Financial Reconciliation */}
+            {/* Tab 4: Financial Reconciliation */}
             <TabPanel p={0}>
               <ReconciliationTab />
             </TabPanel>
@@ -341,6 +330,7 @@ export default function RewardsManagement() {
         {/* Global Floating Unsaved Changes Bar */}
         <FormActionBar
           isDirty={isDirty}
+          isNew={noPolicy}
           onReset={resetForm}
           onSave={() => setConfirmModalOpen(true)}
           saving={saving}

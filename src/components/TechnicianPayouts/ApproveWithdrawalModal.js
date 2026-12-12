@@ -76,8 +76,9 @@ export default function ApproveWithdrawalModal({
     normalized.initiatedBy?.id ||
     normalized.initiatedBy ||
     normalized.createdBy;
+  // Owners may approve their own direct payouts; other roles may not.
   const isInitiator = Boolean(
-    initiatorId && currentUserId && String(initiatorId) === String(currentUserId)
+    currentUser?.role?.toLowerCase() !== "owner" && initiatorId && currentUserId && String(initiatorId) === String(currentUserId)
   );
 
   useEffect(() => {
@@ -274,7 +275,7 @@ export default function ApproveWithdrawalModal({
                 Maker-Checker Verification Mode
               </AlertTitle>
               <AlertDescription fontSize="xs" color="purple.800">
-                This transaction exceeds the dual-approval threshold of ₹10,000. Your approval acts as the second-admin authorization.
+                This transaction exceeds the dual-approval threshold of ₹10,000. Your approval authorizes it.
               </AlertDescription>
             </Box>
           </Alert>

@@ -2,6 +2,7 @@
 // Dispatch Queue & Worker Operations Tab — User Friendly & Easy to Read
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import {
+  Portal,
   Box,
   Button,
   Flex,
@@ -370,7 +371,8 @@ export default function DispatchQueueTab({
               >
                 Advanced
               </MenuButton>
-              <MenuList fontSize="xs" shadow="lg" zIndex={20}>
+              <Portal>
+              <MenuList fontSize="xs" shadow="lg" zIndex={1400}>
                 <Box px={3} py={1.5}>
                   <Text fontSize="2xs" fontWeight="700" color="orange.600">
                     Caution: affects live job matching
@@ -391,6 +393,7 @@ export default function DispatchQueueTab({
                   Stop auto-dispatch
                 </MenuItem>
               </MenuList>
+              </Portal>
             </Menu>
           )}
         </HStack>

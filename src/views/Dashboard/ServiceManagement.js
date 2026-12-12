@@ -38,6 +38,7 @@ import {
 
 import { safeJsonParse } from "utils/jsonUtils";
 import {
+  Portal,
   Flex,
   Grid,
   Stat,
@@ -1863,7 +1864,8 @@ export default function ServiceManagement() {
                                       _hover={{ bg: "gray.50" }}
                                       size="xs"
                                     />
-                                    <MenuList minW="180px" shadow="lg" zIndex={20}>
+                                    <Portal>
+                                    <MenuList minW="180px" shadow="lg" zIndex={1400}>
                                       <MenuItem
                                         icon={<FaPlus />}
                                         fontSize="xs"
@@ -1880,6 +1882,7 @@ export default function ServiceManagement() {
                                         Delete category
                                       </MenuItem>
                                     </MenuList>
+                                    </Portal>
                                   </Menu>
                                 </HStack>
                               ),
@@ -2096,7 +2099,8 @@ export default function ServiceManagement() {
                                       h="28px"
                                       w="28px"
                                     />
-                                    <MenuList minW="180px" shadow="lg" zIndex={20}>
+                                    <Portal>
+                                    <MenuList minW="180px" shadow="lg" zIndex={1400}>
                                       <MenuItem
                                         icon={<FaMapMarkedAlt />}
                                         fontSize="xs"
@@ -2109,6 +2113,7 @@ export default function ServiceManagement() {
                                         Coverage Polygon
                                       </MenuItem>
                                     </MenuList>
+                                    </Portal>
                                   </Menu>
                                 </HStack>
                               ),

@@ -30,6 +30,7 @@ export default function PolicyTab({
   form,
   updateField,
   policyData,
+  noPolicy = false,
   policyHistory = [],
 }) {
   const [fieldErrors, setFieldErrors] = useState({});
@@ -59,13 +60,13 @@ export default function PolicyTab({
           </HStack>
           <HStack spacing={2}>
             <Badge colorScheme="teal" px={3} py={1} borderRadius="full" fontSize="xs">
-              Active Policy v{policyData?.version || 1}
+              {policyData ? `Active Policy v${policyData.version}` : noPolicy ? "No Active Policy" : "Policy Not Loaded"}
             </Badge>
-            <Badge colorScheme={form.earningEnabled ? "green" : "gray"} px={2.5} py={1} borderRadius="full" fontSize="xs">
-              Earning: {form.earningEnabled ? "ACTIVE" : "PAUSED"}
+            <Badge colorScheme={policyData && policyData.earningEnabled !== false ? "green" : "gray"} px={2.5} py={1} borderRadius="full" fontSize="xs">
+              Earning: {!policyData ? "OFF" : policyData.earningEnabled !== false ? "ACTIVE" : "PAUSED"}
             </Badge>
-            <Badge colorScheme={form.redemptionEnabled ? "green" : "orange"} px={2.5} py={1} borderRadius="full" fontSize="xs">
-              Redemption: {form.redemptionEnabled ? "ENABLED" : "DISABLED"}
+            <Badge colorScheme={policyData?.redemptionEnabled ? "green" : "orange"} px={2.5} py={1} borderRadius="full" fontSize="xs">
+              Redemption: {policyData?.redemptionEnabled ? "ENABLED" : "DISABLED"}
             </Badge>
           </HStack>
         </HStack>
@@ -412,5 +413,6 @@ PolicyTab.propTypes = {
   form: PropTypes.object.isRequired,
   updateField: PropTypes.func.isRequired,
   policyData: PropTypes.object,
+  noPolicy: PropTypes.bool,
   policyHistory: PropTypes.array,
 };

@@ -2412,7 +2412,8 @@ function AdminManagement() {
                               <FaChevronDown fontSize="8px" color="gray" />
                             </HStack>
                           </MenuButton>
-                          <MenuList fontSize="xs" minW="165px" zIndex={20} boxShadow="lg" borderRadius="10px">
+                          <Portal>
+                          <MenuList fontSize="xs" minW="165px" zIndex={1400} boxShadow="lg" borderRadius="10px">
                             <MenuItem
                               icon={<FaCheck color="green" />}
                               onClick={() => handleUpdateWorkStatus(tech, "approved")}
@@ -2438,6 +2439,7 @@ function AdminManagement() {
                               Suspend
                             </MenuItem>
                           </MenuList>
+                          </Portal>
                         </Menu>
                       </Flex>
                     );

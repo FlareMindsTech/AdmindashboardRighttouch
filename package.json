@@ -55,8 +55,8 @@
     "react-error-overlay": "6.0.9"
   },
   "scripts": {
-    "start": "node scripts/generate-env.js build && serve -s build -l ${PORT:-3000}",
-    "start:prod": "node scripts/generate-env.js build && serve -s build -l ${PORT:-3000}",
+    "start": "node scripts/generate-env.js build && serve -s build",
+    "start:prod": "node scripts/generate-env.js build && serve -s build",
     "serve": "node scripts/generate-env.js build && serve -s build -l 3000",
     "dev": "node scripts/generate-env.js && react-scripts start",
     "build": "node scripts/generate-env.js build && cross-env CI=false PUBLIC_URL=/ GENERATE_SOURCEMAP=false NODE_OPTIONS=--max-old-space-size=512 react-scripts build && gulp licenses && node scripts/generate-env.js build",

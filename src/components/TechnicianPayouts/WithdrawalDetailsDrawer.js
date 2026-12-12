@@ -276,10 +276,10 @@ export default function WithdrawalDetailsDrawer({
                     <AlertIcon as={FaShieldAlt} color="purple.500" />
                     <Box>
                       <Text fontWeight="800" color="purple.800">
-                        Dual-Approval Required (Maker-Checker Policy)
+                        Owner Approval Required
                       </Text>
                       <Text color="gray.600" fontSize="2xs">
-                        This high-value admin-direct payout requires sign-off from a second administrator before bank disbursement.
+                        This high-value admin-direct payout needs an Owner's approval before bank disbursement.
                       </Text>
                     </Box>
                   </Alert>

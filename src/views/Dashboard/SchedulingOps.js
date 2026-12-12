@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useLocation } from "react-router-dom";
 import {
+  Portal,
   Alert,
   AlertIcon,
   Avatar,
@@ -1884,7 +1885,8 @@ export default function SchedulingOps() {
                                           icon={<FaEllipsisV size={11} />}
                                           aria-label="More booking actions"
                                         />
-                                        <MenuList fontSize="xs" minW="190px" zIndex={15}>
+                                        <Portal>
+                                        <MenuList fontSize="xs" minW="190px" zIndex={1400}>
                                           <MenuItem icon={<FaEye />} onClick={() => handleOpenDrawer(id)}>
                                             View details
                                           </MenuItem>
@@ -1986,6 +1988,7 @@ export default function SchedulingOps() {
                                             </>
                                           )}
                                         </MenuList>
+                                        </Portal>
                                       </Menu>
                                     </HStack>
                                   </Td>

@@ -3,6 +3,7 @@ import { useAppToast } from "components/feedback";
 import { getRewardPolicy, createRewardPolicy } from "../../../../api/rewards";
 import { toIntOrUndefined } from "../rewardsHelpers";
 
+import { getErrorMessage } from "errors/normalizeError";
 export const DEFAULT_POLICY_FORM = {
   earningEnabled: true,
   redemptionEnabled: false,
@@ -184,7 +185,7 @@ export function useRewardPolicy() {
       console.error("[useRewardPolicy] save error:", err);
       toast({
         title: "Failed to Save Policy",
-        description: err?.message || "An unexpected error occurred while saving policy.",
+        description: getErrorMessage(err, "An unexpected error occurred while saving policy."),
         status: "error",
         duration: 5000,
         isClosable: true,

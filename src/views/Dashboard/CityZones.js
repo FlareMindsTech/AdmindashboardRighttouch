@@ -205,6 +205,7 @@ import { getAdminAssignedDistrictIds, hasActionPermission } from "config/accessP
 import { fetchCategories, fetchServices } from "store/slices/referenceSlice";
 import { fetchTechnicians as fetchTechniciansShared } from "store/slices/techniciansSlice";
 
+import { getErrorMessage } from "errors/normalizeError";
   // ---------------------------------------------------------------------------
   // Design tokens — kept local so this screen stays visually consistent with
   // itself even as the rest of the dashboard evolves.
@@ -835,7 +836,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         setLoadError(err);
         toast({
           title: "Fetch Error",
-          description: err.message || "Failed to load location data.",
+          description: getErrorMessage(err, "Failed to load location data."),
           status: "error",
           duration: 3000,
           isClosable: true,
@@ -1017,7 +1018,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         );
         toast({
           title: "Toggle Error",
-          description: err.message || "Failed to toggle service in zone.",
+          description: getErrorMessage(err, "Failed to toggle service in zone."),
           status: "error",
           duration: 3000,
           isClosable: true,
@@ -1094,7 +1095,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
       } catch (err) {
         toast({
           title: "Batch Zone Toggle Error",
-          description: err.message || "Failed to update all services in zone.",
+          description: getErrorMessage(err, "Failed to update all services in zone."),
           status: "error",
           duration: 3000,
           isClosable: true,
@@ -1131,7 +1132,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
       } catch (err) {
         toast({
           title: "Error",
-          description: err.message || "Failed to load service zone detail.",
+          description: getErrorMessage(err, "Failed to load service zone detail."),
           status: "error",
           duration: 3000,
           isClosable: true,
@@ -1411,7 +1412,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         console.error("handleToggleDistrictAvailabilityDirect error:", err);
         toast({
           title: "Toggle Error",
-          description: err.message || "Failed to update district availability.",
+          description: getErrorMessage(err, "Failed to update district availability."),
           status: "error",
           duration: 3000,
           isClosable: true,
@@ -1501,7 +1502,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         console.error("handleToggleSubZoneAvailabilityDirect error:", err);
         toast({
           title: "Toggle Error",
-          description: err.message || "Failed to update zone availability.",
+          description: getErrorMessage(err, "Failed to update zone availability."),
           status: "error",
           duration: 3000,
           isClosable: true,
@@ -1555,7 +1556,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         console.error("handleToggleGlobalServiceDirect error:", err);
         toast({
           title: "Toggle Error",
-          description: err.message || "Failed to update service status.",
+          description: getErrorMessage(err, "Failed to update service status."),
           status: "error",
           duration: 3000,
           isClosable: true,
@@ -1669,7 +1670,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         }
         await fetchMatrixData();
       } catch (err) {
-        toast({ title: "Action Failed", description: err.message || "Operation failed.", status: "error", duration: 3000, isClosable: true });
+        toast({ title: "Action Failed", description: getErrorMessage(err, "Operation failed."), status: "error", duration: 3000, isClosable: true });
       } finally {
         setIsConfirmingAction(false);
       }
@@ -2382,7 +2383,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         await fetchData();
         toast({
           title: "Error",
-          description: err.message || "Failed to update district status.",
+          description: getErrorMessage(err, "Failed to update district status."),
           status: "error",
           duration: 3500,
           isClosable: true,
@@ -2417,7 +2418,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
           );
           toast({
             title: "Error",
-            description: err.message || "Failed to toggle registration flag.",
+            description: getErrorMessage(err, "Failed to toggle registration flag."),
             status: "error",
             duration: 3000,
             isClosable: true,
@@ -2456,7 +2457,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         } catch (err) {
           toast({
             title: "Error",
-            description: err.message || "Failed to toggle registration flag.",
+            description: getErrorMessage(err, "Failed to toggle registration flag."),
             status: "error",
             duration: 3000,
             isClosable: true,
@@ -2492,7 +2493,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
           );
           toast({
             title: "Error",
-            description: err.message || "Failed to toggle job flag.",
+            description: getErrorMessage(err, "Failed to toggle job flag."),
             status: "error",
             duration: 3000,
             isClosable: true,
@@ -2531,7 +2532,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         } catch (err) {
           toast({
             title: "Error",
-            description: err.message || "Failed to toggle job flag.",
+            description: getErrorMessage(err, "Failed to toggle job flag."),
             status: "error",
             duration: 3000,
             isClosable: true,
@@ -2705,7 +2706,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
       } catch (err) {
         toast({
           title: "District Operation Error",
-          description: err.message || "Failed bulk district update.",
+          description: getErrorMessage(err, "Failed bulk district update."),
           status: "error",
           duration: 4000,
           isClosable: true,
@@ -2741,7 +2742,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         setIsDistrictTechModalOpen(true);
       } catch (err) {
         setDistrictTechList([]);
-        toast({ title: "Error", description: err.message || "Failed to load district technicians.", status: "error", duration: 3000, isClosable: true });
+        toast({ title: "Error", description: getErrorMessage(err, "Failed to load district technicians."), status: "error", duration: 3000, isClosable: true });
       } finally {
         setIsLoading(false);
       }
@@ -2846,7 +2847,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         setSelectedDistrictToGrant("");
         setIsPermissionModalOpen(true);
       } catch (err) {
-        toast({ title: "Error", description: err.message || "Failed to fetch technician permissions.", status: "error", duration: 3000, isClosable: true });
+        toast({ title: "Error", description: getErrorMessage(err, "Failed to fetch technician permissions."), status: "error", duration: 3000, isClosable: true });
       } finally {
         setIsLoading(false);
       }
@@ -2966,7 +2967,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         ) {
           toast({
             title: "Permission Already Active",
-            description: err.message || "This district permission is already active for this technician.",
+            description: getErrorMessage(err, "This district permission is already active for this technician."),
             status: "info",
             duration: 3500,
             isClosable: true,
@@ -2976,7 +2977,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         } else {
           toast({
             title: "Permission Error",
-            description: err.message || "Failed to grant district permission.",
+            description: getErrorMessage(err, "Failed to grant district permission."),
             status: "error",
             duration: 3500,
             isClosable: true
@@ -3047,7 +3048,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         await refreshPermissions(techId);
         toast({
           title: "Error",
-          description: err.message || "Failed to update permission.",
+          description: getErrorMessage(err, "Failed to update permission."),
           status: "error",
           duration: 3000,
           isClosable: true,
@@ -3122,7 +3123,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         await refreshPermissions(techId);
         toast({
           title: "Error",
-          description: err.message || "Failed to remove permission.",
+          description: getErrorMessage(err, "Failed to remove permission."),
           status: "error",
           duration: 3000,
           isClosable: true,
@@ -3762,7 +3763,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         await fetchMatrixData();
         toast({
           title: "Toggle Error",
-          description: err.message || "Failed to toggle zone services.",
+          description: getErrorMessage(err, "Failed to toggle zone services."),
           status: "error",
           duration: 3000,
           isClosable: true,
@@ -3789,7 +3790,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         await fetchData();
         setIsDeleteDialogOpen(false);
       } catch (err) {
-        toast({ title: "Delete Error", description: err.message || "Operation failed.", status: "error", duration: 3000, isClosable: true });
+        toast({ title: "Delete Error", description: getErrorMessage(err, "Operation failed."), status: "error", duration: 3000, isClosable: true });
       } finally {
         setDeleteLoading(false);
       }
@@ -3835,7 +3836,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         await refreshPermissions(selectedTechForPermission._id);
         await fetchData();
       } catch (err) {
-        toast({ title: "Verification Update Error", description: err.message, status: "error", duration: 3000, isClosable: true });
+        toast({ title: "Verification Update Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error", duration: 3000, isClosable: true });
       } finally {
         setIsUpdatingVerification(false);
       }
@@ -3850,7 +3851,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         setSpatialTree(Array.isArray(tree) ? tree : []);
         toast({ title: "Spatial Hierarchy Refreshed", status: "info", duration: 1500, isClosable: true });
       } catch (err) {
-        toast({ title: "Spatial Hierarchy Error", description: err.message, status: "error", duration: 3000, isClosable: true });
+        toast({ title: "Spatial Hierarchy Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error", duration: 3000, isClosable: true });
       } finally {
         setIsLoadingSpatialTree(false);
       }
@@ -3938,7 +3939,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
           toast({ title: "Job Location Inspection Complete", status: "success", duration: 2000, isClosable: true });
         }
       } catch (err) {
-        toast({ title: "Inspection Error", description: err.message, status: "error", duration: 3000, isClosable: true });
+        toast({ title: "Inspection Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error", duration: 3000, isClosable: true });
       } finally {
         setIsInspectingJob(false);
       }
@@ -3963,7 +3964,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         toast({ title: "Dispatch Diagnostics Complete", status: "success", duration: 2000, isClosable: true });
       } catch (err) {
         setDispatchDebugData(null);
-        toast({ title: "Diagnostics Error", description: err.message, status: "error", duration: 3000, isClosable: true });
+        toast({ title: "Diagnostics Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error", duration: 3000, isClosable: true });
       } finally {
         setIsLoadingDispatchDebug(false);
       }
@@ -4071,7 +4072,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
       } catch (err) {
         toast({
           title: "Test Failed",
-          description: err.message || "Failed to test customer location serviceability.",
+          description: getErrorMessage(err, "Failed to test customer location serviceability."),
           status: "error",
           duration: 3500,
           isClosable: true,
@@ -4114,7 +4115,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
           toast({ title: "Validation Complete", status: "success", duration: 2000 });
         }
       } catch (err) {
-        toast({ title: "Error", description: err.message, status: "error" });
+        toast({ title: "Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
       } finally {
         setIsValidatingGeo(false);
       }
@@ -4141,7 +4142,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         setDiagResult({ eligibility: res, distance: distRes });
         toast({ title: "Diagnostics Complete", status: "success", duration: 2000 });
       } catch (err) {
-        toast({ title: "Diagnostic Error", description: err.message, status: "error" });
+        toast({ title: "Diagnostic Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
       } finally {
         setIsDiagnosing(false);
       }
@@ -4186,7 +4187,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         setSelectedMatrixServiceIds([]);
         await fetchMatrixData();
       } catch (err) {
-        toast({ title: "Batch Action Error", description: err.message, status: "error" });
+        toast({ title: "Batch Action Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
       } finally {
         setIsBatchMatrixLoading(false);
       }
@@ -4239,7 +4240,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         setBatchMatrixDistrictId("");
         await fetchMatrixData();
       } catch (err) {
-        toast({ title: "Batch Action Error", description: err.message, status: "error" });
+        toast({ title: "Batch Action Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
       } finally {
         setIsBatchMatrixLoading(false);
       }
@@ -4319,7 +4320,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         await reloadServiceDetail(sid);
         await fetchMatrixData();
       } catch (err) {
-        toast({ title: "Action Failed", description: err.message, status: "error" });
+        toast({ title: "Action Failed", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
         await reloadServiceDetail(sid);
       } finally {
         setIsServiceDetailLoading(false);
@@ -4387,7 +4388,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         await reloadServiceDetail(sid);
         await fetchMatrixData();
       } catch (err) {
-        toast({ title: "Toggle Error", description: err.message, status: "error" });
+        toast({ title: "Toggle Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
         await reloadServiceDetail(sid);
       } finally {
         setTogglingDistrictId(null);
@@ -4445,7 +4446,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         await reloadServiceDetail(sid);
         await fetchMatrixData();
       } catch (err) {
-        toast({ title: "Clear Error", description: err.message, status: "error" });
+        toast({ title: "Clear Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
         await reloadServiceDetail(sid);
       } finally {
         setTogglingDistrictId(null);
@@ -4496,7 +4497,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         setBatchTechDistrictId("");
         await fetchData();
       } catch (err) {
-        toast({ title: "Batch Permission Error", description: err.message, status: "error" });
+        toast({ title: "Batch Permission Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
       } finally {
         setIsBatchTechLoading(false);
       }
@@ -4529,7 +4530,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
         setSelectedTechIds([]);
         await fetchData();
       } catch (err) {
-        toast({ title: "Batch Verification Error", description: err.message, status: "error" });
+        toast({ title: "Batch Verification Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
       } finally {
         setIsBatchTechLoading(false);
       }
@@ -4574,7 +4575,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
           duration: 3000,
         });
       } catch (err) {
-        setModalBoundaryCheckResult({ isValid: false, message: err.message });
+        setModalBoundaryCheckResult({ isValid: false, message: getErrorMessage(err, "The boundary could not be checked. Please try again.") });
       } finally {
         setIsCheckingModalBoundary(false);
       }
@@ -4780,7 +4781,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                           {item.value}
                         </Text>
                         <Flex align="center" mt={1} minH="20px">
-                          <Text fontSize="10px" color="gray.400" fontWeight="medium" lineHeight="1">
+                          <Text fontSize="10px" color="gray.500" fontWeight="medium" lineHeight="1">
                             {item.subLabel}
                           </Text>
                         </Flex>
@@ -4917,7 +4918,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                 >
                   <Icon as={MdFilterList} color="gray.500" boxSize={4} />
                   <Box position="relative" flex={{ base: "1 1 100%", sm: "0 1 260px" }}>
-                    <Icon as={MdSearch} position="absolute" left="10px" top="50%" transform="translateY(-50%)" color="gray.400" boxSize={4} />
+                    <Icon as={MdSearch} position="absolute" left="10px" top="50%" transform="translateY(-50%)" color="gray.500" boxSize={4} />
                     <Input
                       placeholder="Search by name, code, city..."
                       value={searchTerm}
@@ -4933,7 +4934,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                   </Box>
 
                   {(activeTab === 1 || activeTab === 3) && (
-                    <Select
+                    <Select aria-label="Selected district filter"
                       size="sm"
                       w={{ base: "100%", sm: "240px" }}
                       borderRadius="8px"
@@ -4957,7 +4958,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                   )}
 
                   {activeTab === 3 && (
-                    <Select
+                    <Select aria-label="Permission"
                       size="sm"
                       w={{ base: "100%", sm: "190px" }}
                       borderRadius="8px"
@@ -5096,21 +5097,21 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                           >
                             <Box p={3.5} bg="white" borderRadius="12px" border="1px solid" borderColor="teal.100" boxShadow="xs">
                               <HStack spacing={2} mb={1.5}>
-                                <Icon as={MdCheckCircle} color="teal.500" boxSize={4} />
+                                <Icon as={MdCheckCircle} color="teal.600" boxSize={4} />
                                 <Text fontSize="xs" fontWeight="700" color="gray.800">Survey of India GeoJSON</Text>
                               </HStack>
                             </Box>
 
                             <Box p={3.5} bg="white" borderRadius="12px" border="1px solid" borderColor="teal.100" boxShadow="xs">
                               <HStack spacing={2} mb={1.5}>
-                                <Icon as={MdCheckCircle} color="purple.500" boxSize={4} />
+                                <Icon as={MdCheckCircle} color="purple.600" boxSize={4} />
                                 <Text fontSize="xs" fontWeight="700" color="gray.800">City Micro-Zones</Text>
                               </HStack>
                             </Box>
 
                             <Box p={3.5} bg="white" borderRadius="12px" border="1px solid" borderColor="teal.100" boxShadow="xs">
                               <HStack spacing={2} mb={1.5}>
-                                <Icon as={MdCheckCircle} color="blue.500" boxSize={4} />
+                                <Icon as={MdCheckCircle} color="blue.600" boxSize={4} />
                                 <Text fontSize="xs" fontWeight="700" color="gray.800">1-Click Governance</Text>
                               </HStack>
                             </Box>
@@ -5178,7 +5179,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                               const isActive = dist.active === true;
                               return (
                                 <Tr key={dist._id || dist.name} _hover={{ bg: "teal.50" }} transition="background 0.15s">
-                                  <Td fontWeight="600" color="gray.400" py={3}>{indexOfFirstItem + idx + 1}</Td>
+                                  <Td fontWeight="600" color="gray.500" py={3}>{indexOfFirstItem + idx + 1}</Td>
                                   <Td py={3}>
                                     <HStack spacing={2} align="center">
                                       <Text fontWeight="700" color={INK}>{dist.name}</Text>
@@ -5380,7 +5381,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
 
                                   return (
                                     <Tr key={zone._id || zIdx} _hover={{ bg: "purple.50" }} transition="background 0.15s">
-                                      <Td fontWeight="600" color="gray.400" py={3} pl={6}>{zIdx + 1}</Td>
+                                      <Td fontWeight="600" color="gray.500" py={3} pl={6}>{zIdx + 1}</Td>
                                       <Td py={3}>
                                         <Text fontWeight="700" color={INK}>{zone.name}</Text>
                                         <StatusPill tone={isZoneActive ? "active" : "inactive"}>
@@ -5434,7 +5435,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                                               setZones((prev) =>
                                                 prev.map((z) => (String(z._id) === String(zone._id) ? { ...z, active: isZoneActive } : z))
                                               );
-                                              toast({ title: "Error", description: err.message, status: "error", duration: 3000, isClosable: true });
+                                              toast({ title: "Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error", duration: 3000, isClosable: true });
                                             }
                                           }}
                                         />
@@ -5517,7 +5518,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                       <Flex gap={2.5} flexWrap="wrap" align="center" justify="space-between">
                         <HStack spacing={2.5} flex="1" minW="300px" flexWrap="wrap">
                           {/* 1. Operational District Dropdown */}
-                          <Select
+                          <Select aria-label="Matrix district filter"
                             size="sm"
                             maxW={{ base: "100%", sm: "230px" }}
                             value={matrixDistrictFilter}
@@ -5548,7 +5549,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                             const selectedDistObj = districts.find((d) => String(d._id) === String(matrixDistrictFilter));
                             const currentDistrictZones = getDistrictZones(selectedDistObj);
                             return (
-                              <Select
+                              <Select aria-label="Matrix zone filter"
                                 size="sm"
                                 maxW={{ base: "100%", sm: "200px" }}
                                 value={matrixZoneFilter}
@@ -5586,10 +5587,10 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                               borderRadius="8px"
                               bg="white"
                             />
-                            <InputRightElement><Icon as={MdSearch} color="gray.400" /></InputRightElement>
+                            <InputRightElement><Icon as={MdSearch} color="gray.500" /></InputRightElement>
                           </InputGroup>
 
-                          <Select
+                          <Select aria-label="Matrix category filter"
                             size="sm"
                             maxW="180px"
                             value={matrixCategoryFilter}
@@ -5607,7 +5608,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                             ))}
                           </Select>
 
-                          <Select
+                          <Select aria-label="Matrix zone status filter"
                             size="sm"
                             maxW="150px"
                             value={matrixZoneStatusFilter}
@@ -5624,7 +5625,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                             <option value="INACTIVE">Inactive Zones</option>
                           </Select>
 
-                          <Select
+                          <Select aria-label="Matrix service status filter"
                             size="sm"
                             maxW="160px"
                             value={matrixServiceStatusFilter}
@@ -5760,7 +5761,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                         </HStack>
 
                         <HStack spacing={2} flexWrap="wrap">
-                          <Select
+                          <Select aria-label="Select District"
                             size="xs"
                             w="190px"
                             borderRadius="6px"
@@ -5905,7 +5906,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                                         onChange={() => handleToggleMatrixServiceSelection(item.serviceId)}
                                       />
                                     </Td>
-                                    <Td fontWeight="600" color="gray.400" py={3}>{indexOfFirstItem + idx + 1}</Td>
+                                    <Td fontWeight="600" color="gray.500" py={3}>{indexOfFirstItem + idx + 1}</Td>
                                     <Td py={3}>
                                       <Tag size="sm" colorScheme="purple" borderRadius="6px" fontWeight="600">
                                         {item.categoryName || "Uncategorized"}
@@ -5961,7 +5962,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                                       onChange={() => handleToggleMatrixServiceSelection(item.serviceId)}
                                     />
                                   </Td>
-                                  <Td fontWeight="600" color="gray.400" py={3}>{indexOfFirstItem + idx + 1}</Td>
+                                  <Td fontWeight="600" color="gray.500" py={3}>{indexOfFirstItem + idx + 1}</Td>
                                   <Td py={3}>
                                     <Tag size="sm" colorScheme="purple" borderRadius="6px" fontWeight="600">
                                       {item.categoryName || "Uncategorized"}
@@ -6055,7 +6056,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                         </HStack>
 
                         <HStack spacing={2} flexWrap="wrap">
-                          <Select
+                          <Select aria-label="Grant District Hub"
                             size="xs"
                             w="180px"
                             borderRadius="6px"
@@ -6153,7 +6154,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                                       onChange={() => handleToggleTechSelection(tech._id)}
                                     />
                                   </Td>
-                                  <Td fontWeight="600" color="gray.400" py={3}>{indexOfFirstItem + idx + 1}</Td>
+                                  <Td fontWeight="600" color="gray.500" py={3}>{indexOfFirstItem + idx + 1}</Td>
                                   <Td fontWeight="700" color={INK} py={3}>{techName}</Td>
                                   <Td py={3}>{techPhone}</Td>
                                   <Td py={3}>
@@ -6308,7 +6309,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                             </Heading>
                           </Box>
                           <HStack>
-                            <Select
+                            <Select aria-label="Select District"
                               size="sm"
                               w="220px"
                               borderRadius="8px"
@@ -6333,7 +6334,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                             <StatsGridSkeleton count={4} />
                           </Box>
                         ) : !selectedDashboardDistrictId ? (
-                          <Text fontSize="xs" color="gray.400" py={8} textAlign="center">
+                          <Text fontSize="xs" color="gray.500" py={8} textAlign="center">
                             Select an operational district from above to view real-time metrics and boundary impact analysis.
                           </Text>
                         ) : (
@@ -6871,7 +6872,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                         <Flex justify="space-between" align="center" mb={4} flexWrap="wrap" gap={3}>
                           <Box>
                             <HStack spacing={2}>
-                              <Icon as={MdVerified} color="teal.500" boxSize={5} />
+                              <Icon as={MdVerified} color="teal.600" boxSize={5} />
                               <Heading size="xs" color={BRAND} textTransform="uppercase" letterSpacing="0.5px">
                                 Spatial Boundary &amp; GeoJSON RFC 7946 Validator
                               </Heading>
@@ -6997,7 +6998,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                             </Heading>
 
                             {!geoValidationResult ? (
-                              <Flex h="220px" justify="center" align="center" direction="column" color="gray.400">
+                              <Flex h="220px" justify="center" align="center" direction="column" color="gray.500">
                                 <Icon as={MdVerified} boxSize={8} mb={2} />
                                 <Text fontSize="xs">Paste GeoJSON and click "Run Audit" to test integrity.</Text>
                               </Flex>
@@ -7078,7 +7079,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                   <HStack spacing={3}>
                     <HStack spacing={1}>
                       <Text fontSize="xs" color="gray.500" fontWeight="500">Rows per page:</Text>
-                      <Select
+                      <Select aria-label="Rows per page"
                         size="xs"
                         w="75px"
                         borderRadius="6px"
@@ -7301,7 +7302,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                       </Flex>
 
                       <HStack mb={3.5} spacing={2}>
-                        <Select
+                        <Select aria-label="Select District to Grant Coverage"
                           placeholder="Select District to Grant Coverage..."
                           size="sm"
                           borderRadius="8px"
@@ -7465,7 +7466,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
 
                       {enabledCoverageCount === 0 && (
                         <Flex align="center" mt={3} p={2.5} bg="red.50" borderRadius="8px" border="1px dashed" borderColor="red.200">
-                          <Icon as={MdInfoOutline} color="red.500" mr={2} boxSize={4} />
+                          <Icon as={MdInfoOutline} color="red.600" mr={2} boxSize={4} />
                           <Text fontSize="11px" color="red.700">
                             No approved district coverage. Registration address does not grant work permission. An Admin/Owner must grant an existing district above before this technician can receive jobs.
                           </Text>
@@ -7546,7 +7547,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                   {!selectedServiceDetail.service.isActive && (
                     <Box p={3} bg="red.50" borderRadius="8px" borderLeft="4px solid" borderColor="red.500">
                       <Flex align="center" gap={2}>
-                        <Icon as={MdErrorOutline} color="red.500" w={5} h={5} />
+                        <Icon as={MdErrorOutline} color="red.600" w={5} h={5} />
                         <Text fontSize="xs" color="red.800" fontWeight="600">
                           Service is globally INACTIVE. Toggle the switch above to activate this service for customer bookings.
                         </Text>
@@ -7597,7 +7598,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                         borderRadius="6px"
                         bg="white"
                       />
-                      <InputRightElement><Icon as={MdSearch} color="gray.400" /></InputRightElement>
+                      <InputRightElement><Icon as={MdSearch} color="gray.500" /></InputRightElement>
                     </InputGroup>
                   </Flex>
 
@@ -7780,7 +7781,7 @@ import { fetchTechnicians as fetchTechniciansShared } from "store/slices/technic
                                       <Text fontSize="xs" fontWeight="600" color={INK}>{z.name}</Text>
                                       <Text fontSize="10px" color="gray.500">Code: {z.zoneCode}</Text>
                                       {z.source && (
-                                        <Text fontSize="9px" color="gray.400" textTransform="capitalize">
+                                        <Text fontSize="9px" color="gray.500" textTransform="capitalize">
                                           Effective via {String(z.source).replaceAll("_", " ").toLowerCase()}
                                         </Text>
                                       )}

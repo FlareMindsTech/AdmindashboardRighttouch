@@ -423,7 +423,7 @@ export default function CategoryServiceEditor(props) {
                     }}
                   />
                   <VStack spacing={2} align="center">
-                    <Icon as={FaImage} boxSize={6} color="teal.500" />
+                    <Icon as={FaImage} boxSize={6} color="teal.600" />
                     <Text fontSize="sm" fontWeight="600">
                       Click to upload category image
                     </Text>

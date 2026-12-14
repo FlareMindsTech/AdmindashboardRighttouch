@@ -110,7 +110,7 @@ export default function TransactionDetailDrawer({ isOpen, onClose, data, source 
                     h="18px"
                     w="18px"
                     minW="18px"
-                    color="gray.400"
+                    color="gray.500"
                     _hover={{ color: BRAND }}
                     onClick={() => copyToClipboard(bookingId, "Booking ID")}
                   />
@@ -207,7 +207,7 @@ export default function TransactionDetailDrawer({ isOpen, onClose, data, source 
                       Included in the customer total — not added on top
                     </Text>
                   </Box>
-                  <Text fontSize="sm" fontWeight="700" color="orange.600">
+                  <Text fontSize="sm" fontWeight="700" color="orange.700">
                     {formatINR(gstAmount)}
                   </Text>
                 </Flex>
@@ -259,7 +259,7 @@ export default function TransactionDetailDrawer({ isOpen, onClose, data, source 
                     <Text fontSize="sm" fontWeight="800" color="green.700">
                       Technician Net Payout
                     </Text>
-                    <Text fontSize="2xs" color="green.600">
+                    <Text fontSize="2xs" color="green.700">
                       (Base Fee − Commission) + 100% Tip
                     </Text>
                   </Box>
@@ -294,7 +294,7 @@ export default function TransactionDetailDrawer({ isOpen, onClose, data, source 
                 {/* Customer Info */}
                 <Box p={3} borderRadius="lg" bg={isDark ? "gray.800" : "gray.50"} border="1px solid" borderColor={isDark ? "gray.700" : "gray.200"}>
                   <HStack spacing={2} mb={1}>
-                    <Icon as={FaUser} boxSize={3.5} color="teal.500" />
+                    <Icon as={FaUser} boxSize={3.5} color="teal.600" />
                     <Text fontSize="2xs" color="gray.500" fontWeight="bold" textTransform="uppercase">
                       Customer
                     </Text>

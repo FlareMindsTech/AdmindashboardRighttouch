@@ -149,7 +149,7 @@ function SectionErrorFallback({ error, onRetry, onReload }) {
         h="48px"
         borderRadius="full"
         bg="orange.50"
-        color="orange.500"
+        color="orange.700"
         align="center"
         justify="center"
         mx="auto"
@@ -407,7 +407,7 @@ function ErrorFallback({ error, isChunkError: chunkError, onReload, onDashboard 
                     <Box w="10px" h="10px" borderRadius="full" bg="#F59E0B" />
                     <Box w="10px" h="10px" borderRadius="full" bg="#10B981" />
                   </HStack>
-                  <Text fontSize="11px" fontWeight="bold" color="gray.400" letterSpacing="0.8px" textTransform="uppercase" ml={2}>
+                  <Text fontSize="11px" fontWeight="bold" color="gray.500" letterSpacing="0.8px" textTransform="uppercase" ml={2}>
                     Diagnostic Exception Details
                   </Text>
                 </HStack>
@@ -446,7 +446,7 @@ function ErrorFallback({ error, isChunkError: chunkError, onReload, onDashboard 
                     <Button
                       size="xs"
                       variant="link"
-                      color="teal.300"
+                      color="teal.600"
                       mt={3}
                       mb={2}
                       onClick={() => setShowFullStack(!showFullStack)}
@@ -465,7 +465,7 @@ function ErrorFallback({ error, isChunkError: chunkError, onReload, onDashboard 
                       >
                         <Text
                           fontSize="xs"
-                          color="gray.400"
+                          color="gray.500"
                           fontFamily="mono"
                           whiteSpace="pre-wrap"
                           wordBreak="break-word"
@@ -550,12 +550,12 @@ function ErrorFallback({ error, isChunkError: chunkError, onReload, onDashboard 
               color="gray.500"
             >
               <HStack spacing={2} align="center">
-                <Icon as={MdHelpOutline} color="gray.400" />
+                <Icon as={MdHelpOutline} color="gray.500" />
                 <Text>
                   Need assistance? Contact support with the copied diagnostic reference.
                 </Text>
               </HStack>
-              <Text fontSize="2xs" color="gray.400">
+              <Text fontSize="2xs" color="gray.500">
                 RightTouch Core Governance • Platform v1.0.6
               </Text>
             </Flex>

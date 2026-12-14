@@ -77,7 +77,7 @@ export default function AdminStatsCards({
           {newUnverifiedCount} unverified
         </Badge>
       ) : (
-        <Text fontSize="10px" color="gray.400" fontWeight="medium" lineHeight="1">
+        <Text fontSize="10px" color="gray.500" fontWeight="medium" lineHeight="1">
           All verified
         </Text>
       ),
@@ -86,7 +86,7 @@ export default function AdminStatsCards({
       id: "Active",
       label: "Active Technician",
       value: activeTechCount,
-      color: "green.600",
+      color: "green.700",
       icon: FaCheckCircle,
       iconBg: "green.500",
       badge: (
@@ -131,7 +131,7 @@ export default function AdminStatsCards({
           {kycUnverifiedCount} unverified
         </Badge>
       ) : (
-        <Text fontSize="10px" color="gray.400" fontWeight="medium" lineHeight="1">
+        <Text fontSize="10px" color="gray.500" fontWeight="medium" lineHeight="1">
           All verified
         </Text>
       ),
@@ -140,7 +140,7 @@ export default function AdminStatsCards({
       id: "BankVerification",
       label: "Bank Verification",
       value: bankVerifiedCount,
-      color: "orange.600",
+      color: "orange.700",
       icon: FaUniversity,
       iconBg: "orange.500",
       badge: !loading && bankUnverifiedCount > 0 ? (
@@ -160,7 +160,7 @@ export default function AdminStatsCards({
           {bankUnverifiedCount} unverified
         </Badge>
       ) : (
-        <Text fontSize="10px" color="gray.400" fontWeight="medium" lineHeight="1">
+        <Text fontSize="10px" color="gray.500" fontWeight="medium" lineHeight="1">
           All verified
         </Text>
       ),
@@ -212,7 +212,7 @@ export default function AdminStatsCards({
                     </Text>
                     <Flex align="center" mt={1} minH="20px">
                       {item.badge || (
-                        <Text fontSize="10px" color="gray.400" fontWeight="medium" lineHeight="1">
+                        <Text fontSize="10px" color="gray.500" fontWeight="medium" lineHeight="1">
                           {item.subLabel}
                         </Text>
                       )}

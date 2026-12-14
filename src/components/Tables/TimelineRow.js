@@ -31,7 +31,7 @@ function TimelineRow(props) {
         <Text fontSize="sm" color={textColor} fontWeight="bold">
           {title}
         </Text>
-        <Text fontSize="sm" color="gray.400" fontWeight="normal">
+        <Text fontSize="sm" color="gray.500" fontWeight="normal">
           {date}
         </Text>
       </Flex>

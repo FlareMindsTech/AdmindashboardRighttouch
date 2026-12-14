@@ -48,7 +48,7 @@ const UserStatsCards = React.memo(function UserStatsCards({
       value: isLoading ? <Skeleton height="24px" width="40px" /> : stats?.activeUsers || 0,
       icon: FaUserCheck,
       iconBg: "green.500",
-      color: "green.600",
+      color: "green.700",
     },
     {
       id: "withBookings",
@@ -119,7 +119,7 @@ const UserStatsCards = React.memo(function UserStatsCards({
                     {c.value}
                   </Text>
                   <Flex align="center" mt={1} minH="18px">
-                    <Text fontSize="10px" color="gray.400" fontWeight="medium" lineHeight="1">
+                    <Text fontSize="10px" color="gray.500" fontWeight="medium" lineHeight="1">
                       {c.subLabel}
                     </Text>
                   </Flex>

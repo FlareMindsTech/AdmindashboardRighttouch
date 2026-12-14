@@ -19,13 +19,13 @@ function InvoicesRow(props) {
         <Text fontSize="md" color={textColor} fontWeight="bold">
           {date}
         </Text>
-        <Text fontSize="sm" color="gray.400" fontWeight="semibold" me="16px">
+        <Text fontSize="sm" color="gray.500" fontWeight="semibold" me="16px">
           {code}
         </Text>
       </Flex>
       <Spacer />
       <Box me="12px">
-        <Text fontSize="md" color="gray.400" fontWeight="semibold">
+        <Text fontSize="md" color="gray.500" fontWeight="semibold">
           {price}
         </Text>
       </Box>

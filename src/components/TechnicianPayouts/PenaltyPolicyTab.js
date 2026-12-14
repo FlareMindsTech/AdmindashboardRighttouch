@@ -41,6 +41,7 @@ import { parseRupeesToPaise } from "utils/money";
 import { formatInr } from "./FinancialBreakdown";
 import TechnicianSearchCombobox from "./TechnicianSearchCombobox";
 
+import { getErrorMessage } from "errors/normalizeError";
 const STATUS_FILTERS = [
   { value: "all", label: "All penalty cases" },
   { value: "pending", label: "Pending approval" },
@@ -176,7 +177,7 @@ export default function PenaltyPolicyTab({
       setPolicyDraft(String(Number.isFinite(amount) ? amount / 100 : 0));
       setPolicySource(policy?.source || "");
     } catch (err) {
-      toast.error(err?.message || "Failed to load penalty policy.", {
+      toast.error(getErrorMessage(err, "Failed to load penalty policy."), {
         title: "Penalty policy",
         duration: 4000,
       });
@@ -233,7 +234,7 @@ export default function PenaltyPolicyTab({
       });
       onChanged && onChanged();
     } catch (err) {
-      toast.error(err?.message || "Failed to update penalty policy.", {
+      toast.error(getErrorMessage(err, "Failed to update penalty policy."), {
         title: "Penalty policy",
         duration: 4000,
       });
@@ -298,7 +299,7 @@ export default function PenaltyPolicyTab({
           boxShadow="sm"
         >
           <HStack spacing={2.5} mb={3}>
-            <Icon as={FaShieldAlt} color="teal.500" />
+            <Icon as={FaShieldAlt} color="teal.600" />
             <Text fontSize="sm" fontWeight="800">
               Global penalty policy
             </Text>
@@ -326,7 +327,7 @@ export default function PenaltyPolicyTab({
                 </FormLabel>
                 <InputGroup size="md" maxW="260px">
                   <InputLeftElement pointerEvents="none">
-                    <Icon as={FaRupeeSign} color="gray.400" />
+                    <Icon as={FaRupeeSign} color="gray.500" />
                   </InputLeftElement>
                   <Input
                     type="number"
@@ -389,7 +390,7 @@ export default function PenaltyPolicyTab({
           boxShadow="sm"
         >
           <HStack spacing={2.5} mb={3}>
-            <Icon as={FaUserShield} color="teal.500" />
+            <Icon as={FaUserShield} color="teal.600" />
             <Text fontSize="sm" fontWeight="800">
               Penalty recovery overview
             </Text>
@@ -442,7 +443,7 @@ export default function PenaltyPolicyTab({
           mb={4}
         >
           <HStack spacing={2.5}>
-            <Icon as={FaExclamationTriangle} color="orange.400" />
+            <Icon as={FaExclamationTriangle} color="orange.700" />
             <Box>
               <Text fontSize="sm" fontWeight="800">
                 Penalty cases & dues
@@ -468,7 +469,7 @@ export default function PenaltyPolicyTab({
         <SimpleGrid columns={{ base: 1, md: 3 }} spacing={3} mb={4}>
           <InputGroup size="sm">
             <InputLeftElement pointerEvents="none">
-              <Icon as={FaSearch} color="gray.400" />
+              <Icon as={FaSearch} color="gray.500" />
             </InputLeftElement>
             <Input
               borderRadius="10px"
@@ -492,7 +493,7 @@ export default function PenaltyPolicyTab({
             width="full"
           />
 
-          <Select
+          <Select aria-label="Status filter"
             size="sm"
             borderRadius="10px"
             value={statusFilter}

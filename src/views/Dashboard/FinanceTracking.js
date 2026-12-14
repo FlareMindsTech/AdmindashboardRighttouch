@@ -84,6 +84,7 @@ import {
   selectTechnicianFinance,
 } from "store/slices/financeSlice";
 
+import { csvCell } from "utils/csvSafe";
 const BRAND = "#008080";
 
 const formatCurrency = (value) => {
@@ -414,8 +415,8 @@ export default function FinanceTracking() {
         const headers = ["Booking ID", "Service", "Technician", "Service Amount (ex-GST)", "GST (included)", "Tip", "Commission", "Tech Payable", "Total", "Payment Status", "Settlement", "Date"];
         const rows = breakdown.map((item) => [
           item.bookingId || item._id || "",
-          `"${(item.service || item.serviceName || "").replace(/"/g, '""')}"`,
-          `"${(item.technician || "").replace(/"/g, '""')}"`,
+          item.service || item.serviceName || "",
+          item.technician || "",
           item.serviceAmount || 0,
           item.gstAmount || 0,
           item.tipAmount || 0,
@@ -426,30 +427,30 @@ export default function FinanceTracking() {
           item.settlementStatus || "",
           item.createdAt ? new Date(item.createdAt).toISOString() : "",
         ]);
-        csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+        csvContent = [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
       } else if (activeTab === 1) {
         filename = `payments_ledger_${new Date().toISOString().slice(0, 10)}.csv`;
         const headers = ["Order ID", "Payment ID", "Item Type", "Total Amount", "Commission", "Status", "Date"];
         const rows = payments.map((p) => [
           p.providerOrderId || "",
           p.paymentId || p._id || "",
-          `"${(p.itemType || "").replace(/"/g, '""')}"`,
+          p.itemType || "",
           p.totalAmount || p.amount || 0,
           p.commissionAmount || 0,
           p.status || "",
           p.createdAt ? new Date(p.createdAt).toISOString() : "",
         ]);
-        csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+        csvContent = [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
       } else {
         filename = `technicians_financial_directory_${new Date().toISOString().slice(0, 10)}.csv`;
         const headers = ["Technician Name", "Contact", "Status", "Wallet Balance"];
         const rows = technicians.map((tech) => [
-          `"${getTechName(tech).replace(/"/g, '""')}"`,
+          getTechName(tech),
           tech.userId?.mobileNumber || tech.mobileNumber || "",
           tech.workStatus || "",
           tech.walletBalance || 0,
         ]);
-        csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+        csvContent = [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
       }
 
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
@@ -586,7 +587,7 @@ export default function FinanceTracking() {
               <Text fontSize="xs" fontWeight="700" color="gray.500" textTransform="uppercase">
                 Gross Collected Revenue
               </Text>
-              <Box p={2.5} bg="green.50" color="green.600" borderRadius="10px">
+              <Box p={2.5} bg="green.50" color="green.700" borderRadius="10px">
                 <Icon as={FaMoneyBillWave} boxSize={4} />
               </Box>
             </HStack>
@@ -685,11 +686,11 @@ export default function FinanceTracking() {
               <Text fontSize="xs" fontWeight="700" color="gray.500" textTransform="uppercase">
                 Pending Liabilities
               </Text>
-              <Box p={2.5} bg="orange.50" color="orange.600" borderRadius="10px">
+              <Box p={2.5} bg="orange.50" color="orange.700" borderRadius="10px">
                 <Icon as={FaClock} boxSize={4} />
               </Box>
             </HStack>
-            <Text fontSize="2xl" fontWeight="900" color="orange.500">
+            <Text fontSize="2xl" fontWeight="900" color="orange.700">
               {formatCurrency(pendingWithdrawalsAmount)}
             </Text>
             <HStack spacing={2} mt={1}>
@@ -735,17 +736,17 @@ export default function FinanceTracking() {
                 <Text fontSize="sm" fontWeight="800" color={isDark ? "white" : "gray.800"} mt={0.5}>
                   {formatCurrency(summary?.summary?.totalServiceAmount)}
                 </Text>
-                <Text fontSize="3xs" color="gray.400" mt={0.5}>Gross order value</Text>
+                <Text fontSize="3xs" color="gray.500" mt={0.5}>Gross order value</Text>
               </Box>
 
               <Box p={3} bg={isDark ? "gray.800" : "gray.50"} borderRadius="12px">
                 <Text fontSize="2xs" color="gray.500" fontWeight="700" textTransform="uppercase">
                   GST Included / Taxes
                 </Text>
-                <Text fontSize="sm" fontWeight="800" color="orange.600" mt={0.5}>
+                <Text fontSize="sm" fontWeight="800" color="orange.700" mt={0.5}>
                   {formatCurrency(summary?.summary?.totalGst)}
                 </Text>
-                <Text fontSize="3xs" color="gray.400" mt={0.5}>Included in customer total</Text>
+                <Text fontSize="3xs" color="gray.500" mt={0.5}>Included in customer total</Text>
               </Box>
 
               <Box p={3} bg={isDark ? "gray.800" : "gray.50"} borderRadius="12px">
@@ -755,17 +756,17 @@ export default function FinanceTracking() {
                 <Text fontSize="sm" fontWeight="800" color="purple.600" mt={0.5}>
                   {formatCurrency(summary?.summary?.totalCommission)}
                 </Text>
-                <Text fontSize="3xs" color="gray.400" mt={0.5}>Commission cut</Text>
+                <Text fontSize="3xs" color="gray.500" mt={0.5}>Commission cut</Text>
               </Box>
 
               <Box p={3} bg={isDark ? "gray.800" : "gray.50"} borderRadius="12px">
                 <Text fontSize="2xs" color="gray.500" fontWeight="700" textTransform="uppercase">
                   Unpaid Invoices
                 </Text>
-                <Text fontSize="sm" fontWeight="800" color="yellow.600" mt={0.5}>
+                <Text fontSize="sm" fontWeight="800" color="yellow.700" mt={0.5}>
                   {formatCurrency(unpaidServicesAmount)}
                 </Text>
-                <Text fontSize="3xs" color="gray.400" mt={0.5}>{unpaidServicesCount} awaiting pay</Text>
+                <Text fontSize="3xs" color="gray.500" mt={0.5}>{unpaidServicesCount} awaiting pay</Text>
               </Box>
             </SimpleGrid>
           </Box>
@@ -781,7 +782,7 @@ export default function FinanceTracking() {
           >
             <HStack justify="space-between" mb={3}>
               <HStack spacing={2}>
-                <Icon as={MdAccountBalanceWallet} color="teal.500" boxSize={5} />
+                <Icon as={MdAccountBalanceWallet} color="teal.600" boxSize={5} />
                 <Text fontWeight="800" fontSize="sm" color={isDark ? "white" : "gray.800"}>
                   Partner Withdrawal Desk Lifecycle
                 </Text>
@@ -804,7 +805,7 @@ export default function FinanceTracking() {
                 <Text fontSize="sm" fontWeight="800" color="yellow.800" mt={0.5}>
                   {formatCurrency(summary?.withdrawals?.pending?.amount)}
                 </Text>
-                <Text fontSize="3xs" color="yellow.600" mt={0.5}>Awaiting review</Text>
+                <Text fontSize="3xs" color="yellow.700" mt={0.5}>Awaiting review</Text>
               </Box>
 
               <Box p={3} bg={isDark ? "gray.800" : "blue.50"} borderRadius="12px" border="1px solid" borderColor={isDark ? "transparent" : "blue.200"}>
@@ -834,7 +835,7 @@ export default function FinanceTracking() {
                 <Text fontSize="sm" fontWeight="800" color="green.800" mt={0.5}>
                   {formatCurrency(summary?.withdrawals?.paid?.amount)}
                 </Text>
-                <Text fontSize="3xs" color="green.600" mt={0.5}>External UTR logged</Text>
+                <Text fontSize="3xs" color="green.700" mt={0.5}>External UTR logged</Text>
               </Box>
 
               <Box p={3} bg={isDark ? "gray.800" : "red.50"} borderRadius="12px" border="1px solid" borderColor={isDark ? "transparent" : "red.200"}>
@@ -979,13 +980,13 @@ export default function FinanceTracking() {
                           left={3}
                           top="50%"
                           transform="translateY(-50%)"
-                          color="gray.400"
+                          color="gray.500"
                           boxSize={3}
                         />
                       </Box>
 
                       {/* Booking status */}
-                      <Select
+                      <Select aria-label="Booking"
                         size="sm"
                         borderRadius="8px"
                         maxW={{ base: "100%", sm: "160px" }}
@@ -1006,7 +1007,7 @@ export default function FinanceTracking() {
                       </Select>
 
                       {/* Payment status */}
-                      <Select
+                      <Select aria-label="Payment"
                         size="sm"
                         borderRadius="8px"
                         maxW={{ base: "100%", sm: "160px" }}
@@ -1023,7 +1024,7 @@ export default function FinanceTracking() {
                       </Select>
 
                       {/* Technician */}
-                      <Select
+                      <Select aria-label="Technician"
                         size="sm"
                         borderRadius="8px"
                         maxW={{ base: "100%", sm: "180px" }}
@@ -1042,7 +1043,7 @@ export default function FinanceTracking() {
 
                       {/* Date From & To */}
                       <HStack spacing={2} minW={{ base: "100%", sm: "auto" }}>
-                        <Input
+                        <Input aria-label="From date"
                           type="date"
                           size="sm"
                           borderRadius="8px"
@@ -1052,8 +1053,8 @@ export default function FinanceTracking() {
                           bg={isDark ? "gray.900" : "white"}
                           borderColor={isDark ? "gray.700" : "gray.300"}
                         />
-                        <Text fontSize="xs" color="gray.400">to</Text>
-                        <Input
+                        <Text fontSize="xs" color="gray.500">to</Text>
+                        <Input aria-label="To date"
                           type="date"
                           size="sm"
                           borderRadius="8px"
@@ -1070,7 +1071,7 @@ export default function FinanceTracking() {
                       size="sm"
                       variant="ghost"
                       color="gray.500"
-                      _hover={{ color: "red.500" }}
+                      _hover={{ color: "red.600" }}
                       onClick={() => {
                         setBreakdownSearch("");
                         setBreakdownFilters({
@@ -1147,7 +1148,7 @@ export default function FinanceTracking() {
                                     </Text>
                                     {bId && (
                                       <HStack spacing={1}>
-                                        <Text fontSize="3xs" color="gray.400" fontFamily="mono">
+                                        <Text fontSize="3xs" color="gray.500" fontFamily="mono">
                                           ID: {String(bId).slice(-8)}
                                         </Text>
                                         <IconButton
@@ -1158,7 +1159,7 @@ export default function FinanceTracking() {
                                           w="14px"
                                           minW="14px"
                                           variant="ghost"
-                                          color="gray.400"
+                                          color="gray.500"
                                           _hover={{ color: BRAND }}
                                           onClick={(e) => {
                                             e.stopPropagation();
@@ -1172,7 +1173,7 @@ export default function FinanceTracking() {
 
                                 <Td maxW="160px">
                                   <HStack spacing={1.5}>
-                                    <Icon as={FaUserTie} boxSize={3} color="gray.400" />
+                                    <Icon as={FaUserTie} boxSize={3} color="gray.500" />
                                     <Text fontSize="xs" fontWeight="600" color={isDark ? "gray.200" : "gray.700"} noOfLines={1}>
                                       {item.technician || "Unassigned"}
                                     </Text>
@@ -1185,7 +1186,7 @@ export default function FinanceTracking() {
 
                                 <Td fontSize="xs" isNumeric>
                                   <VStack align="flex-end" spacing={0}>
-                                    <Text fontSize="2xs" color="orange.600">
+                                    <Text fontSize="2xs" color="orange.700">
                                       GST: {formatCurrency(item.gstAmount)}
                                     </Text>
                                     {item.tipAmount > 0 && (
@@ -1200,7 +1201,7 @@ export default function FinanceTracking() {
                                   {formatCurrency(item.commissionAmount)}
                                 </Td>
 
-                                <Td fontSize="xs" fontWeight="800" color="green.600" isNumeric>
+                                <Td fontSize="xs" fontWeight="800" color="green.700" isNumeric>
                                   {formatCurrency(item.technicianAmount)}
                                 </Td>
 
@@ -1302,12 +1303,12 @@ export default function FinanceTracking() {
                           left={3}
                           top="50%"
                           transform="translateY(-50%)"
-                          color="gray.400"
+                          color="gray.500"
                           boxSize={3}
                         />
                       </Box>
 
-                      <Select
+                      <Select aria-label="Status"
                         size="sm"
                         borderRadius="8px"
                         maxW="140px"
@@ -1323,7 +1324,7 @@ export default function FinanceTracking() {
                       </Select>
 
                       <HStack spacing={2}>
-                        <Input
+                        <Input aria-label="From date"
                           type="date"
                           size="sm"
                           borderRadius="8px"
@@ -1333,8 +1334,8 @@ export default function FinanceTracking() {
                           bg={isDark ? "gray.900" : "white"}
                           borderColor={isDark ? "gray.700" : "gray.300"}
                         />
-                        <Text fontSize="xs" color="gray.400">to</Text>
-                        <Input
+                        <Text fontSize="xs" color="gray.500">to</Text>
+                        <Input aria-label="To date"
                           type="date"
                           size="sm"
                           borderRadius="8px"
@@ -1351,7 +1352,7 @@ export default function FinanceTracking() {
                       size="sm"
                       variant="ghost"
                       color="gray.500"
-                      _hover={{ color: "red.500" }}
+                      _hover={{ color: "red.600" }}
                       onClick={() => {
                         setPaymentsSearch("");
                         setPaymentsFilters({ status: "", from: "", to: "" });
@@ -1424,7 +1425,7 @@ export default function FinanceTracking() {
                                         w="16px"
                                         minW="16px"
                                         variant="ghost"
-                                        color="gray.400"
+                                        color="gray.500"
                                         _hover={{ color: BRAND }}
                                         onClick={(e) => {
                                           e.stopPropagation();
@@ -1533,7 +1534,7 @@ export default function FinanceTracking() {
                         left={3}
                         top="50%"
                         transform="translateY(-50%)"
-                        color="gray.400"
+                        color="gray.500"
                         boxSize={3}
                       />
                     </Box>
@@ -1611,10 +1612,10 @@ export default function FinanceTracking() {
 
                             <Flex justify="space-between" align="center">
                               <Box>
-                                <Text fontSize="2xs" color="gray.400" fontWeight="700" textTransform="uppercase">
+                                <Text fontSize="2xs" color="gray.500" fontWeight="700" textTransform="uppercase">
                                   Wallet Balance
                                 </Text>
-                                <Text fontSize="md" fontWeight="900" color="teal.500">
+                                <Text fontSize="md" fontWeight="900" color="teal.600">
                                   {formatCurrency(tech.walletBalance || 0)}
                                 </Text>
                               </Box>
@@ -1749,7 +1750,7 @@ export default function FinanceTracking() {
 
                     <Box p={3} bg={isDark ? "gray.800" : "gray.50"} borderRadius="12px">
                       <Text fontSize="3xs" color="gray.500" fontWeight="700" textTransform="uppercase">Settled Jobs</Text>
-                      <Text fontSize="md" fontWeight="800" color="green.600" mt={0.5}>
+                      <Text fontSize="md" fontWeight="800" color="green.700" mt={0.5}>
                         {selectedTechDetail.data?.bookings?.settledCount || 0}
                       </Text>
                     </Box>
@@ -1763,7 +1764,7 @@ export default function FinanceTracking() {
 
                     <Box p={3} bg={isDark ? "gray.800" : "gray.50"} borderRadius="12px">
                       <Text fontSize="3xs" color="gray.500" fontWeight="700" textTransform="uppercase">GST Included (Collected)</Text>
-                      <Text fontSize="md" fontWeight="800" color="orange.600" mt={0.5}>
+                      <Text fontSize="md" fontWeight="800" color="orange.700" mt={0.5}>
                         {formatCurrency(selectedTechDetail.data?.bookings?.gst)}
                       </Text>
                     </Box>
@@ -1777,7 +1778,7 @@ export default function FinanceTracking() {
 
                     <Box p={3} bg={isDark ? "gray.800" : "gray.50"} borderRadius="12px">
                       <Text fontSize="3xs" color="gray.500" fontWeight="700" textTransform="uppercase">Commission Cut</Text>
-                      <Text fontSize="md" fontWeight="800" color="red.500" mt={0.5}>
+                      <Text fontSize="md" fontWeight="800" color="red.600" mt={0.5}>
                         {formatCurrency(selectedTechDetail.data?.bookings?.commission)}
                       </Text>
                     </Box>
@@ -1801,7 +1802,7 @@ export default function FinanceTracking() {
                   <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={3}>
                     <Box p={3} bg={isDark ? "gray.800" : "gray.50"} borderRadius="12px">
                       <Text fontSize="3xs" color="gray.500" fontWeight="700" textTransform="uppercase">Job Inflow Credited</Text>
-                      <Text fontSize="md" fontWeight="800" color="green.600" mt={0.5}>
+                      <Text fontSize="md" fontWeight="800" color="green.700" mt={0.5}>
                         {formatCurrency(selectedTechDetail.data?.ledger?.jobEarnings)}
                       </Text>
                     </Box>

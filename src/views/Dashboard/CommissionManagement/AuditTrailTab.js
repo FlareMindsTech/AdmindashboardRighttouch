@@ -243,7 +243,7 @@ export default function AuditTrailTab() {
           change.afterPercentage === null
         ) {
           return (
-            <Text fontSize="xs" color="gray.400">
+            <Text fontSize="xs" color="gray.500">
               —
             </Text>
           );
@@ -255,7 +255,7 @@ export default function AuditTrailTab() {
                 ? formatPercent(change.beforePercentage)
                 : "—"}
             </Text>
-            <Text fontSize="xs" color="gray.400">
+            <Text fontSize="xs" color="gray.500">
               →
             </Text>
             <Text fontSize="xs" fontWeight="700" color="teal.700">
@@ -402,12 +402,12 @@ export default function AuditTrailTab() {
       />
 
       {idError ? (
-        <Text fontSize="xs" color="red.500" fontWeight="600">
+        <Text fontSize="xs" color="red.600" fontWeight="600">
           {idError}
         </Text>
       ) : null}
       {dateError ? (
-        <Text fontSize="xs" color="red.500" fontWeight="600">
+        <Text fontSize="xs" color="red.600" fontWeight="600">
           {dateError}
         </Text>
       ) : null}

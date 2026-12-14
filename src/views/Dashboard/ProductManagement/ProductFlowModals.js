@@ -335,7 +335,7 @@ export function BookingDetailModal({
               </Button>
             )}
             {status === "active" && paymentStatus === "paid" && (
-              <Text fontSize="xs" color="orange.600" alignSelf="center">
+              <Text fontSize="xs" color="orange.700" alignSelf="center">
                 Paid bookings must be refunded before cancellation.
               </Text>
             )}

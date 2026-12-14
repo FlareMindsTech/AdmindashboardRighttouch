@@ -182,7 +182,7 @@ export default function AppToast({
             >
               {meta.label}
             </Badge>
-            <Text fontSize="3xs" color="gray.400" fontWeight="600">
+            <Text fontSize="3xs" color="gray.500" fontWeight="600">
               ● Live Notification
             </Text>
           </HStack>
@@ -222,7 +222,7 @@ export default function AppToast({
               borderRadius="6px"
               w="fit-content"
             >
-              <Text fontSize="3xs" fontWeight="800" color="gray.400">REF</Text>
+              <Text fontSize="3xs" fontWeight="800" color="gray.500">REF</Text>
               <Text fontSize="3xs" color={bodyColor} fontFamily="mono">
                 {requestId}
               </Text>
@@ -258,7 +258,7 @@ export default function AppToast({
           aria-label="Dismiss notification"
           icon={<Icon as={MdClose} boxSize={3.5} />}
           variant="ghost"
-          color="gray.400"
+          color="gray.500"
           _hover={{
             bg: closeBtnHoverBg,
             color: closeBtnHoverColor,

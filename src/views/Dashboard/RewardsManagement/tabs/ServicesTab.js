@@ -272,7 +272,7 @@ export default function ServicesTab({ form, updateField }) {
           <HStack spacing={3} flex="1" minW="260px">
             <InputGroup size="sm" maxW="280px">
               <InputLeftElement pointerEvents="none">
-                <Icon as={FaSearch} color="gray.400" boxSize={3.5} />
+                <Icon as={FaSearch} color="gray.500" boxSize={3.5} />
               </InputLeftElement>
               <Input
                 placeholder="Search service name or category..."
@@ -283,7 +283,7 @@ export default function ServicesTab({ form, updateField }) {
             </InputGroup>
 
             {categories.length > 0 && (
-              <Select
+              <Select aria-label="Category filter"
                 size="sm"
                 maxW="180px"
                 value={categoryFilter}
@@ -321,7 +321,7 @@ export default function ServicesTab({ form, updateField }) {
         {/* Table Body */}
         {loading ? (
           <Flex p={10} justify="center" align="center">
-            <Spinner color="teal.500" size="lg" />
+            <Spinner color="teal.600" size="lg" />
             <Text ml={3} fontSize="sm" color="gray.500">
               Loading catalog services...
             </Text>
@@ -350,7 +350,7 @@ export default function ServicesTab({ form, updateField }) {
                   <Th fontSize="2xs" color="gray.600" isNumeric>
                     Approx. Projected Coins
                     <Tooltip label="Projected earnings based on service base price at current earning rate (approximate; excludes add-ons and taxes)." fontSize="2xs" hasArrow>
-                      <span><Icon as={FaInfoCircle} ml={1} color="gray.400" boxSize={2.5} /></span>
+                      <span><Icon as={FaInfoCircle} ml={1} color="gray.500" boxSize={2.5} /></span>
                     </Tooltip>
                   </Th>
                   <Th fontSize="2xs" color="gray.600">Status</Th>

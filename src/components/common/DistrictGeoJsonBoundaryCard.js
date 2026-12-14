@@ -358,8 +358,8 @@ export default function DistrictGeoJsonBoundaryCard({
             </text>
           </svg>
         ) : (
-          <VStack spacing={2} p={4} color="gray.400">
-            <Icon as={MdPlace} boxSize={8} color="teal.300" />
+          <VStack spacing={2} p={4} color="gray.500">
+            <Icon as={MdPlace} boxSize={8} color="teal.600" />
             <Text fontSize="xs">Pick a Tamil Nadu district to link boundary.</Text>
           </VStack>
         )}
@@ -426,7 +426,7 @@ export default function DistrictGeoJsonBoundaryCard({
             Validation Status
           </Text>
           <HStack spacing={1}>
-            <Icon as={MdCheckCircle} color="green.500" boxSize={3} />
+            <Icon as={MdCheckCircle} color="green.700" boxSize={3} />
             <Text fontSize="11px" fontWeight="700" color="green.700">
               SOI Linked
             </Text>

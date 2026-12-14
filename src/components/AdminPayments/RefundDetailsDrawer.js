@@ -368,7 +368,7 @@ export default function RefundDetailsDrawer({
               <Text
                 fontSize="2xs"
                 fontWeight="800"
-                color="gray.400"
+                color="gray.500"
                 textTransform="uppercase"
                 letterSpacing="0.12em"
                 mb={3}
@@ -409,13 +409,13 @@ export default function RefundDetailsDrawer({
                 <Text
                   fontSize="2xs"
                   fontWeight="800"
-                  color="gray.400"
+                  color="gray.500"
                   textTransform="uppercase"
                   letterSpacing="0.12em"
                 >
                   Customer
                 </Text>
-                <Icon as={FaShieldAlt} boxSize={3} color="teal.500" />
+                <Icon as={FaShieldAlt} boxSize={3} color="teal.600" />
               </Flex>
               <Text fontSize="sm" fontWeight="800" color="gray.800">
                 {customer.name}
@@ -444,7 +444,7 @@ export default function RefundDetailsDrawer({
               <Text
                 fontSize="2xs"
                 fontWeight="800"
-                color="gray.400"
+                color="gray.500"
                 textTransform="uppercase"
                 letterSpacing="0.12em"
                 mb={1}
@@ -496,7 +496,7 @@ export default function RefundDetailsDrawer({
               <Text
                 fontSize="2xs"
                 fontWeight="800"
-                color="gray.400"
+                color="gray.500"
                 textTransform="uppercase"
                 letterSpacing="0.12em"
                 mb={2}
@@ -517,7 +517,7 @@ export default function RefundDetailsDrawer({
                 borderColor="red.100"
               >
                 <HStack spacing={2} mb={1}>
-                  <Icon as={FaTimes} boxSize={3} color="red.500" />
+                  <Icon as={FaTimes} boxSize={3} color="red.600" />
                   <Text fontSize="2xs" fontWeight="800" color="red.700">
                     LAST EXECUTION ERROR
                   </Text>

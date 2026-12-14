@@ -31,13 +31,13 @@ const UserDetailsModal = React.memo(function UserDetailsModal({
     <AppModal isOpen={isOpen} onClose={onClose} size="lg" headerBg="gray.900" headerColor="white" closeButtonColor="white" bodyMaxH="75vh" title={<><Flex align="center" justify="space-between" pr={6}>
             <HStack spacing={3}>
               <Box p={2} bg={`${customColor}30`} borderRadius="md">
-                <Icon as={FaUsers} color="teal.300" boxSize={5} />
+                <Icon as={FaUsers} color="teal.600" boxSize={5} />
               </Box>
               <Box>
                 <Text fontSize="md" fontWeight="bold" color="white">
                   User Profile & Account Dossier
                 </Text>
-                <Text fontSize="2xs" color="gray.400" fontFamily="mono">
+                <Text fontSize="2xs" color="gray.500" fontFamily="mono">
                   USER ID: #{String(selectedUser._id || selectedUser.id || "").slice(-8).toUpperCase()}
                 </Text>
               </Box>

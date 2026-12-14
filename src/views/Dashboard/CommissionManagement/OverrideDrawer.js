@@ -360,7 +360,7 @@ export default function OverrideDrawer({
                   payout adjusts automatically.
                 </FormHelperText>
                 {fieldErrors.percentage ? (
-                  <FormHelperText color="red.500" fontSize="xs">
+                  <FormHelperText color="red.600" fontSize="xs">
                     {fieldErrors.percentage}
                   </FormHelperText>
                 ) : null}
@@ -467,7 +467,7 @@ export default function OverrideDrawer({
                   Required for the audit trail. {reason.length}/300
                 </FormHelperText>
                 {fieldErrors.reason ? (
-                  <FormHelperText color="red.500" fontSize="xs">
+                  <FormHelperText color="red.600" fontSize="xs">
                     {fieldErrors.reason}
                   </FormHelperText>
                 ) : null}

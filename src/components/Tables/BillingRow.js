@@ -22,19 +22,19 @@ function BillingRow(props) {
           <Text color={nameColor} fontSize="md" fontWeight="bold" mb="10px">
             {name}
           </Text>
-          <Text color="gray.400" fontSize="sm" fontWeight="semibold">
+          <Text color="gray.500" fontSize="sm" fontWeight="semibold">
             Company Name:{" "}
             <Text as="span" color={nameColor}>
               {company}
             </Text>
           </Text>
-          <Text color="gray.400" fontSize="sm" fontWeight="semibold">
+          <Text color="gray.500" fontSize="sm" fontWeight="semibold">
             Email Address:{" "}
             <Text as="span" color={nameColor}>
               {email}
             </Text>
           </Text>
-          <Text color="gray.400" fontSize="sm" fontWeight="semibold">
+          <Text color="gray.500" fontSize="sm" fontWeight="semibold">
             VAT Number:{" "}
             <Text as="span" color={nameColor}>
               {number}
@@ -53,7 +53,7 @@ function BillingRow(props) {
             mb={{ sm: "10px", md: "0px" }}
             me={{ md: "12px" }}
           >
-            <Flex color="red.500" cursor="pointer" align="center" p="12px">
+            <Flex color="red.600" cursor="pointer" align="center" p="12px">
               <Icon as={FaTrashAlt} me="4px" />
               <Text fontSize="sm" fontWeight="semibold">
                 DELETE

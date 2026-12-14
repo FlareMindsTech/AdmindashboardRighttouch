@@ -133,31 +133,31 @@ export default function TechnicianPayoutsTable({
           <Tr>
             <Th py={4} fontSize="2xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.06em" color={isDark ? "gray.400" : "gray.600"}>
               <HStack spacing={1.5}>
-                <Icon as={FaFileInvoice} color="teal.500" boxSize={3} />
+                <Icon as={FaFileInvoice} color="teal.600" boxSize={3} />
                 <Text>Withdrawal Info</Text>
               </HStack>
             </Th>
             <Th py={4} fontSize="2xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.06em" color={isDark ? "gray.400" : "gray.600"}>
               <HStack spacing={1.5}>
-                <Icon as={FaMobileAlt} color="blue.500" boxSize={3} />
+                <Icon as={FaMobileAlt} color="blue.600" boxSize={3} />
                 <Text>Technician</Text>
               </HStack>
             </Th>
             <Th py={4} fontSize="2xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.06em" color={isDark ? "gray.400" : "gray.600"}>
               <HStack spacing={1.5}>
-                <Icon as={FaMoneyCheckAlt} color="green.500" boxSize={3} />
+                <Icon as={FaMoneyCheckAlt} color="green.700" boxSize={3} />
                 <Text>Net Payable</Text>
               </HStack>
             </Th>
             <Th py={4} fontSize="2xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.06em" color={isDark ? "gray.400" : "gray.600"}>
               <HStack spacing={1.5}>
-                <Icon as={FaUniversity} color="purple.500" boxSize={3} />
+                <Icon as={FaUniversity} color="purple.600" boxSize={3} />
                 <Text>Beneficiary Bank / Account</Text>
               </HStack>
             </Th>
             <Th py={4} fontSize="2xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.06em" color={isDark ? "gray.400" : "gray.600"}>
               <HStack spacing={1.5}>
-                <Icon as={FaShieldAlt} color="orange.500" boxSize={3} />
+                <Icon as={FaShieldAlt} color="orange.700" boxSize={3} />
                 <Text>Status & UTR</Text>
               </HStack>
             </Th>
@@ -318,7 +318,7 @@ export default function TechnicianPayoutsTable({
                             icon={<FaCopy />}
                             size="2xs"
                             variant="ghost"
-                            color="gray.400"
+                            color="gray.500"
                             _hover={{ color: "teal.600" }}
                             onClick={() => copyToClipboard(id, "Withdrawal ID")}
                           />
@@ -351,7 +351,6 @@ export default function TechnicianPayoutsTable({
                       <HStack
                         spacing={2.5}
                         cursor="pointer"
-                        role="button"
                         p={1.5}
                         borderRadius="8px"
                         _hover={{ bg: isDark ? "gray.750" : "teal.50" }}
@@ -361,7 +360,7 @@ export default function TechnicianPayoutsTable({
                         <Avatar
                           size="sm"
                           name={techName}
-                          bg="teal.600"
+                          bg="teal.700"
                           color="white"
                           fontWeight="700"
                           fontSize="xs"
@@ -369,6 +368,10 @@ export default function TechnicianPayoutsTable({
                         <Box>
                           <HStack spacing={1.5}>
                             <Text
+                              as="button"
+                              type="button"
+                              textAlign="left"
+                              aria-label={`Open wallet for ${techName}`}
                               fontSize="xs"
                               fontWeight="700"
                               color={isDark ? "white" : "teal.700"}
@@ -433,7 +436,7 @@ export default function TechnicianPayoutsTable({
                       <HStack spacing={1.5} fontSize="3xs" color="gray.500">
                         <Text>Gross: {formatInr(grossPaise)}</Text>
                         {totalDeductionsPaise > 0 && (
-                          <Text color="red.500" fontWeight="600">
+                          <Text color="red.600" fontWeight="600">
                             • Ded: -{formatInr(totalDeductionsPaise)}
                           </Text>
                         )}
@@ -445,7 +448,7 @@ export default function TechnicianPayoutsTable({
                   <Td py={3}>
                     <VStack align="flex-start" spacing={0.5}>
                       <HStack spacing={1.5}>
-                        <Icon as={FaUniversity} boxSize={3} color="blue.500" />
+                        <Icon as={FaUniversity} boxSize={3} color="blue.600" />
                         <Text fontSize="xs" fontWeight="700" color={isDark ? "gray.200" : "gray.800"} noOfLines={1}>
                           {bankName}
                         </Text>
@@ -459,7 +462,7 @@ export default function TechnicianPayoutsTable({
                           {maskedAcc}
                         </Text>
                         {ifscCode && (
-                          <Text fontFamily="mono" color="gray.400">
+                          <Text fontFamily="mono" color="gray.500">
                             ({ifscCode})
                           </Text>
                         )}
@@ -505,7 +508,7 @@ export default function TechnicianPayoutsTable({
                               variant="ghost"
                               boxSize="14px"
                               minW="14px"
-                              color="green.600"
+                              color="green.700"
                               onClick={() => copyToClipboard(item.utr, "Bank UTR")}
                             />
                           </Tooltip>
@@ -721,7 +724,7 @@ export default function TechnicianPayoutsTable({
             <Text>•</Text>
             <HStack spacing={1}>
               <Text>Rows per page:</Text>
-              <Select
+              <Select aria-label="Rows per page"
                 size="xs"
                 w="68px"
                 borderRadius="6px"

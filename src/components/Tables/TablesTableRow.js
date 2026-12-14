@@ -14,7 +14,7 @@ function TablesTableRow(props) {
   const { logo, name, email, subdomain, domain, status, date, isLast } = props;
   const textColor = useColorModeValue("gray.500", "white");
   const titleColor = useColorModeValue("gray.700", "white");
-  const bgStatus = useColorModeValue("gray.400", "navy.900");
+  const bgStatus = useColorModeValue("gray.500", "navy.900");
   const borderColor = useColorModeValue("gray.200", "gray.600");
 
   return (
@@ -36,7 +36,7 @@ function TablesTableRow(props) {
             >
               {name}
             </Text>
-            <Text fontSize="sm" color="gray.400" fontWeight="normal">
+            <Text fontSize="sm" color="gray.500" fontWeight="normal">
               {email}
             </Text>
           </Flex>
@@ -48,7 +48,7 @@ function TablesTableRow(props) {
           <Text fontSize="md" color={textColor} fontWeight="bold">
             {domain}
           </Text>
-          <Text fontSize="sm" color="gray.400" fontWeight="normal">
+          <Text fontSize="sm" color="gray.500" fontWeight="normal">
             {subdomain}
           </Text>
         </Flex>
@@ -73,7 +73,7 @@ function TablesTableRow(props) {
         <Button p="0px" bg="transparent" variant="no-effects">
           <Text
             fontSize="md"
-            color="gray.400"
+            color="gray.500"
             fontWeight="bold"
             cursor="pointer"
           >

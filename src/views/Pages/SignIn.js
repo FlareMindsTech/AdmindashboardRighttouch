@@ -32,6 +32,18 @@ import {
 } from "store/slices/authSlice";
 import { getDefaultLandingPath, normalizeRole } from "config/accessPolicy";
 
+// Page the user asked for before being sent to sign-in (set by the layout and
+// by the session-expiry redirect). Read once, then cleared.
+const takeReturnPath = () => {
+  try {
+    const p = sessionStorage.getItem("rt_return_to");
+    sessionStorage.removeItem("rt_return_to");
+    return p && p.startsWith("/owner/") ? p : null;
+  } catch (_) {
+    return null;
+  }
+};
+
 function AdminLogin() {
   const bgForm = useColorModeValue("white", "gray.800");
   const toast = useAppToast();
@@ -54,7 +66,7 @@ function AdminLogin() {
   // If a valid Owner/Admin session is present, bypass the login screen.
   useEffect(() => {
     if (isPrivileged) {
-      navigate(getDefaultLandingPath(authUser), { replace: true });
+      navigate(takeReturnPath() || getDefaultLandingPath(authUser), { replace: true });
     } else if (isAuthenticated) {
       dispatch(logoutSession());
     }
@@ -229,7 +241,7 @@ function AdminLogin() {
         isClosable: true,
       });
 
-      navigate(getDefaultLandingPath(result?.user || { role }), { replace: true });
+      navigate(takeReturnPath() || getDefaultLandingPath(result?.user || { role }), { replace: true });
 
     } catch (err) {
       if (!isMountedRef.current) return;
@@ -627,7 +639,7 @@ function AdminLogin() {
                     borderRadius="10px"
                     transition="all 0.3s ease"
                   >
-                    {showPassword ? <ViewIcon color="teal.500" /> : <ViewOffIcon color="teal.500" />}
+                    {showPassword ? <ViewIcon color="teal.600" /> : <ViewOffIcon color="teal.600" />}
                   </Button>
                 </InputRightElement>
               </InputGroup>

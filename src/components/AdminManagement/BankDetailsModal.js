@@ -132,15 +132,15 @@ export default function BankDetailsModal({
                     {bankDetails ? (
                       <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3} p={3} border="1px solid #eee" borderRadius="10px">
                         <Box>
-                          <Text fontSize="10px" color="gray.400" textTransform="uppercase">Account Holder</Text>
+                          <Text fontSize="10px" color="gray.500" textTransform="uppercase">Account Holder</Text>
                           <Text fontSize="sm" fontWeight="bold">{bankDetails.accountHolderName || "N/A"}</Text>
                         </Box>
                         <Box>
-                          <Text fontSize="10px" color="gray.400" textTransform="uppercase">Bank Name</Text>
+                          <Text fontSize="10px" color="gray.500" textTransform="uppercase">Bank Name</Text>
                           <Text fontSize="sm" fontWeight="bold">{bankDetails.bankName || "N/A"}</Text>
                         </Box>
                         <Box>
-                          <Text fontSize="10px" color="gray.400" textTransform="uppercase">Account Number</Text>
+                          <Text fontSize="10px" color="gray.500" textTransform="uppercase">Account Number</Text>
                           <Text fontSize="sm" fontWeight="bold" fontFamily="monospace">
                             {(() => {
                               const raw = String(bankDetails.accountNumber || "");
@@ -156,20 +156,20 @@ export default function BankDetailsModal({
                           </Text>
                         </Box>
                         <Box>
-                          <Text fontSize="10px" color="gray.400" textTransform="uppercase">IFSC Code</Text>
+                          <Text fontSize="10px" color="gray.500" textTransform="uppercase">IFSC Code</Text>
                           <Text fontSize="sm" fontWeight="bold" fontFamily="monospace">{bankDetails.ifscCode || "N/A"}</Text>
                         </Box>
                         <Box>
-                          <Text fontSize="10px" color="gray.400" textTransform="uppercase">Branch</Text>
+                          <Text fontSize="10px" color="gray.500" textTransform="uppercase">Branch</Text>
                           <Text fontSize="sm">{bankDetails.branchName || "N/A"}</Text>
                         </Box>
                         <Box>
-                          <Text fontSize="10px" color="gray.400" textTransform="uppercase">UPI ID</Text>
+                          <Text fontSize="10px" color="gray.500" textTransform="uppercase">UPI ID</Text>
                           <Text fontSize="sm" fontWeight="semibold" color="teal.600">{bankDetails.upiId || "N/A"}</Text>
                         </Box>
                       </SimpleGrid>
                     ) : (
-                      <Text textAlign="center" py={6} color="gray.400" fontStyle="italic">
+                      <Text textAlign="center" py={6} color="gray.500" fontStyle="italic">
                         No bank details submitted yet by this technician.
                       </Text>
                     )}

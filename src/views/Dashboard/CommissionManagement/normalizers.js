@@ -1,3 +1,4 @@
+import { csvCell } from "utils/csvSafe";
 const isFiniteNumber = (value) => {
   if (value === null || value === undefined || value === "") return false;
   return Number.isFinite(Number(value));
@@ -369,12 +370,6 @@ export const getAuditRateChange = (log) => {
   };
 };
 
-const csvCell = (value) => {
-  if (value === null || value === undefined) return '""';
-  const text =
-    typeof value === "object" ? JSON.stringify(value) : String(value);
-  return `"${text.replace(/"/g, '""')}"`;
-};
 
 export const toCsv = (headers = [], rows = []) =>
   [

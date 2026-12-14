@@ -338,7 +338,7 @@ const StatTile = ({ dark, icon, label, value, colorScheme }) => (
 const TimeLabel = ({ value }) => {
   if (!value) {
     return (
-      <Text fontSize="2xs" color="gray.400">
+      <Text fontSize="2xs" color="gray.500">
         —
       </Text>
     );
@@ -368,7 +368,7 @@ const EmptyState = ({ dark, icon, title, description }) => (
       h="40px"
       borderRadius="full"
       bg={dark ? "whiteAlpha.100" : "white"}
-      color="gray.400"
+      color="gray.500"
       align="center"
       justify="center"
     >
@@ -1083,7 +1083,7 @@ export default function BookingDetailDrawer({
                   h="48px"
                   borderRadius="full"
                   bg={dark ? "whiteAlpha.100" : "gray.100"}
-                  color="gray.400"
+                  color="gray.500"
                   align="center"
                   justify="center"
                 >
@@ -1865,7 +1865,7 @@ export default function BookingDetailDrawer({
                                       <Avatar
                                         size="xs"
                                         name={candidate.name}
-                                        bg="teal.500"
+                                        bg="teal.700"
                                         color="white"
                                         fontSize="2xs"
                                       />
@@ -1952,7 +1952,7 @@ export default function BookingDetailDrawer({
                                   <Avatar
                                     size="xs"
                                     name={candidate.name}
-                                    bg="teal.500"
+                                    bg="teal.700"
                                     color="white"
                                     fontSize="2xs"
                                   />
@@ -2016,7 +2016,7 @@ export default function BookingDetailDrawer({
                                 )}
                               </HStack>
                               {candidate.releaseReason && (
-                                <Text fontSize="3xs" color="orange.500" mt={1.5}>
+                                <Text fontSize="3xs" color="orange.700" mt={1.5}>
                                   Reason: {candidate.releaseReason}
                                 </Text>
                               )}
@@ -2086,7 +2086,7 @@ export default function BookingDetailDrawer({
                             {evt.timestamp ? formatFriendlyDateTime(evt.timestamp) : "—"}
                           </Text>
                           {evt.actor && (
-                            <Text fontSize="3xs" color="gray.400">
+                            <Text fontSize="3xs" color="gray.500">
                               by {evt.actor}
                             </Text>
                           )}
@@ -2134,7 +2134,7 @@ export default function BookingDetailDrawer({
                     {canReleaseTech && (
                       <MenuItem
                         icon={<Icon as={FaUserTimes} />}
-                        color="orange.500"
+                        color="orange.700"
                         isDisabled={releasingTech}
                         onClick={handleReleaseTechnician}
                       >
@@ -2146,7 +2146,7 @@ export default function BookingDetailDrawer({
                     {canForceComplete && (
                       <MenuItem
                         icon={<Icon as={FaCheckCircle} />}
-                        color="green.600"
+                        color="green.700"
                         isDisabled={completingJob}
                         onClick={handleForceCompleteJob}
                       >
@@ -2183,7 +2183,7 @@ export default function BookingDetailDrawer({
                     {canCancel && (
                       <MenuItem
                         icon={<Icon as={FaBan} />}
-                        color="red.500"
+                        color="red.600"
                         onClick={() => setIsCancelOpen(true)}
                       >
                         Cancel booking
@@ -2192,7 +2192,7 @@ export default function BookingDetailDrawer({
                     {canArchive && (
                       <MenuItem
                         icon={<Icon as={FaArchive} />}
-                        color="purple.500"
+                        color="purple.600"
                         onClick={() => setIsArchiveOpen(true)}
                       >
                         Archive booking

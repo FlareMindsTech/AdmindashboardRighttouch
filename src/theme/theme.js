@@ -6,6 +6,7 @@ import { fonts } from "./foundations/fonts";
 import { fontSizes } from "./foundations/fontSizes";
 import { buttonStyles } from "./components/button";
 import { badgeStyles } from "./components/badge";
+import { contrastStyles } from "./components/contrast";
 import { linkStyles } from "./components/link";
 import { inputStyles } from "./components/input";
 import { modalStyles } from "./components/modal";
@@ -25,6 +26,7 @@ export default extendTheme(
   globalStyles,
   buttonStyles, // Button styles
   badgeStyles, // Badge styles
+  contrastStyles, // WCAG AA shades for solid badges, buttons, avatars
   linkStyles, // Link styles
   inputStyles, // Input styles
   modalStyles, // Modal styles

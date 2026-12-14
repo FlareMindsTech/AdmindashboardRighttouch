@@ -125,7 +125,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
           fontWeight="700"
           textTransform="uppercase"
           letterSpacing="0.06em"
-          color="gray.400"
+          color="gray.500"
           px={3.5}
           mb={1.5}
           whiteSpace="nowrap"
@@ -399,12 +399,12 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
         flexShrink={0}
       >
         {!isCollapsed ? (
-          <Text fontSize="12px" color="gray.400" fontWeight="400" noOfLines={1}>
+          <Text fontSize="12px" color="gray.500" fontWeight="400" noOfLines={1}>
             Made by FlareMinds Tech PVT LTD
           </Text>
         ) : (
           <Tooltip label="FlareMinds Tech PVT LTD" placement="right" hasArrow>
-            <Text fontSize="10px" color="gray.400" fontWeight="700" cursor="default">
+            <Text fontSize="10px" color="gray.500" fontWeight="700" cursor="default">
               FM
             </Text>
           </Tooltip>
@@ -461,7 +461,7 @@ export function SidebarResponsive({ isOpen = false, onClose = () => {} }) {
         <DrawerBody p={3}>
           {visibleGroups.map((group) => (
             <Box key={group.title} mb={4}>
-              <Text fontSize="11px" fontWeight="700" textTransform="uppercase" letterSpacing="0.06em" color="gray.400" px={3} mb={1.5}>
+              <Text fontSize="11px" fontWeight="700" textTransform="uppercase" letterSpacing="0.06em" color="gray.500" px={3} mb={1.5}>
                 {group.title}
               </Text>
               <VStack spacing={1.5} align="stretch">
@@ -485,7 +485,7 @@ export function SidebarResponsive({ isOpen = false, onClose = () => {} }) {
             </Box>
           ))}
           <Box mt={6} pt={3} borderTop="1px solid" borderColor={borderColor} textAlign="center">
-            <Text fontSize="12px" color="gray.400">
+            <Text fontSize="12px" color="gray.500">
               Made by FlareMinds Tech PVT LTD
             </Text>
           </Box>

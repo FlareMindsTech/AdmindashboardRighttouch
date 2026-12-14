@@ -219,6 +219,7 @@ import {
 } from "api/quotations";
 import { unwrapList } from "./ProductManagement/productFlowUtils";
 
+import { getErrorMessage } from "errors/normalizeError";
 // Mobile Card Component for Categories
 const CategoryMobileCard = ({ cat, idx, indexOfFirstItem, onEdit, onDelete, onAddProduct }) => {
   const customColor = "#008080";
@@ -1500,7 +1501,7 @@ export default function ProductManagement() {
       showToast({ id: `send-${qId}`, title: "Quotation Sent", status: "success", description: "Quotation dispatched to customer." });
       fetchQuotationsData();
     } catch (err) {
-      showToast({ title: "Send Error", description: err.message, status: "error" });
+      showToast({ title: "Send Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
     }
   };
 
@@ -1510,7 +1511,7 @@ export default function ProductManagement() {
       showToast({ id: `resend-${qId}`, title: "Quotation Resent", status: "info", description: "Quotation notification re-sent to customer." });
       fetchQuotationsData();
     } catch (err) {
-      showToast({ title: "Resend Error", description: err.message, status: "error" });
+      showToast({ title: "Resend Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
     }
   };
 
@@ -1532,7 +1533,7 @@ export default function ProductManagement() {
       });
       fetchQuotationsData();
     } catch (err) {
-      showToast({ title: "Payment Status Error", description: err.message, status: "error" });
+      showToast({ title: "Payment Status Error", description: getErrorMessage(err, "That action could not be completed. Please try again."), status: "error" });
     }
   };
 
@@ -2215,7 +2216,7 @@ export default function ProductManagement() {
       setLoadError(e);
       toast.error(e, {
         title: "Refresh Failed",
-        description: e?.message || "Failed to reload product data from backend.",
+        description: getErrorMessage(e, "Failed to reload product data from backend."),
         duration: 3500,
         isClosable: true,
       });
@@ -3176,7 +3177,7 @@ export default function ProductManagement() {
                 />
 
                 {currentView === "products" && (
-                  <Select
+                  <Select aria-label="Category"
                     placeholder="All Categories"
                     value={productCategoryFilter}
                     onChange={(e) => setProductCategoryFilter(e.target.value)}
@@ -3237,7 +3238,7 @@ export default function ProductManagement() {
                       <Thead>
                         <Tr>
                           <Th
-                            color="gray.100"
+                            color="white"
                             borderColor={`${customColor}30`}
                             position="sticky"
                             top={0}
@@ -3252,7 +3253,7 @@ export default function ProductManagement() {
                             #
                           </Th>
                           <Th
-                            color="gray.100"
+                            color="white"
                             borderColor={`${customColor}30`}
                             position="sticky"
                             top={0}
@@ -3267,7 +3268,7 @@ export default function ProductManagement() {
                             Category
                           </Th>
                           <Th
-                            color="gray.100"
+                            color="white"
                             borderColor={`${customColor}30`}
                             position="sticky"
                             top={0}
@@ -3282,7 +3283,7 @@ export default function ProductManagement() {
                             Description
                           </Th>
                           <Th
-                            color="gray.100"
+                            color="white"
                             borderColor={`${customColor}30`}
                             position="sticky"
                             top={0}
@@ -3297,7 +3298,7 @@ export default function ProductManagement() {
                             Status
                           </Th>
                           <Th
-                            color="gray.100"
+                            color="white"
                             borderColor={`${customColor}30`}
                             position="sticky"
                             top={0}
@@ -3397,7 +3398,7 @@ export default function ProductManagement() {
                                       <MenuItem
                                         icon={<FaTrash />}
                                         fontSize="xs"
-                                        color="red.500"
+                                        color="red.600"
                                         onClick={() => handleDeleteCategory(cat)}
                                       >
                                         Delete category
@@ -3587,7 +3588,7 @@ export default function ProductManagement() {
                                                 <Box cursor="pointer" display="inline-block">
                                                   <HStack spacing={1}>
                                                     <Text fontFamily="mono" fontSize="xs" fontWeight="bold" color="teal.700">{displayQId}</Text>
-                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.500" opacity={0.7} />
+                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.600" opacity={0.7} />
                                                   </HStack>
                                                 </Box>
                                               </PopoverTrigger>
@@ -3621,7 +3622,7 @@ export default function ProductManagement() {
                                                 <Box cursor="pointer" display="inline-block">
                                                   <HStack spacing={1}>
                                                     <Text fontSize="xs" fontWeight="semibold" color="gray.800">{custName}</Text>
-                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.500" opacity={0.7} />
+                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.600" opacity={0.7} />
                                                   </HStack>
                                                 </Box>
                                               </PopoverTrigger>
@@ -3660,7 +3661,7 @@ export default function ProductManagement() {
                                                     {prodQuantity > 1 && (
                                                       <Badge colorScheme="teal" fontSize="3xs" px={1.5} borderRadius="full">x{prodQuantity}</Badge>
                                                     )}
-                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.500" opacity={0.7} flexShrink={0} />
+                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.600" opacity={0.7} flexShrink={0} />
                                                   </HStack>
                                                 </Box>
                                               </PopoverTrigger>
@@ -3697,7 +3698,7 @@ export default function ProductManagement() {
                                                 <Box cursor="pointer" display="inline-block">
                                                   <HStack spacing={1}>
                                                     <Text fontSize="xs" fontWeight="bold" color="teal.700">INR {Number(total).toLocaleString("en-IN")}</Text>
-                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.500" opacity={0.7} />
+                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.600" opacity={0.7} />
                                                   </HStack>
                                                 </Box>
                                               </PopoverTrigger>
@@ -3714,7 +3715,7 @@ export default function ProductManagement() {
                                                     <VStack align="stretch" spacing={1.5} fontSize="2xs" color="gray.700">
                                                       <HStack justify="space-between"><Text fontWeight="bold">Base Subtotal:</Text><Text>INR {Number(baseAmount).toLocaleString("en-IN")}</Text></HStack>
                                                       {discountAmount > 0 && (
-                                                        <HStack justify="space-between" color="green.600"><Text fontWeight="bold">Discount:</Text><Text>- INR {Number(discountAmount).toLocaleString("en-IN")}</Text></HStack>
+                                                        <HStack justify="space-between" color="green.700"><Text fontWeight="bold">Discount:</Text><Text>- INR {Number(discountAmount).toLocaleString("en-IN")}</Text></HStack>
                                                       )}
                                                       <HStack justify="space-between"><Text fontWeight="bold">Taxable Amount:</Text><Text>INR {Number(taxableAmount).toLocaleString("en-IN")}</Text></HStack>
                                                       <HStack justify="space-between"><Text fontWeight="bold">GST ({gstPercent}%):</Text><Text>+ INR {Number(gstAmount).toLocaleString("en-IN")}</Text></HStack>
@@ -4084,7 +4085,7 @@ export default function ProductManagement() {
                                                     {prod.quantity > 1 && (
                                                       <Badge colorScheme="teal" fontSize="3xs" px={1.5} borderRadius="full">x{prod.quantity}</Badge>
                                                     )}
-                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.500" opacity={0.7} />
+                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.600" opacity={0.7} />
                                                   </HStack>
                                                 </Box>
                                               </PopoverTrigger>
@@ -4205,7 +4206,7 @@ export default function ProductManagement() {
                       <Thead>
                         <Tr>
                           <Th
-                            color="gray.100"
+                            color="white"
                             borderColor={`${customColor}30`}
                             position="sticky"
                             top={0}
@@ -4220,7 +4221,7 @@ export default function ProductManagement() {
                             #
                           </Th>
                           <Th
-                            color="gray.100"
+                            color="white"
                             borderColor={`${customColor}30`}
                             position="sticky"
                             top={0}
@@ -4235,7 +4236,7 @@ export default function ProductManagement() {
                             Product
                           </Th>
                           <Th
-                            color="gray.100"
+                            color="white"
                             borderColor={`${customColor}30`}
                             position="sticky"
                             top={0}
@@ -4250,7 +4251,7 @@ export default function ProductManagement() {
                             Category
                           </Th>
                           <Th
-                            color="gray.100"
+                            color="white"
                             borderColor={`${customColor}30`}
                             position="sticky"
                             top={0}
@@ -4265,7 +4266,7 @@ export default function ProductManagement() {
                             Price Range
                           </Th>
                           <Th
-                            color="gray.100"
+                            color="white"
                             borderColor={`${customColor}30`}
                             position="sticky"
                             top={0}
@@ -4280,7 +4281,7 @@ export default function ProductManagement() {
                             Status
                           </Th>
                           <Th
-                            color="gray.100"
+                            color="white"
                             borderColor={`${customColor}30`}
                             position="sticky"
                             top={0}
@@ -4337,7 +4338,7 @@ export default function ProductManagement() {
                                         <Text fontWeight="medium" fontSize="xs" noOfLines={1} textDecoration="underline" textDecorationColor="teal.300">
                                           {prod.name}
                                         </Text>
-                                        <Icon as={FaInfoCircle} boxSize={3} color="teal.500" opacity={0.7} />
+                                        <Icon as={FaInfoCircle} boxSize={3} color="teal.600" opacity={0.7} />
                                       </Flex>
                                     </PopoverTrigger>
                                     <Portal>
@@ -4424,7 +4425,7 @@ export default function ProductManagement() {
                                         aria-label="Delete"
                                         icon={<FaTrash />}
                                         bg="white"
-                                        color="red.500"
+                                        color="red.600"
                                         border="1px"
                                         borderColor="red.500"
                                         _hover={{ bg: "red.500", color: "white" }}
@@ -4580,7 +4581,7 @@ export default function ProductManagement() {
                                           <Box cursor="pointer" display="inline-block">
                                             <HStack spacing={1}>
                                               <Text fontFamily="mono" fontSize="xs" fontWeight="bold" color="teal.700">{displayBId}</Text>
-                                              <Icon as={FaInfoCircle} boxSize={3} color="teal.500" opacity={0.7} />
+                                              <Icon as={FaInfoCircle} boxSize={3} color="teal.600" opacity={0.7} />
                                             </HStack>
                                           </Box>
                                         </PopoverTrigger>
@@ -4633,7 +4634,7 @@ export default function ProductManagement() {
                                           <Box cursor="pointer" display="inline-block">
                                             <HStack spacing={1}>
                                               <Text fontSize="xs" fontWeight="semibold" color="gray.800" textDecoration="underline" textDecorationColor="teal.300">{custName}</Text>
-                                              <Icon as={FaInfoCircle} boxSize={3} color="teal.500" opacity={0.7} />
+                                              <Icon as={FaInfoCircle} boxSize={3} color="teal.600" opacity={0.7} />
                                             </HStack>
                                           </Box>
                                         </PopoverTrigger>
@@ -4670,7 +4671,7 @@ export default function ProductManagement() {
                                             <HStack spacing={1}>
                                               <Text fontSize="xs" color="gray.800" fontWeight="medium" noOfLines={1}>{prodName}</Text>
                                               <Badge colorScheme="teal" fontSize="3xs" px={1.5} borderRadius="full">x{quantity}</Badge>
-                                              <Icon as={FaInfoCircle} boxSize={3} color="teal.500" opacity={0.7} flexShrink={0} />
+                                              <Icon as={FaInfoCircle} boxSize={3} color="teal.600" opacity={0.7} flexShrink={0} />
                                             </HStack>
                                           </Box>
                                         </PopoverTrigger>
@@ -5011,7 +5012,7 @@ export default function ProductManagement() {
                                     <Tr key={unm._id || idx}>
                                       <Td fontFamily="mono" fontSize="xs">{unm.razorpayPaymentId || unm._id}</Td>
                                       <Td fontSize="xs" fontWeight="bold">₹{unm.amount || 0}</Td>
-                                      <Td fontSize="xs" color="orange.600">{unm.reason || "Unmatched ledger record"}</Td>
+                                      <Td fontSize="xs" color="orange.700">{unm.reason || "Unmatched ledger record"}</Td>
                                       <Td textAlign="right">
                                         <Button size="xs" variant="brand" onClick={() => handleOpenReconcileModal(unm)}>
                                           Reconcile
@@ -5443,7 +5444,7 @@ export default function ProductManagement() {
                                                     {prod.quantity > 1 && (
                                                       <Badge colorScheme="teal" fontSize="3xs" px={1.5} borderRadius="full">x{prod.quantity}</Badge>
                                                     )}
-                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.500" opacity={0.7} />
+                                                    <Icon as={FaInfoCircle} boxSize={3} color="teal.600" opacity={0.7} />
                                                   </HStack>
                                                 </Box>
                                               </PopoverTrigger>
@@ -5727,7 +5728,7 @@ export default function ProductManagement() {
                         <Card key={unm._id || idx} p={3} border="1px solid" borderColor="teal.200" borderRadius="xl" bg="teal.50/20">
                           <Text fontSize="xs" fontFamily="mono" fontWeight="bold" color="teal.800">Unmatched: {unm.razorpayPaymentId || unm._id}</Text>
                           <Text fontSize="xs" fontWeight="extrabold" color="teal.700" mt={1}>Amount: ₹{unm.amount || 0}</Text>
-                          <Text fontSize="2xs" color="orange.600" mt={1}>{unm.reason || "Unmatched payment ledger item"}</Text>
+                          <Text fontSize="2xs" color="orange.700" mt={1}>{unm.reason || "Unmatched payment ledger item"}</Text>
                           <Button size="xs" mt={2} variant="brand" onClick={() => handleOpenReconcileModal(unm)}>Reconcile</Button>
                         </Card>
                       ))}
@@ -5752,7 +5753,7 @@ export default function ProductManagement() {
                         <Card key={log._id || idx} p={3} border="1px solid" borderColor="gray.200" borderRadius="xl">
                           <Flex justify="space-between" mb={1}>
                             <Badge colorScheme="blue" fontSize="3xs">{log.action}</Badge>
-                            <Text fontSize="3xs" color="gray.400">{new Date(log.createdAt || Date.now()).toLocaleDateString()}</Text>
+                            <Text fontSize="3xs" color="gray.500">{new Date(log.createdAt || Date.now()).toLocaleDateString()}</Text>
                           </Flex>
                           <Text fontSize="xs" fontWeight="bold" color="gray.800">{log.adminName || log.userEmail || "Admin"}</Text>
                           <Text fontSize="2xs" color="gray.600" mt={1}>{log.reason || log.description || "System action logged"}</Text>
@@ -5788,7 +5789,7 @@ export default function ProductManagement() {
                             opacity: 0.5,
                             cursor: "not-allowed",
                             bg: "gray.100",
-                            color: "gray.400",
+                            color: "gray.500",
                             borderColor: "gray.300"
                           }}
                         >
@@ -5835,7 +5836,7 @@ export default function ProductManagement() {
                             opacity: 0.5,
                             cursor: "not-allowed",
                             bg: "gray.100",
-                            color: "gray.400",
+                            color: "gray.500",
                             borderColor: "gray.300"
                           }}
                         >
@@ -5855,7 +5856,7 @@ export default function ProductManagement() {
 
       {/* Delete Confirmation Modal */}
       <AppModal isOpen={isDeleteModalOpen} onClose={closeDeleteModal} size="md" headerColor="gray.700" closeButtonColor="gray.700" title={<><Flex align="center" gap={2}>
-              <Icon as={FaExclamationTriangle} color="red.500" />
+              <Icon as={FaExclamationTriangle} color="red.600" />
               Confirm Delete
             </Flex></>} footer={<><Button
               variant="outline"
@@ -5895,12 +5896,12 @@ export default function ProductManagement() {
                 borderColor="orange.200"
               >
                 <Flex align="center" gap={2} mb={2}>
-                  <Icon as={MdWarning} color="orange.500" />
+                  <Icon as={MdWarning} color="orange.700" />
                   <Text fontSize="sm" fontWeight="medium" color="orange.700">
                     Important Note
                   </Text>
                 </Flex>
-                <Text fontSize="sm" color="orange.600">
+                <Text fontSize="sm" color="orange.700">
                   This category must be empty (no products) before it can be deleted.
                 </Text>
               </Box>
@@ -5993,7 +5994,7 @@ export default function ProductManagement() {
       {/* ------------------------------------------------------------- */}
       <AppModal isOpen={paymentDetailModalOpen} onClose={() => setPaymentDetailModalOpen(false)} isCentered size="lg" headerBg="purple.600" headerColor="white" closeButtonColor="white" title={<>💳 Payment Details & Gateways Log</>} footer={<><Button size="sm" colorScheme="purple" onClick={() => setPaymentDetailModalOpen(false)}>Close</Button></>}>
             {isLoadingPaymentDetail ? (
-              <Center p={6}><Spinner color="purple.500" /></Center>
+              <Center p={6}><Spinner color="purple.600" /></Center>
             ) : (
               <VStack align="stretch" spacing={3} fontSize="xs">
                 <Card p={3} bg="purple.50" border="1px solid" borderColor="purple.200">

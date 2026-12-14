@@ -280,7 +280,7 @@ export default function PayoutSettingsModal({
               borderColor={isDark ? "gray.700" : "gray.200"}
             >
               <HStack spacing={2} mb={3.5}>
-                <Icon as={FaRupeeSign} color="teal.500" />
+                <Icon as={FaRupeeSign} color="teal.600" />
                 <Text fontSize="xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.5px" color="gray.700">
                   Withdrawal Ceilings & Floors
                 </Text>
@@ -294,7 +294,7 @@ export default function PayoutSettingsModal({
                   </FormLabel>
                   <InputGroup size="md">
                     <InputLeftElement pointerEvents="none">
-                      <Icon as={FaRupeeSign} color="gray.400" />
+                      <Icon as={FaRupeeSign} color="gray.500" />
                     </InputLeftElement>
                     <Input
                       type="number"
@@ -315,7 +315,7 @@ export default function PayoutSettingsModal({
                   </FormLabel>
                   <InputGroup size="md">
                     <InputLeftElement pointerEvents="none">
-                      <Icon as={FaRupeeSign} color="gray.400" />
+                      <Icon as={FaRupeeSign} color="gray.500" />
                     </InputLeftElement>
                     <Input
                       type="number"
@@ -336,7 +336,7 @@ export default function PayoutSettingsModal({
                   </FormLabel>
                   <InputGroup size="md">
                     <InputLeftElement pointerEvents="none">
-                      <Icon as={FaRupeeSign} color="gray.400" />
+                      <Icon as={FaRupeeSign} color="gray.500" />
                     </InputLeftElement>
                     <Input
                       type="number"
@@ -363,7 +363,7 @@ export default function PayoutSettingsModal({
               borderColor={isDark ? "gray.700" : "gray.200"}
             >
               <HStack spacing={2} mb={3.5}>
-                <Icon as={FaCalendarAlt} color="teal.500" />
+                <Icon as={FaCalendarAlt} color="teal.600" />
                 <Text fontSize="xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.5px" color="gray.700">
                   Withdrawal Frequency & Policy
                 </Text>
@@ -377,7 +377,7 @@ export default function PayoutSettingsModal({
                   </FormLabel>
                   <InputGroup size="md">
                     <InputLeftElement pointerEvents="none">
-                      <Icon as={FaCalendarAlt} color="gray.400" />
+                      <Icon as={FaCalendarAlt} color="gray.500" />
                     </InputLeftElement>
                     <Input
                       type="number"
@@ -400,7 +400,7 @@ export default function PayoutSettingsModal({
                   </FormLabel>
                   <InputGroup size="md">
                     <InputLeftElement pointerEvents="none">
-                      <Icon as={FaRupeeSign} color="gray.400" />
+                      <Icon as={FaRupeeSign} color="gray.500" />
                     </InputLeftElement>
                     <Input
                       type="number"
@@ -451,11 +451,11 @@ export default function PayoutSettingsModal({
             <SimpleGrid columns={{ base: 2, sm: 4 }} spacing={3} fontSize="xs">
               <Box bg={isDark ? "gray.900" : "white"} p={2.5} borderRadius="8px">
                 <Text fontSize="3xs" color="gray.500">Retained Floor</Text>
-                <Text fontWeight="800" color="orange.600">₹{simMaintenance.toLocaleString("en-IN")}</Text>
+                <Text fontWeight="800" color="orange.700">₹{simMaintenance.toLocaleString("en-IN")}</Text>
               </Box>
               <Box bg={isDark ? "gray.900" : "white"} p={2.5} borderRadius="8px">
                 <Text fontSize="3xs" color="gray.500">Max Spendable</Text>
-                <Text fontWeight="800" color="green.600">₹{simWithdrawable.toLocaleString("en-IN")}</Text>
+                <Text fontWeight="800" color="green.700">₹{simWithdrawable.toLocaleString("en-IN")}</Text>
               </Box>
               <Box bg={isDark ? "gray.900" : "white"} p={2.5} borderRadius="8px">
                 <Text fontSize="3xs" color="gray.500">Cooldown Window</Text>

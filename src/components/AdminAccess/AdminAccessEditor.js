@@ -411,7 +411,7 @@ export default function AdminAccessEditor({
           <Box role="search" aria-label="Search operational districts" mb={2}>
             <InputGroup size="sm">
               <InputLeftElement pointerEvents="none">
-                <SearchIcon color="gray.400" boxSize={3} />
+                <SearchIcon color="gray.500" boxSize={3} />
               </InputLeftElement>
               <Input
                 id={`${idPrefix}-district-search`}
@@ -612,7 +612,7 @@ export default function AdminAccessEditor({
         <Box role="search" aria-label="Search screens and actions" mb={3}>
           <InputGroup size="sm">
             <InputLeftElement pointerEvents="none">
-              <SearchIcon color="gray.400" boxSize={3} />
+              <SearchIcon color="gray.500" boxSize={3} />
             </InputLeftElement>
             <Input
               id={`${idPrefix}-module-search`}

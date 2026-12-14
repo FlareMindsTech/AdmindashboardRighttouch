@@ -412,7 +412,7 @@ export default function DistrictPickerCard({
       </Box>
 
       {isMaster && availableDistricts.length === 0 && (
-        <HStack spacing={1.5} mt={2} color="green.600">
+        <HStack spacing={1.5} mt={2} color="green.700">
           <Icon as={MdCheckCircle} boxSize={3.5} />
           <Text fontSize="10px" fontWeight="600">
             All 38 Tamil Nadu revenue districts are configured.

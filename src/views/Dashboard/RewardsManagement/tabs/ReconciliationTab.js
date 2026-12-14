@@ -101,7 +101,7 @@ export default function ReconciliationTab() {
         </Flex>
 
         {recon.auditedAt && (
-          <Text fontSize="2xs" color="gray.400" mt={2}>
+          <Text fontSize="2xs" color="gray.500" mt={2}>
             Last verified: {formatISTDateTime(recon.auditedAt)}
           </Text>
         )}
@@ -109,7 +109,7 @@ export default function ReconciliationTab() {
 
       {loading && !data ? (
         <Flex p={10} justify="center" align="center">
-          <Spinner color="teal.500" size="lg" />
+          <Spinner color="teal.600" size="lg" />
           <Text ml={3} fontSize="sm" color="gray.500">
             Auditing active wallets against immutable ledger...
           </Text>
@@ -126,7 +126,7 @@ export default function ReconciliationTab() {
             {/* Column 1: Customer Wallets (Aggregated) */}
             <Box p={5} bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="sm">
               <HStack spacing={2} mb={3}>
-                <Icon as={FaWallet} color="teal.500" boxSize={4} />
+                <Icon as={FaWallet} color="teal.600" boxSize={4} />
                 <Text fontSize="sm" fontWeight="bold" color="gray.800">
                   Wallet Holdings (State)
                 </Text>
@@ -142,7 +142,7 @@ export default function ReconciliationTab() {
 
                 <Flex justify="space-between">
                   <Text fontSize="xs" color="gray.600">Reserved (Checkout Hold):</Text>
-                  <Text fontSize="xs" fontWeight="bold" color="orange.600" fontFamily="mono">
+                  <Text fontSize="xs" fontWeight="bold" color="orange.700" fontFamily="mono">
                     {Number(recon.walletReserved ?? wallets.reserved ?? 0).toLocaleString("en-IN")}
                   </Text>
                 </Flex>
@@ -166,7 +166,7 @@ export default function ReconciliationTab() {
             {/* Column 2: Ledger Transactions Net */}
             <Box p={5} bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="sm">
               <HStack spacing={2} mb={3}>
-                <Icon as={FaHistory} color="blue.500" boxSize={4} />
+                <Icon as={FaHistory} color="blue.600" boxSize={4} />
                 <Text fontSize="sm" fontWeight="bold" color="gray.800">
                   Immutable Ledger (Events)
                 </Text>
@@ -175,21 +175,21 @@ export default function ReconciliationTab() {
               <VStack spacing={1.5} align="stretch">
                 <Flex justify="space-between">
                   <Text fontSize="xs" color="gray.600">(+) EARN Accruals:</Text>
-                  <Text fontSize="xs" fontWeight="bold" color="green.600" fontFamily="mono">
+                  <Text fontSize="xs" fontWeight="bold" color="green.700" fontFamily="mono">
                     +{Number(recon.earn || 0).toLocaleString("en-IN")}
                   </Text>
                 </Flex>
 
                 <Flex justify="space-between">
                   <Text fontSize="xs" color="gray.600">(+) RESTORE (Refunds):</Text>
-                  <Text fontSize="xs" fontWeight="bold" color="green.600" fontFamily="mono">
+                  <Text fontSize="xs" fontWeight="bold" color="green.700" fontFamily="mono">
                     +{Number(recon.restore || 0).toLocaleString("en-IN")}
                   </Text>
                 </Flex>
 
                 <Flex justify="space-between">
                   <Text fontSize="xs" color="gray.600">(-) REDEEM Discounts:</Text>
-                  <Text fontSize="xs" fontWeight="bold" color="red.500" fontFamily="mono">
+                  <Text fontSize="xs" fontWeight="bold" color="red.600" fontFamily="mono">
                     -{Number(recon.redeem || 0).toLocaleString("en-IN")}
                   </Text>
                 </Flex>
@@ -203,7 +203,7 @@ export default function ReconciliationTab() {
 
                 <Flex justify="space-between">
                   <Text fontSize="xs" color="gray.600">(-) REVERSAL Adjustments:</Text>
-                  <Text fontSize="xs" fontWeight="bold" color="red.500" fontFamily="mono">
+                  <Text fontSize="xs" fontWeight="bold" color="red.600" fontFamily="mono">
                     -{Number(recon.reversal || 0).toLocaleString("en-IN")}
                   </Text>
                 </Flex>
@@ -263,7 +263,7 @@ export default function ReconciliationTab() {
                 <Divider />
 
                 <HStack spacing={2}>
-                  <Icon as={FaShieldAlt} color="gray.400" boxSize={3.5} />
+                  <Icon as={FaShieldAlt} color="gray.500" boxSize={3.5} />
                   <Text fontSize="2xs" color="gray.600">
                     Guaranteed integer arithmetic prevents floating point drift across millions of transactions.
                   </Text>

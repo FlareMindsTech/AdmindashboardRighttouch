@@ -29,6 +29,7 @@ import { useAppToast } from "components/feedback";
 import { getGstSetting, resetGstSetting } from "api/settings";
 import GstSettingsModal from "components/Settings/GstSettingsModal";
 
+import { getErrorMessage } from "errors/normalizeError";
 const formatDate = (value) => {
   if (!value) return "—";
   const date = new Date(value);
@@ -132,7 +133,7 @@ export default function GstTab() {
       });
       setIsResetOpen(false);
     } catch (err) {
-      toast.error(err?.message || "Failed to reset GST setting.", {
+      toast.error(getErrorMessage(err, "Failed to reset GST setting."), {
         title: "GST reset failed",
         duration: 4000,
       });
@@ -304,7 +305,7 @@ export default function GstTab() {
         boxShadow="sm"
       >
         <HStack spacing={2.5} mb={3}>
-          <Icon as={FaReceipt} color="teal.500" />
+          <Icon as={FaReceipt} color="teal.600" />
           <Text fontSize="sm" fontWeight="800">
             How GST is applied
           </Text>

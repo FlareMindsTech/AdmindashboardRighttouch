@@ -328,7 +328,7 @@ export default function ProductPaymentModal({
                 <Text fontSize="2xs" fontWeight="700" color="gray.500" textTransform="uppercase">
                   Paid
                 </Text>
-                <Text fontSize="md" fontWeight="800" color="green.600">
+                <Text fontSize="md" fontWeight="800" color="green.700">
                   {formatINR(paidPaise, { fromPaise: true })}
                 </Text>
               </Box>
@@ -404,7 +404,7 @@ export default function ProductPaymentModal({
                 </HStack>
               ) : null}
               {!canPay ? (
-                <Text fontSize="xs" color="orange.600">
+                <Text fontSize="xs" color="orange.700">
                   Payment requests are available only for active bookings with a pending balance.
                 </Text>
               ) : null}
@@ -459,7 +459,7 @@ export default function ProductPaymentModal({
                 />
               </FormControl>
               {!canPay ? (
-                <Text fontSize="xs" color="orange.600">
+                <Text fontSize="xs" color="orange.700">
                   Payment recording is available only for active bookings with a pending balance.
                 </Text>
               ) : null}

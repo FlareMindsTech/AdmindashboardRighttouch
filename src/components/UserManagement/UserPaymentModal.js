@@ -28,7 +28,7 @@ export default function UserPaymentModal({
 
   return (
     <AppModal isOpen={isOpen} onClose={onClose} size="lg" headerColor="gray.700" closeButtonColor="gray.700" title={<><Flex align="center" gap={2}>
-            <Icon as={FaWallet} color="orange.500" />
+            <Icon as={FaWallet} color="orange.700" />
             Payment Summary
           </Flex></>}>
           <VStack spacing={4} align="stretch">
@@ -51,7 +51,7 @@ export default function UserPaymentModal({
               </Box>
               <Box p={3} border="1px solid" borderColor="gray.200" borderRadius="md">
                 <Text fontSize="xs" color="gray.500">Paid Bookings</Text>
-                <Text fontSize="xl" fontWeight="bold" color="green.500">
+                <Text fontSize="xl" fontWeight="bold" color="green.700">
                   {successfulPaymentsCount}
                 </Text>
               </Box>
@@ -72,7 +72,7 @@ export default function UserPaymentModal({
 
             {successfulPaymentsCount === 0 && (
               <Box p={3} bg="red.50" borderRadius="md">
-                <Text fontSize="sm" color="red.500" textAlign="center">
+                <Text fontSize="sm" color="red.600" textAlign="center">
                   No successful payments found for this user.
                 </Text>
               </Box>

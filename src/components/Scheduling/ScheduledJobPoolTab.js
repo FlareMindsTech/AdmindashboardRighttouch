@@ -95,6 +95,7 @@ import {
   AdminArchiveBookingModal,
 } from "./AdminBookingActionsModals";
 
+import { getErrorMessage } from "errors/normalizeError";
 export default function ScheduledJobPoolTab({
   onOpenDrawer,
   districts = [],
@@ -350,7 +351,7 @@ export default function ScheduledJobPoolTab({
       console.error("handleReopen error:", err);
       toast({
         title: "Reopen Failed",
-        description: err?.message || "Could not reopen booking.",
+        description: getErrorMessage(err, "Could not reopen booking."),
         status: "error",
         duration: 3500,
         isClosable: true,
@@ -598,7 +599,7 @@ export default function ScheduledJobPoolTab({
                   aria-label="Clear search"
                 />
               ) : (
-                <Icon as={FaSearch} color="gray.400" boxSize={3} />
+                <Icon as={FaSearch} color="gray.500" boxSize={3} />
               )}
             </InputRightElement>
           </InputGroup>
@@ -927,7 +928,7 @@ export default function ScheduledJobPoolTab({
                                 {slotTimeLabel}
                               </Text>
                             ) : (
-                              <Text fontSize="2xs" color="gray.400">
+                              <Text fontSize="2xs" color="gray.500">
                                 Unscheduled slot
                               </Text>
                             )}
@@ -993,7 +994,7 @@ export default function ScheduledJobPoolTab({
                             <Text fontWeight="700" fontSize="xs" color="gray.600" noOfLines={1}>
                               {previousTech.name}
                             </Text>
-                            <Text fontSize="2xs" color="orange.600" fontWeight="600">
+                            <Text fontSize="2xs" color="orange.700" fontWeight="600">
                               {isClosed ? "Previously assigned" : "Dropped out"}
                             </Text>
                           </VStack>
@@ -1141,7 +1142,7 @@ export default function ScheduledJobPoolTab({
                                   </MenuItem>
                                   <MenuItem
                                     icon={<FaBullhorn />}
-                                    color="orange.500"
+                                    color="orange.700"
                                     isDisabled={releasingId === bId}
                                     onClick={() => handleReleaseTechnician(booking)}
                                   >
@@ -1155,7 +1156,7 @@ export default function ScheduledJobPoolTab({
                                 ["in_progress", "started", "reached"].includes(rawStatus) && (
                                   <MenuItem
                                     icon={<FaCheckCircle />}
-                                    color="green.600"
+                                    color="green.700"
                                     isDisabled={completingId === bId}
                                     onClick={() => handleForceComplete(booking)}
                                   >
@@ -1199,7 +1200,7 @@ export default function ScheduledJobPoolTab({
                                   {!isClosed && (
                                     <MenuItem
                                       icon={<FaBan />}
-                                      color="red.500"
+                                      color="red.600"
                                       onClick={() => setCancelBooking(booking)}
                                     >
                                       Cancel booking
@@ -1209,7 +1210,7 @@ export default function ScheduledJobPoolTab({
                                   {isClosed && !booking?.isArchived && (
                                     <MenuItem
                                       icon={<FaArchive />}
-                                      color="purple.500"
+                                      color="purple.600"
                                       onClick={() => setArchiveBooking(booking)}
                                     >
                                       Archive booking
@@ -1302,7 +1303,7 @@ export default function ScheduledJobPoolTab({
                     flexWrap="wrap"
                   >
                     <HStack spacing={1.5}>
-                      <Icon as={FaCalendarAlt} color="teal.500" boxSize={3} />
+                      <Icon as={FaCalendarAlt} color="teal.600" boxSize={3} />
                       <Text fontSize="xs" fontWeight="600">
                         {slotDateSource ? formatFriendlyDateTime(slotDateSource) : "No date"}
                       </Text>

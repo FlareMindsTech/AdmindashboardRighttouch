@@ -26,6 +26,9 @@ import CardBody from "components/Card/CardBody.js";
 import CardHeader from "components/Card/CardHeader.js";
 import { MobileCard, MobileCardActions } from "components/common/MobileCard";
 import DataTable from "components/common/DataTable";
+import ConfirmActionModal from "components/common/ConfirmActionModal";
+import { setCustomerAccountStatus } from "views/utils/axiosInstance";
+import { getErrorMessage } from "errors/normalizeError";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
 import { TableSkeleton } from "components/common";
@@ -124,6 +127,14 @@ export const getUserDisplayEmail = (user) => {
   return "No email registered";
 };
 
+// List views show phones masked (70•••••050); the full number is in the
+// customer drawer, which is an explicit open action.
+export const maskPhone = (phone) => {
+  const digits = String(phone || "").replace(/\D/g, "");
+  if (digits.length < 7) return phone || "-";
+  return `${digits.slice(0, 2)}${"•".repeat(digits.length - 5)}${digits.slice(-3)}`;
+};
+
 export const getUserDisplayPhone = (user) => {
   if (!user) return "-";
   return (
@@ -154,7 +165,7 @@ const UserMobileCard = React.memo(({
     <MobileCard onClick={() => onViewDetails(user)} cursor="pointer">
       <Flex justify="space-between" align="center" mb={2}>
         <HStack spacing={2} minW={0} flex="1">
-          <Avatar size="xs" name={userName} src={user.profileImage} bg="teal.600" />
+          <Avatar size="xs" name={userName} src={user.profileImage} bg="teal.700" />
           <Box minW={0}>
             <Text fontWeight="bold" color={customColor} fontSize="sm" noOfLines={1}>
               #{index} {userName}
@@ -173,7 +184,7 @@ const UserMobileCard = React.memo(({
       </Flex>
 
       <HStack spacing={2} mb={2.5} fontSize="2xs" color="gray.600" flexWrap="wrap">
-        <Text fontFamily="mono" fontWeight="medium">📞 {userPhone}</Text>
+        <Text fontFamily="mono" fontWeight="medium">📞 {maskPhone(userPhone)}</Text>
         {user.primaryCity && (
           <Badge colorScheme="teal" variant="subtle" fontSize="3xs" px={1.5} py={0.2} borderRadius="md">
             📍 {user.primaryCity}
@@ -249,6 +260,7 @@ export default function UserManagement() {
 
   // Modals & Drawer State
   const [selectedUser, setSelectedUser] = useState(null);
+  const [blockTarget, setBlockTarget] = useState(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const [userToDelete, setUserToDelete] = useState(null);
@@ -708,7 +720,7 @@ export default function UserManagement() {
                   bg={searchTerm ? `${customColor}08` : "white"}
                   _focus={{ borderColor: customColor, boxShadow: `0 0 0 1px ${customColor}` }}
                 />
-                <Icon as={FaSearch} color="gray.400" boxSize={3} position="absolute" right={3} top="11px" />
+                <Icon as={FaSearch} color="gray.500" boxSize={3} position="absolute" right={3} top="11px" />
                 {searchTerm && (
                   <IconButton
                     size="xs"
@@ -726,7 +738,7 @@ export default function UserManagement() {
               </Box>
 
               {/* 2. Account Status */}
-              <Select
+              <Select aria-label="Status filter"
                 size="sm"
                 h="34px"
                 fontSize="xs"
@@ -747,7 +759,7 @@ export default function UserManagement() {
               </Select>
 
               {/* 3. Service Activity */}
-              <Select
+              <Select aria-label="Activity filter"
                 size="sm"
                 h="34px"
                 fontSize="xs"
@@ -769,7 +781,7 @@ export default function UserManagement() {
               </Select>
 
               {/* 4. Technician Allocation */}
-              <Select
+              <Select aria-label="Tech filter"
                 size="sm"
                 h="34px"
                 fontSize="xs"
@@ -790,7 +802,7 @@ export default function UserManagement() {
               </Select>
 
               {/* 5. City Filter */}
-              <Select
+              <Select aria-label="City filter"
                 size="sm"
                 h="34px"
                 fontSize="xs"
@@ -814,7 +826,7 @@ export default function UserManagement() {
               </Select>
 
               {/* 6. Sorting Filter */}
-              <Select
+              <Select aria-label="Sort by"
                 size="sm"
                 h="34px"
                 fontSize="xs"
@@ -881,7 +893,7 @@ export default function UserManagement() {
                           const shortId = user._id ? String(user._id).slice(-6).toUpperCase() : "";
                           return (
                             <Flex align="center" gap={2.5}>
-                              <Avatar size="sm" name={getUserDisplayName(user)} src={user.profileImage} bg="teal.600" />
+                              <Avatar size="sm" name={getUserDisplayName(user)} src={user.profileImage} bg="teal.700" />
                               <Box minW={0}>
                                 <HStack spacing={1.5} align="center">
                                   <Text fontWeight="bold" color="gray.800" fontSize="xs" isTruncated maxW="150px">
@@ -910,15 +922,15 @@ export default function UserManagement() {
                           const city = user.primaryCity;
                           return (
                             <Box>
-                              <Text fontSize="xs" fontWeight="semibold" color="gray.800" fontFamily="mono">
-                                {phone}
+                              <Text fontSize="xs" fontWeight="semibold" color="gray.800" fontFamily="mono" aria-label="Phone number, masked">
+                                {maskPhone(phone)}
                               </Text>
                               {city ? (
                                 <Badge colorScheme="teal" variant="subtle" fontSize="3xs" px={1.5} py={0.2} borderRadius="md" mt={0.5}>
                                   📍 {city}
                                 </Badge>
                               ) : (
-                                <Text fontSize="3xs" color="gray.400" mt={0.5}>
+                                <Text fontSize="3xs" color="gray.500" mt={0.5}>
                                   No city registered
                                 </Text>
                               )}
@@ -975,7 +987,7 @@ export default function UserManagement() {
                         minWidth: "120px",
                         cell: (user) => (
                           <HStack spacing={1} fontSize="xs" color="gray.600">
-                            <FaCalendarAlt size="10px" color="#94a3b8" />
+                            <FaCalendarAlt size="10px" color="#64748B" />
                             <Text>
                               {user.createdAt
                                 ? new Date(user.createdAt).toLocaleDateString("en-IN", {
@@ -1074,7 +1086,34 @@ export default function UserManagement() {
         allBookings={allBookings}
         isOwner={isOwner}
         onDeleteClick={handleDeleteClick}
+        onToggleBlock={(user) => setBlockTarget(user)}
         customColor={customColor}
+      />
+      <ConfirmActionModal
+        isOpen={Boolean(blockTarget)}
+        onClose={() => setBlockTarget(null)}
+        onConfirm={async ({ reason }) => {
+          const user = blockTarget;
+          const next = user?.status === "Blocked" ? "Active" : "Blocked";
+          try {
+            await setCustomerAccountStatus(user._id || user.id, next, reason);
+            toast({ title: next === "Blocked" ? "Customer blocked" : "Customer unblocked", description: next === "Blocked" ? "They have been signed out and cannot sign in." : "They can sign in again.", status: "success", duration: 3000, isClosable: true });
+            setSelectedUser((prev) => (prev && String(prev._id || prev.id) === String(user._id || user.id) ? { ...prev, status: next } : prev));
+            setBlockTarget(null);
+            fetchData();
+          } catch (err) {
+            toast({ title: "Could not update the customer", description: getErrorMessage(err, "Please try again."), status: "error", duration: 5000, isClosable: true });
+          }
+        }}
+        title={blockTarget?.status === "Blocked" ? "Unblock this customer?" : "Block this customer?"}
+        description={blockTarget?.status === "Blocked"
+          ? "They will be able to sign in and book again."
+          : "They will be signed out on every device and cannot sign in or book until you unblock them."}
+        confirmText={blockTarget?.status === "Blocked" ? "Unblock customer" : "Block customer"}
+        confirmColorScheme={blockTarget?.status === "Blocked" ? "teal" : "red"}
+        requireReason={blockTarget?.status !== "Blocked"}
+        reasonLabel="Reason for blocking"
+        reasonPlaceholder="e.g. Abusive behaviour with technicians"
       />
 
       {/* Delete Confirmation Dialog */}

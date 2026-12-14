@@ -202,7 +202,7 @@ export default function NoShowCompensationTab({ onRefreshPendingCount, customerL
         <HStack spacing={3} flex="1">
           <InputGroup size="sm" maxW="340px">
             <InputLeftElement pointerEvents="none">
-              <Icon as={FaSearch} color="gray.400" />
+              <Icon as={FaSearch} color="gray.500" />
             </InputLeftElement>
             <Input
               placeholder="Search by booking, technician, customer, or UTR..."
@@ -294,7 +294,7 @@ export default function NoShowCompensationTab({ onRefreshPendingCount, customerL
       ) : filteredClaims.length === 0 ? (
         <Center py={16}>
           <VStack spacing={3}>
-            <Box p={4} bg={isDark ? "gray.800" : "gray.50"} borderRadius="full" color="green.500">
+            <Box p={4} bg={isDark ? "gray.800" : "gray.50"} borderRadius="full" color="green.700">
               <Icon as={FaCheckCircle} boxSize={8} />
             </Box>
             <Text fontWeight="700" color="gray.600">
@@ -468,7 +468,7 @@ export default function NoShowCompensationTab({ onRefreshPendingCount, customerL
                           </Tooltip>
                         </HStack>
                       ) : (
-                        <Text fontSize="3xs" color="gray.400" fontStyle="italic">
+                        <Text fontSize="3xs" color="gray.500" fontStyle="italic">
                           {isRejected ? "Dispute closed" : "Awaiting payment UTR"}
                         </Text>
                       )}

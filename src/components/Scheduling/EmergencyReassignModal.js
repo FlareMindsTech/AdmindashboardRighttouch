@@ -61,6 +61,7 @@ import {
   isTechnicianWithinRadius,
 } from "./schedulingFormatters";
 
+import { getErrorMessage } from "errors/normalizeError";
 const REASON_COLOR_SCHEMES = {
   SLOT_CONFLICT: "red",
   ACTIVE_JOB_IN_PROGRESS: "blue",
@@ -300,7 +301,7 @@ export default function EmergencyReassignModal({
       console.error("handleExecuteSwap error:", err);
       toast.error(err, {
         title: "Reassignment Failed",
-        description: err?.message || "Could not reassign this booking.",
+        description: getErrorMessage(err, "Could not reassign this booking."),
         duration: 4000,
         isClosable: true,
       });
@@ -333,7 +334,7 @@ export default function EmergencyReassignModal({
     } catch (err) {
       toast.error(err, {
         title: "Release Failed",
-        description: err?.message || "Could not release current technician.",
+        description: getErrorMessage(err, "Could not release current technician."),
         duration: 4000,
         isClosable: true,
       });
@@ -396,7 +397,7 @@ export default function EmergencyReassignModal({
           >
             <Flex justify="space-between" align="center">
               <HStack spacing={2.5}>
-                <Icon as={FaUserTimes} color="red.500" boxSize={4} />
+                <Icon as={FaUserTimes} color="red.600" boxSize={4} />
                 <Box>
                   <Text fontSize="xs" fontWeight="700" color={isDark ? "red.200" : "red.900"}>
                     Current Assigned Technician:
@@ -427,7 +428,7 @@ export default function EmergencyReassignModal({
           >
             <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={2.5}>
               <HStack align="flex-start" spacing={2}>
-                <Icon as={FaCalendarAlt} color="teal.500" mt={0.5} />
+                <Icon as={FaCalendarAlt} color="teal.600" mt={0.5} />
                 <Box minW={0}>
                   <Text
                     fontSize="2xs"
@@ -446,7 +447,7 @@ export default function EmergencyReassignModal({
                 </Box>
               </HStack>
               <HStack align="flex-start" spacing={2}>
-                <Icon as={FaMapMarkerAlt} color="orange.500" mt={0.5} />
+                <Icon as={FaMapMarkerAlt} color="orange.700" mt={0.5} />
                 <Box minW={0}>
                   <Text
                     fontSize="2xs"
@@ -484,7 +485,7 @@ export default function EmergencyReassignModal({
             <Box mb={3}>
               <InputGroup size="sm">
                 <InputLeftElement pointerEvents="none">
-                  <Icon as={FaSearch} color="gray.400" boxSize={3.5} />
+                  <Icon as={FaSearch} color="gray.500" boxSize={3.5} />
                 </InputLeftElement>
                 <Input
                   placeholder="Search technician by name or phone number..."
@@ -538,7 +539,7 @@ export default function EmergencyReassignModal({
               border="1px dashed"
               borderColor="gray.300"
             >
-              <Icon as={FaExclamationTriangle} color="orange.400" mb={1} />
+              <Icon as={FaExclamationTriangle} color="orange.700" mb={1} />
               <Text fontSize="xs" fontWeight="700">
                 {ineligibleCandidates.length > 0
                   ? "No Available Replacements Right Now"

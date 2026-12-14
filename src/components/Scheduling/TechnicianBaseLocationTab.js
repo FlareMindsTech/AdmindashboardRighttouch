@@ -186,7 +186,7 @@ export default function TechnicianBaseLocationTab({ onRefreshMissingCount }) {
         <HStack spacing={2} flex="1">
           <InputGroup size="sm" maxW="320px">
             <InputLeftElement pointerEvents="none">
-              <Icon as={FaSearch} color="gray.400" />
+              <Icon as={FaSearch} color="gray.500" />
             </InputLeftElement>
             <Input
               placeholder="Search by technician name, phone, district..."
@@ -225,7 +225,7 @@ export default function TechnicianBaseLocationTab({ onRefreshMissingCount }) {
       ) : filteredTechs.length === 0 ? (
         <Center py={16}>
           <VStack spacing={3}>
-            <Box p={4} bg={isDark ? "gray.800" : "gray.50"} borderRadius="full" color="green.500">
+            <Box p={4} bg={isDark ? "gray.800" : "gray.50"} borderRadius="full" color="green.700">
               <Icon as={FaCheckCircle} boxSize={8} />
             </Box>
             <Text fontWeight="700" color="gray.600">
@@ -340,7 +340,7 @@ export default function TechnicianBaseLocationTab({ onRefreshMissingCount }) {
                           )}
                         </VStack>
                       ) : (
-                        <Text fontSize="2xs" color="gray.400" fontStyle="italic">
+                        <Text fontSize="2xs" color="gray.500" fontStyle="italic">
                           No map pin saved yet
                         </Text>
                       )}

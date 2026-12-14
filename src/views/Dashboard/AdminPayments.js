@@ -84,6 +84,7 @@ import { useAdminLiveSync } from "hooks/useAdminLiveSync";
 import { useAppSelector } from "store/hooks";
 import { selectRole } from "store/slices/authSlice";
 
+import { csvCell } from "utils/csvSafe";
 const BRAND = "#008080";
 
 const useCountUp = (target, duration = 600) => {
@@ -131,7 +132,7 @@ const refundSearchText = (refund) =>
     .join(" ")
     .toLowerCase();
 
-const escapeCsv = (value) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+const escapeCsv = (value) => csvCell(value ?? "");
 
 function KpiCard({ label, value, hint, icon, accent, softBg, onClick }) {
   return (
@@ -913,7 +914,7 @@ export default function AdminPayments() {
           >
             <InputGroup size="md" maxW={{ base: "100%", xl: "360px" }}>
               <InputLeftElement pointerEvents="none">
-                <Icon as={FaSearch} color="gray.400" />
+                <Icon as={FaSearch} color="gray.500" />
               </InputLeftElement>
               <Input
                 value={search}
@@ -1157,7 +1158,7 @@ export default function AdminPayments() {
                                 >
                                   #{refundId.slice(-8)}
                                 </Text>
-                                <Text fontSize="2xs" color="gray.400">
+                                <Text fontSize="2xs" color="gray.500">
                                   •
                                 </Text>
                                 <Text fontSize="2xs" color="gray.500">
@@ -1212,7 +1213,7 @@ export default function AdminPayments() {
                             >
                               {formatINR(amountPaise)}
                             </Text>
-                            <Text fontSize="2xs" color="gray.400">
+                            <Text fontSize="2xs" color="gray.500">
                               {grossPaise > amountPaise
                                 ? `Gross ${formatINR(grossPaise)}`
                                 : "Net refund"}

@@ -155,7 +155,7 @@ export default function TechnicianSearchCombobox({
           transition="all 0.15s ease-in-out"
         >
           <HStack spacing={2} overflow="hidden" flex="1" mr={2}>
-            <Icon as={FaUser} color="teal.500" boxSize={3.5} flexShrink={0} />
+            <Icon as={FaUser} color="teal.600" boxSize={3.5} flexShrink={0} />
             {selectedInfo ? (
               <HStack spacing={1.5} overflow="hidden">
                 <Text
@@ -182,7 +182,7 @@ export default function TechnicianSearchCombobox({
                 )}
               </HStack>
             ) : (
-              <Text fontSize={size === "md" ? "sm" : "xs"} color="gray.400" fontWeight="500" isTruncated>
+              <Text fontSize={size === "md" ? "sm" : "xs"} color="gray.500" fontWeight="500" isTruncated>
                 {placeholder}
               </Text>
             )}
@@ -190,7 +190,7 @@ export default function TechnicianSearchCombobox({
           <Icon
             as={FaChevronDown}
             boxSize={2.5}
-            color="gray.400"
+            color="gray.500"
             transition="transform 0.2s"
             transform={isOpen ? "rotate(180deg)" : "none"}
             flexShrink={0}
@@ -214,7 +214,7 @@ export default function TechnicianSearchCombobox({
             {/* Search Input Field */}
             <InputGroup size="sm" mb={2}>
               <InputLeftElement pointerEvents="none">
-                <Icon as={FaSearch} color="gray.400" boxSize={3.5} />
+                <Icon as={FaSearch} color="gray.500" boxSize={3.5} />
               </InputLeftElement>
               <Input
                 ref={inputRef}
@@ -245,14 +245,14 @@ export default function TechnicianSearchCombobox({
               <Text
                 fontSize="2xs"
                 fontWeight="700"
-                color="gray.400"
+                color="gray.500"
                 textTransform="uppercase"
                 letterSpacing="0.5px"
               >
                 Technicians ({filteredTechnicians.length})
               </Text>
               {search && (
-                <Text fontSize="2xs" color="teal.500" fontWeight="600">
+                <Text fontSize="2xs" color="teal.600" fontWeight="600">
                   Filtered by "{search}"
                 </Text>
               )}
@@ -294,7 +294,7 @@ export default function TechnicianSearchCombobox({
                   transition="background 0.15s"
                 >
                   <HStack spacing={2}>
-                    <Icon as={FaUser} color="teal.500" boxSize={3} />
+                    <Icon as={FaUser} color="teal.600" boxSize={3} />
                     <Text
                       fontSize="xs"
                       fontWeight={!selectedTechId ? "800" : "600"}
@@ -310,7 +310,7 @@ export default function TechnicianSearchCombobox({
                     </Text>
                   </HStack>
                   {!selectedTechId && (
-                    <Icon as={FaCheckCircle} color="teal.500" boxSize={3.5} />
+                    <Icon as={FaCheckCircle} color="teal.600" boxSize={3.5} />
                   )}
                 </Flex>
               )}
@@ -328,7 +328,7 @@ export default function TechnicianSearchCombobox({
                   <Text fontSize="xs" fontWeight="600" color="gray.600">
                     No technicians found
                   </Text>
-                  <Text fontSize="2xs" color="gray.400" mt={0.5}>
+                  <Text fontSize="2xs" color="gray.500" mt={0.5}>
                     No match for "{search}". Try searching by phone or name.
                   </Text>
                 </Flex>
@@ -416,7 +416,7 @@ export default function TechnicianSearchCombobox({
                         <HStack spacing={2} mt={0.5}>
                           {phone && (
                             <Flex align="center" gap={1}>
-                              <Icon as={FaPhone} boxSize={2.5} color="gray.400" />
+                              <Icon as={FaPhone} boxSize={2.5} color="gray.500" />
                               <Text
                                 fontSize="2xs"
                                 color={isDark ? "gray.400" : "gray.600"}
@@ -427,7 +427,7 @@ export default function TechnicianSearchCombobox({
                             </Flex>
                           )}
                           {city && (
-                            <Text fontSize="2xs" color="gray.400" isTruncated>
+                            <Text fontSize="2xs" color="gray.500" isTruncated>
                               • {city}
                             </Text>
                           )}
@@ -436,7 +436,7 @@ export default function TechnicianSearchCombobox({
                       {isSelected && (
                         <Icon
                           as={FaCheckCircle}
-                          color="teal.500"
+                          color="teal.600"
                           boxSize={4}
                           flexShrink={0}
                         />

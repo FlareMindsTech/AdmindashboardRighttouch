@@ -117,6 +117,7 @@ import { useAppSelector } from "store/hooks";
 import { ADMIN_COMPLAINT_EVENT, ADMIN_FINANCE_EVENT } from "hooks/useAdminSocket";
 import { useAdminLiveSync } from "hooks/useAdminLiveSync";
 
+import { getErrorMessage } from "errors/normalizeError";
 const formatINR = (val) => {
   const num = parseFloat(val || 0);
   if (isNaN(num)) return "₹0.00";
@@ -559,7 +560,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to recommend penalty reversal");
+      toast.error(getErrorMessage(err, "Failed to recommend penalty reversal"));
     } finally {
       setIsSubmitting(false);
     }
@@ -586,7 +587,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to approve penalty reversal");
+      toast.error(getErrorMessage(err, "Failed to approve penalty reversal"));
     } finally {
       setIsSubmitting(false);
     }
@@ -609,7 +610,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to reject reversal appeal");
+      toast.error(getErrorMessage(err, "Failed to reject reversal appeal"));
     } finally {
       setIsSubmitting(false);
     }
@@ -640,7 +641,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to recommend penalty");
+      toast.error(getErrorMessage(err, "Failed to recommend penalty"));
     } finally {
       setIsSubmitting(false);
     }
@@ -663,7 +664,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to apply penalty");
+      toast.error(getErrorMessage(err, "Failed to apply penalty"));
     } finally {
       setIsSubmitting(false);
     }
@@ -701,7 +702,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to apply penalty");
+      toast.error(getErrorMessage(err, "Failed to apply penalty"));
     } finally {
       setIsSubmitting(false);
     }
@@ -724,7 +725,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to waive penalty");
+      toast.error(getErrorMessage(err, "Failed to waive penalty"));
     } finally {
       setIsSubmitting(false);
     }
@@ -747,7 +748,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to reject penalty");
+      toast.error(getErrorMessage(err, "Failed to reject penalty"));
     } finally {
       setIsSubmitting(false);
     }
@@ -782,7 +783,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to recommend penalty");
+      toast.error(getErrorMessage(err, "Failed to recommend penalty"));
     } finally {
       setIsSubmitting(false);
     }
@@ -794,13 +795,19 @@ export default function ComplaintManagement() {
       toast.error("Owner authorization required to execute financial refund");
       return;
     }
+    // A resolution is shown to the customer and technician: it needs a real note.
+    const isResolution = String(newStatus).startsWith("resolved");
+    if (isResolution && resolutionNote.trim().length < 5) {
+      toast.error("Write a resolution note (at least 5 characters) in the investigation notes before resolving");
+      return;
+    }
 
     try {
       setIsSubmitting(true);
       apiData(
         await updateComplaintStatus(selectedComplaint._id, {
           status: newStatus,
-          resolutionNote: resolutionNote || "Adjudicated by admin",
+          resolutionNote: resolutionNote.trim() || "Moved by admin",
           faultParty,
         })
       );
@@ -810,7 +817,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to update complaint status");
+      toast.error(getErrorMessage(err, "Failed to update complaint status"));
     } finally {
       setIsSubmitting(false);
     }
@@ -833,7 +840,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to reject complaint");
+      toast.error(getErrorMessage(err, "Failed to reject complaint"));
     } finally {
       setIsSubmitting(false);
     }
@@ -846,7 +853,7 @@ export default function ComplaintManagement() {
       toast.success("Refund verified and ready for approval");
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to verify refund");
+      toast.error(getErrorMessage(err, "Failed to verify refund"));
     }
   };
 
@@ -860,7 +867,7 @@ export default function ComplaintManagement() {
       toast.success("Refund approved");
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to approve refund");
+      toast.error(getErrorMessage(err, "Failed to approve refund"));
     }
   };
 
@@ -870,7 +877,7 @@ export default function ComplaintManagement() {
       toast.success("Refund rejected");
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to reject refund");
+      toast.error(getErrorMessage(err, "Failed to reject refund"));
     }
   };
 
@@ -880,7 +887,7 @@ export default function ComplaintManagement() {
       toast.success("Refund sent to Razorpay for processing");
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to execute refund");
+      toast.error(getErrorMessage(err, "Failed to execute refund"));
     }
   };
 
@@ -890,7 +897,7 @@ export default function ComplaintManagement() {
       toast.success("Refund payout requeued");
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to retry refund");
+      toast.error(getErrorMessage(err, "Failed to retry refund"));
     }
   };
 
@@ -973,7 +980,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to record manual refund");
+      toast.error(getErrorMessage(err, "Failed to record manual refund"));
     } finally {
       setIsRefundSubmitting(false);
     }
@@ -992,7 +999,7 @@ export default function ComplaintManagement() {
       setResolutionNote("");
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to add note");
+      toast.error(getErrorMessage(err, "Failed to add note"));
     } finally {
       setIsSubmitting(false);
     }
@@ -1010,7 +1017,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to request information");
+      toast.error(getErrorMessage(err, "Failed to request information"));
     } finally {
       setIsSubmitting(false);
     }
@@ -1029,7 +1036,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to decide appeal");
+      toast.error(getErrorMessage(err, "Failed to decide appeal"));
     } finally {
       setIsSubmitting(false);
     }
@@ -1047,7 +1054,7 @@ export default function ComplaintManagement() {
       setIsDrawerOpen(false);
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to reopen complaint");
+      toast.error(getErrorMessage(err, "Failed to reopen complaint"));
     } finally {
       setIsSubmitting(false);
     }
@@ -1066,7 +1073,7 @@ export default function ComplaintManagement() {
       toast.success("Complaint assigned");
       loadAllData(true);
     } catch (err) {
-      toast.error(err?.message || "Failed to assign complaint");
+      toast.error(getErrorMessage(err, "Failed to assign complaint"));
     } finally {
       setIsSubmitting(false);
     }
@@ -1129,7 +1136,7 @@ export default function ComplaintManagement() {
     if (!list || list.length === 0) {
       return (
         <Center py={16} flexDirection="column" gap={3}>
-          <Box p={4} bg={isDark ? "gray.700" : "gray.50"} borderRadius="full" color="teal.500">
+          <Box p={4} bg={isDark ? "gray.700" : "gray.50"} borderRadius="full" color="teal.600">
             <Icon as={MdReportProblem} boxSize={8} />
           </Box>
           <Text fontSize="md" fontWeight="800" color={isDark ? "gray.200" : "gray.700"}>
@@ -1219,7 +1226,7 @@ export default function ComplaintManagement() {
                         >
                           {c.complaint || c.description || "Complaint logged"}
                         </Text>
-                        <Text fontSize="3xs" color="gray.400">
+                        <Text fontSize="3xs" color="gray.500">
                           {formatDate(c.createdAt)}
                         </Text>
                       </VStack>
@@ -1228,7 +1235,7 @@ export default function ComplaintManagement() {
                     {/* Customer */}
                     <Td py={3.5} maxW="150px">
                       <HStack spacing={2}>
-                        <Avatar size="2xs" name={custName} bg="teal.500" color="white" />
+                        <Avatar size="2xs" name={custName} bg="teal.700" color="white" />
                         <VStack align="flex-start" spacing={0} minW={0}>
                           <Text fontSize="xs" fontWeight="700" noOfLines={1}>
                             {custName}
@@ -1245,7 +1252,7 @@ export default function ComplaintManagement() {
                     {/* Technician */}
                     <Td py={3.5} maxW="150px">
                       <HStack spacing={2}>
-                        <Avatar size="2xs" name={techName} bg="orange.400" color="white" />
+                        <Avatar size="2xs" name={techName} bg="orange.700" color="white" />
                         <VStack align="flex-start" spacing={0} minW={0}>
                           <Text fontSize="xs" fontWeight="700" noOfLines={1}>
                             {techName}
@@ -1272,7 +1279,7 @@ export default function ComplaintManagement() {
                             {item.name}
                           </Text>
                         </HStack>
-                        <Text fontSize="3xs" color="gray.400" fontFamily="mono">
+                        <Text fontSize="3xs" color="gray.500" fontFamily="mono">
                           Ref: #{String(item.ref).slice(-8)}
                         </Text>
                       </VStack>
@@ -1402,7 +1409,7 @@ export default function ComplaintManagement() {
     if (!refunds || refunds.length === 0) {
       return (
         <Center py={16} flexDirection="column" gap={3}>
-          <Box p={4} bg={isDark ? "gray.700" : "gray.50"} borderRadius="full" color="green.500">
+          <Box p={4} bg={isDark ? "gray.700" : "gray.50"} borderRadius="full" color="green.700">
             <Icon as={MdPriceCheck} boxSize={8} />
           </Box>
           <Text fontSize="md" fontWeight="800" color={isDark ? "gray.200" : "gray.700"}>
@@ -1468,7 +1475,7 @@ export default function ComplaintManagement() {
                       <Badge colorScheme="purple" fontSize="2xs" fontFamily="mono">
                         #{String(rId).slice(-8)}
                       </Badge>
-                      <Text fontSize="3xs" color="gray.400" fontFamily="mono">
+                      <Text fontSize="3xs" color="gray.500" fontFamily="mono">
                         Booking: #{String(bookingId).slice(-8)}
                       </Text>
                       <Badge
@@ -1491,7 +1498,7 @@ export default function ComplaintManagement() {
                   </Td>
 
                   <Td py={3.5}>
-                    <Text fontSize="xs" fontWeight="800" color="green.600">
+                    <Text fontSize="xs" fontWeight="800" color="green.700">
                       {formatINR(amountPaise / 100)}
                     </Text>
                   </Td>
@@ -1708,7 +1715,7 @@ export default function ComplaintManagement() {
             <HStack spacing={2.5} flex="1" flexWrap="wrap">
               <InputGroup size="sm" minW={{ base: "100%", md: "300px" }} flex="1">
                 <InputLeftElement pointerEvents="none">
-                  <Icon as={FaSearch} color="gray.400" />
+                  <Icon as={FaSearch} color="gray.500" />
                 </InputLeftElement>
                 <Input
                   placeholder="Search complaint text..."
@@ -1730,7 +1737,7 @@ export default function ComplaintManagement() {
                 )}
               </InputGroup>
 
-              <Select
+              <Select aria-label="Status"
                 size="sm"
                 w={{ base: "100%", sm: "auto" }}
                 minW="180px"
@@ -1935,7 +1942,7 @@ export default function ComplaintManagement() {
           <DrawerBody py={5}>
             {isLoadingDetail ? (
               <Center py={20}>
-                <Spinner color="teal.500" />
+                <Spinner color="teal.600" />
               </Center>
             ) : selectedComplaint ? (
               <VStack spacing={5} align="stretch">
@@ -2010,7 +2017,7 @@ export default function ComplaintManagement() {
                             <Text fontSize="xs" color={isDark ? "gray.200" : "gray.800"}>
                               {String(n.note || "").replace(/^Customer replied: /, "")}
                             </Text>
-                            <Text fontSize="3xs" color="gray.400" mt={1}>
+                            <Text fontSize="3xs" color="gray.500" mt={1}>
                               {formatDate(n.createdAt)}
                             </Text>
                           </Box>
@@ -2039,7 +2046,7 @@ export default function ComplaintManagement() {
                           border="1px solid"
                           borderColor={isDark ? "gray.700" : "gray.200"}
                           fallbackStrategy="onError"
-                          fallback={<Text fontSize="xs" color="gray.400">Image attachment could not be loaded</Text>}
+                          fallback={<Text fontSize="xs" color="gray.500">Image attachment could not be loaded</Text>}
                         />
                       ))}
                     </Flex>
@@ -2111,7 +2118,7 @@ export default function ComplaintManagement() {
                       borderColor={isDark ? "gray.700" : "gray.200"}
                     >
                       <HStack spacing={1.5} mb={1}>
-                        <Icon as={FaUser} boxSize={3.5} color="teal.500" />
+                        <Icon as={FaUser} boxSize={3.5} color="teal.600" />
                         <Text fontSize="2xs" color="gray.500" fontWeight="bold" textTransform="uppercase">
                           Customer
                         </Text>
@@ -2134,7 +2141,7 @@ export default function ComplaintManagement() {
                       borderColor={isDark ? "gray.700" : "gray.200"}
                     >
                       <HStack spacing={1.5} mb={1}>
-                        <Icon as={FaUserTie} boxSize={3.5} color="orange.400" />
+                        <Icon as={FaUserTie} boxSize={3.5} color="orange.700" />
                         <Text fontSize="2xs" color="gray.500" fontWeight="bold" textTransform="uppercase">
                           Assigned Technician
                         </Text>
@@ -2161,7 +2168,7 @@ export default function ComplaintManagement() {
                 >
                   <Flex justify="space-between" align="center" mb={2}>
                     <HStack spacing={2}>
-                      <Icon as={FaMoneyBillWave} color="green.600" />
+                      <Icon as={FaMoneyBillWave} color="green.700" />
                       <Text fontSize="xs" fontWeight="800" color="green.800" textTransform="uppercase">
                         Customer Refund
                       </Text>
@@ -2291,7 +2298,7 @@ export default function ComplaintManagement() {
                       {selectedComplaint.reversedPenaltyPaise > 0 && (
                         <Box>
                           <Text color="gray.500">Reversed Amount:</Text>
-                          <Text fontWeight="800" color="green.600">
+                          <Text fontWeight="800" color="green.700">
                             {formatINR(selectedComplaint.reversedPenaltyPaise / 100)}
                           </Text>
                         </Box>
@@ -2579,7 +2586,7 @@ export default function ComplaintManagement() {
                           <Text fontSize="2xs" color="gray.500" mb={1} fontWeight="bold">
                             Fault Party Determination
                           </Text>
-                          <Select
+                          <Select aria-label="Fault party"
                             size="sm"
                             value={faultParty}
                             onChange={(e) => setFaultParty(e.target.value)}
@@ -2729,7 +2736,7 @@ export default function ComplaintManagement() {
 
                       {adminTeam.length > 0 && (
                         <HStack spacing={2}>
-                          <Select
+                          <Select aria-label="Assign to team member"
                             size="sm"
                             placeholder="Assign to team member..."
                             value={assignedAdminId}
@@ -2835,7 +2842,7 @@ export default function ComplaintManagement() {
         <ModalContent bg={isDark ? "gray.900" : "white"} borderRadius="16px">
           <ModalHeader>
             <HStack spacing={2}>
-              <Icon as={FaMoneyBillWave} color="green.500" />
+              <Icon as={FaMoneyBillWave} color="green.700" />
               <Text>Record Manual Refund</Text>
             </HStack>
             <Text fontSize="xs" fontWeight="normal" color="gray.500" mt={1}>
@@ -2872,7 +2879,7 @@ export default function ComplaintManagement() {
                   <Text fontSize="2xs" fontWeight="700" color="gray.500" mb={1}>
                     Fault Party
                   </Text>
-                  <Select
+                  <Select aria-label="Fault party"
                     size="sm"
                     value={refundForm.faultParty}
                     onChange={(e) => updateRefundForm("faultParty", e.target.value)}
@@ -2893,7 +2900,7 @@ export default function ComplaintManagement() {
                   <Text fontSize="2xs" fontWeight="700" color="gray.500" mb={1}>
                     Destination Type
                   </Text>
-                  <Select
+                  <Select aria-label="Destination type"
                     size="sm"
                     value={refundForm.destinationType}
                     onChange={(e) => updateRefundForm("destinationType", e.target.value)}
@@ -2907,7 +2914,7 @@ export default function ComplaintManagement() {
                   <Text fontSize="2xs" fontWeight="700" color="gray.500" mb={1}>
                     Transfer Mode
                   </Text>
-                  <Select
+                  <Select aria-label="Payout mode"
                     size="sm"
                     value={refundForm.payoutMode}
                     onChange={(e) => updateRefundForm("payoutMode", e.target.value)}
@@ -2991,7 +2998,7 @@ export default function ComplaintManagement() {
                   <Text fontSize="2xs" fontWeight="700" color="gray.500" mb={1}>
                     Transfer Date
                   </Text>
-                  <Input
+                  <Input aria-label="Transfer date"
                     size="sm"
                     type="date"
                     value={refundForm.transferDate}

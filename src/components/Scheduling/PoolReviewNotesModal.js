@@ -22,6 +22,7 @@ import {
 import { useAppToast } from "components/feedback";
 import { updateScheduledPoolReview } from "api/scheduling";
 
+import { getErrorMessage } from "errors/normalizeError";
 export default function PoolReviewNotesModal({
   isOpen,
   onClose,
@@ -79,7 +80,7 @@ export default function PoolReviewNotesModal({
       console.error("handleSave review error:", err);
       toast.error(err, {
         title: "Update Failed",
-        description: err?.message || "Could not update review status.",
+        description: getErrorMessage(err, "Could not update review status."),
         duration: 4000,
         isClosable: true,
       });

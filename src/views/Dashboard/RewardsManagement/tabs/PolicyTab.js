@@ -236,7 +236,7 @@ export default function PolicyTab({
           boxShadow="sm"
         >
           <HStack spacing={2.5} mb={4}>
-            <Flex boxSize="32px" borderRadius="md" bg="orange.50" color="orange.600" align="center" justify="center">
+            <Flex boxSize="32px" borderRadius="md" bg="orange.50" color="orange.700" align="center" justify="center">
               <Icon as={FaPercent} boxSize={4} />
             </Flex>
             <Box>
@@ -397,7 +397,7 @@ export default function PolicyTab({
                 <Text fontSize="3xs" color="gray.500">
                   Rate: {bpsToPercent(h.rewardRateBps)}%
                 </Text>
-                <Text fontSize="3xs" color="gray.400">
+                <Text fontSize="3xs" color="gray.500">
                   {formatISTDateTime(h.createdAt)}
                 </Text>
               </Box>

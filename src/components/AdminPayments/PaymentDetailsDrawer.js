@@ -300,7 +300,7 @@ export default function PaymentDetailsDrawer({
               <Text
                 fontSize="2xs"
                 fontWeight="800"
-                color="gray.400"
+                color="gray.500"
                 textTransform="uppercase"
                 letterSpacing="0.5px"
                 mb={3}
@@ -401,7 +401,7 @@ export default function PaymentDetailsDrawer({
                 <Text
                   fontSize="2xs"
                   fontWeight="800"
-                  color="gray.400"
+                  color="gray.500"
                   textTransform="uppercase"
                   letterSpacing="0.5px"
                 >
@@ -483,7 +483,7 @@ export default function PaymentDetailsDrawer({
               <Text
                 fontSize="2xs"
                 fontWeight="800"
-                color="gray.400"
+                color="gray.500"
                 textTransform="uppercase"
                 letterSpacing="0.5px"
                 mb={2.5}

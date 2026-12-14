@@ -735,7 +735,7 @@ export default function RecordBankTransferModal({
                         href={proofUrl}
                         isExternal
                         fontSize="xs"
-                        color="teal.500"
+                        color="teal.600"
                         fontWeight="700"
                         display="inline-flex"
                         alignItems="center"

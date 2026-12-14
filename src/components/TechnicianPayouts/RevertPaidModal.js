@@ -270,14 +270,14 @@ export default function RevertPaidModal({
               <Text fontSize="3xs" color="gray.500" fontWeight="700" textTransform="uppercase">Record Status</Text>
               <HStack mt={1}>
                 <Badge colorScheme="green" fontSize="3xs">PAID</Badge>
-                <Text fontSize="xs" color="gray.400">→</Text>
+                <Text fontSize="xs" color="gray.500">→</Text>
                 <Badge colorScheme="red" fontSize="3xs">FAILED</Badge>
               </HStack>
             </Box>
 
             <Box bg={isDark ? "gray.900" : "white"} p={3} borderRadius="10px" border="1px solid" borderColor={isDark ? "gray.700" : "gray.200"}>
               <Text fontSize="3xs" color="gray.500" fontWeight="700" textTransform="uppercase">Wallet Refund</Text>
-              <Text fontSize="sm" fontWeight="900" color="green.600" mt={1}>
+              <Text fontSize="sm" fontWeight="900" color="green.700" mt={1}>
                 +{formatInr(grossPaise)}
               </Text>
             </Box>

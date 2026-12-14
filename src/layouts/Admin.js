@@ -212,6 +212,12 @@ export default function Dashboard(props) {
   }
 
   if (!isPrivilegedRole(userRole)) {
+    // Remember the page asked for, so sign-in can return to it.
+    try {
+      if (location.pathname.startsWith("/owner/")) {
+        sessionStorage.setItem("rt_return_to", location.pathname + (location.search || ""));
+      }
+    } catch (_) {}
     return <Navigate to="/auth/signin" replace />;
   }
 

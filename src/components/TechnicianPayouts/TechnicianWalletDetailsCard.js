@@ -603,7 +603,7 @@ export default function TechnicianWalletDetailsCard({
                     borderColor={isDark ? "gray.700" : "gray.300"}
                     textAlign="center"
                   >
-                    <Icon as={FaExclamationTriangle} color="orange.400" boxSize={5} mb={1.5} />
+                    <Icon as={FaExclamationTriangle} color="orange.700" boxSize={5} mb={1.5} />
                     <Text fontSize="xs" fontWeight="700" color={isDark ? "white" : "gray.700"}>
                       No Banking Details Linked
                     </Text>
@@ -821,7 +821,7 @@ export default function TechnicianWalletDetailsCard({
                       >
                         <Flex justify="space-between" align="center" mb={1}>
                           <HStack spacing={1.5}>
-                            <Icon as={FaQrcode} color="purple.500" boxSize={3} />
+                            <Icon as={FaQrcode} color="purple.600" boxSize={3} />
                             <Text fontSize="3xs" color="purple.700" fontWeight="700" textTransform="uppercase" letterSpacing="0.5px">
                               UPI ID (VPA)
                             </Text>
@@ -868,7 +868,7 @@ export default function TechnicianWalletDetailsCard({
                     <Text fontSize="2xs" fontWeight="700" color="teal.700" textTransform="uppercase">
                       Available Balance
                     </Text>
-                    <Icon as={FaCoins} color="teal.500" boxSize={3.5} />
+                    <Icon as={FaCoins} color="teal.600" boxSize={3.5} />
                   </HStack>
                   <Text fontSize="xl" fontWeight="800" color="teal.700">
                     {formatInr(wallet.availableBalancePaise)}
@@ -887,7 +887,7 @@ export default function TechnicianWalletDetailsCard({
                     <Text fontSize="2xs" fontWeight="700" color="orange.700" textTransform="uppercase">
                       Active Payout Hold
                     </Text>
-                    <Icon as={FaLock} color="orange.500" boxSize={3.5} />
+                    <Icon as={FaLock} color="orange.700" boxSize={3.5} />
                   </HStack>
                   <Text fontSize="xl" fontWeight="800" color="orange.700">
                     {formatInr(wallet.reservedBalancePaise)}
@@ -906,7 +906,7 @@ export default function TechnicianWalletDetailsCard({
                     <Text fontSize="2xs" fontWeight="700" color="purple.700" textTransform="uppercase">
                       Retention Floor
                     </Text>
-                    <Icon as={FaShieldAlt} color="purple.500" boxSize={3.5} />
+                    <Icon as={FaShieldAlt} color="purple.600" boxSize={3.5} />
                   </HStack>
                   <Text fontSize="xl" fontWeight="800" color="purple.700">
                     {formatInr(wallet.reserveBalancePaise || overview.maintenanceFloorPaise)}
@@ -925,7 +925,7 @@ export default function TechnicianWalletDetailsCard({
                     <Text fontSize="2xs" fontWeight="700" color="red.700" textTransform="uppercase">
                       Outstanding Dues
                     </Text>
-                    <Icon as={FaExclamationTriangle} color="red.500" boxSize={3.5} />
+                    <Icon as={FaExclamationTriangle} color="red.600" boxSize={3.5} />
                   </HStack>
                   <Text fontSize="xl" fontWeight="800" color="red.700">
                     {formatInr(wallet.outstandingDuesPaise)}
@@ -989,7 +989,7 @@ export default function TechnicianWalletDetailsCard({
                     Recent Withdrawal History
                   </Text>
                   {recentWds.length === 0 ? (
-                    <Text fontSize="2xs" color="gray.400">No withdrawal records for this technician.</Text>
+                    <Text fontSize="2xs" color="gray.500">No withdrawal records for this technician.</Text>
                   ) : (
                     <VStack spacing={2} align="stretch" fontSize="xs">
                       {recentWds.slice(0, 5).map((w) => (
@@ -1010,7 +1010,7 @@ export default function TechnicianWalletDetailsCard({
                               </Text>
                               <PayoutStatusBadge status={w.status} size="sm" showIcon={false} />
                             </HStack>
-                            <Text fontSize="3xs" color="gray.400">
+                            <Text fontSize="3xs" color="gray.500">
                               {w.createdAt ? new Date(w.createdAt).toLocaleDateString("en-IN") : ""} • {w.payoutMode || "NEFT"}
                             </Text>
                           </Box>
@@ -1035,7 +1035,7 @@ export default function TechnicianWalletDetailsCard({
                     Recent Wallet Transactions
                   </Text>
                   {recentTxs.length === 0 ? (
-                    <Text fontSize="2xs" color="gray.400">No recent wallet transactions.</Text>
+                    <Text fontSize="2xs" color="gray.500">No recent wallet transactions.</Text>
                   ) : (
                     <VStack spacing={2} align="stretch" fontSize="xs">
                       {recentTxs.slice(0, 5).map((tx) => (
@@ -1061,7 +1061,7 @@ export default function TechnicianWalletDetailsCard({
                                 {tx.source || "Transaction"}
                               </Text>
                             </HStack>
-                            <Text fontSize="3xs" color="gray.400">
+                            <Text fontSize="3xs" color="gray.500">
                               {tx.createdAt ? new Date(tx.createdAt).toLocaleDateString("en-IN") : ""}
                             </Text>
                           </Box>

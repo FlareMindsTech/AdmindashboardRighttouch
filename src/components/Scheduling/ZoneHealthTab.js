@@ -88,7 +88,7 @@ export default function ZoneHealthTab() {
       <Flex justify="space-between" align="center" mb={4} wrap="wrap" gap={3}>
         <Box>
           <HStack spacing={2}>
-            <Icon as={FaMapMarkedAlt} color="teal.500" />
+            <Icon as={FaMapMarkedAlt} color="teal.600" />
             <Text fontSize="sm" fontWeight="800">
               Area Coverage &amp; Technician Supply
             </Text>
@@ -132,7 +132,7 @@ export default function ZoneHealthTab() {
       ) : !healthData ? (
         <Center py={16}>
           <VStack spacing={3}>
-            <Box p={4} bg={isDark ? "gray.800" : "gray.50"} borderRadius="full" color="gray.400">
+            <Box p={4} bg={isDark ? "gray.800" : "gray.50"} borderRadius="full" color="gray.500">
               <Icon as={FaMapMarkedAlt} boxSize={8} />
             </Box>
             <Text fontWeight="700" color="gray.600">
@@ -176,7 +176,7 @@ export default function ZoneHealthTab() {
                 Location System
               </Text>
               <HStack spacing={1.5} mt={1}>
-                <Icon as={FaShieldAlt} color="green.500" />
+                <Icon as={FaShieldAlt} color="green.700" />
                 <Text fontSize="md" fontWeight="800">
                   {healthData.geoEngineStatus || "Operational"}
                 </Text>
@@ -265,13 +265,13 @@ export default function ZoneHealthTab() {
                         </Td>
                         <Td py={3} fontSize="xs">
                           <HStack spacing={1.5}>
-                            <Icon as={FaUsers} color="teal.500" />
+                            <Icon as={FaUsers} color="teal.600" />
                             <Text fontWeight="600">{activeTechs} Technicians</Text>
                           </HStack>
                         </Td>
                         <Td py={3} fontSize="xs">
                           <HStack spacing={1.5}>
-                            <Icon as={FaCalendarCheck} color="blue.500" />
+                            <Icon as={FaCalendarCheck} color="blue.600" />
                             <Text fontWeight="600">{scheduledDemand} Slots Booked</Text>
                           </HStack>
                         </Td>
@@ -294,14 +294,14 @@ export default function ZoneHealthTab() {
                         <Td py={3} fontSize="2xs" color="gray.600">
                           {isLow ? (
                             <HStack spacing={1}>
-                              <Icon as={FaExclamationTriangle} color="orange.500" boxSize={2.5} />
+                              <Icon as={FaExclamationTriangle} color="orange.700" boxSize={2.5} />
                               <Text color="orange.700" fontWeight="600">
                                 Verify technician base locations in this zone
                               </Text>
                             </HStack>
                           ) : (
                             <HStack spacing={1}>
-                              <Icon as={FaCheckCircle} color="green.500" boxSize={2.5} />
+                              <Icon as={FaCheckCircle} color="green.700" boxSize={2.5} />
                               <Text color="green.700">
                                 Active supply covers all scheduled slots
                               </Text>

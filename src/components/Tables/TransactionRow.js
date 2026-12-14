@@ -37,7 +37,7 @@ function TransactionRow(props) {
           </Text>
           <Text
             fontSize={{ sm: "xs", md: "sm", lg: "xs" }}
-            color="gray.400"
+            color="gray.500"
             fontWeight="semibold"
           >
             {date}

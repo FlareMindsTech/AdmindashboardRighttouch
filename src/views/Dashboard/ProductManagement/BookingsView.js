@@ -361,19 +361,19 @@ export default function BookingsView({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <Select size="sm" maxW="140px" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <Select aria-label="Status" size="sm" maxW="140px" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="all">All statuses</option>
             <option value="active">Active</option>
             <option value="completed">Completed</option>
             <option value="cancelled">Cancelled</option>
           </Select>
-          <Select size="sm" maxW="150px" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}>
+          <Select aria-label="Payment" size="sm" maxW="150px" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}>
             <option value="all">All payments</option>
             <option value="pending">Pending</option>
             <option value="paid">Paid</option>
             <option value="refunded">Refunded</option>
           </Select>
-          <Select size="sm" maxW="145px" value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}>
+          <Select aria-label="Method" size="sm" maxW="145px" value={paymentMode} onChange={(e) => setPaymentMode(e.target.value)}>
             <option value="all">All methods</option>
             <option value="cash">Cash</option>
             <option value="upi_direct">UPI Direct</option>

@@ -132,7 +132,7 @@ export default function BankChangeRequests() {
               </Text>
             </Box>
             <HStack>
-              <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm">
+              <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm">
                 <option value="pending">Pending</option>
                 <option value="approved">Approved</option>
                 <option value="rejected">Rejected</option>

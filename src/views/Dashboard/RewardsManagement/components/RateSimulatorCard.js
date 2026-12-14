@@ -92,9 +92,9 @@ export default function RateSimulatorCard({
         </Slider>
 
         <Flex justify="space-between" mt={1}>
-          <Text fontSize="2xs" color="gray.400">₹200</Text>
-          <Text fontSize="2xs" color="gray.400">₹2,500</Text>
-          <Text fontSize="2xs" color="gray.400">₹5,000</Text>
+          <Text fontSize="2xs" color="gray.500">₹200</Text>
+          <Text fontSize="2xs" color="gray.500">₹2,500</Text>
+          <Text fontSize="2xs" color="gray.500">₹5,000</Text>
         </Flex>
       </Box>
 
@@ -103,7 +103,7 @@ export default function RateSimulatorCard({
         {/* Customer Earning Outcome */}
         <Box bg="white" p={4} borderRadius="lg" border="1px solid" borderColor="teal.100">
           <HStack spacing={2} mb={2}>
-            <Icon as={FaCoins} color="teal.500" boxSize={3.5} />
+            <Icon as={FaCoins} color="teal.600" boxSize={3.5} />
             <Text fontSize="xs" fontWeight="bold" color="gray.700">
               Earning Outcome ({bpsToPercent(rewardRateBps)}%)
             </Text>
@@ -145,14 +145,14 @@ export default function RateSimulatorCard({
         {/* Customer Redemption Outcome */}
         <Box bg="white" p={4} borderRadius="lg" border="1px solid" borderColor="teal.100">
           <HStack spacing={2} mb={2}>
-            <Icon as={FaTags} color="orange.500" boxSize={3.5} />
+            <Icon as={FaTags} color="orange.700" boxSize={3.5} />
             <Text fontSize="xs" fontWeight="bold" color="gray.700">
               Checkout Redemption Limit ({maxRedemptionPct}%)
             </Text>
           </HStack>
 
           <Flex align="baseline" gap={2}>
-            <Text fontSize="2xl" fontWeight="extrabold" color="orange.600" fontFamily="mono">
+            <Text fontSize="2xl" fontWeight="extrabold" color="orange.700" fontFamily="mono">
               {redeemResult.maxCoinsAllowed.toLocaleString("en-IN")}
             </Text>
             <Text fontSize="xs" color="gray.500">coins max</Text>
@@ -163,7 +163,7 @@ export default function RateSimulatorCard({
           </Text>
 
           <HStack spacing={1.5} mt={2}>
-            <Icon as={FaShieldAlt} color="gray.400" boxSize={3} />
+            <Icon as={FaShieldAlt} color="gray.500" boxSize={3} />
             <Text fontSize="2xs" color="gray.500">
               Guarantees platform receives at least {100 - maxRedemptionPct}% in real fiat payment.
             </Text>

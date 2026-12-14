@@ -48,7 +48,7 @@ function MiniMetric({ label, value, isDark, color }) {
       <Text
         fontSize="2xs"
         fontWeight="700"
-        color={isDark ? "gray.500" : "gray.400"}
+        color={isDark ? "gray.500" : "gray.500"}
         noOfLines={1}
       >
         {label}

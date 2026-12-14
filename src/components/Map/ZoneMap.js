@@ -1678,8 +1678,8 @@ export default function ZoneMap({
           {/* City & Zone Area Search within Separate District */}
           {canonicalActiveDistrict && (districtSubzones.length > 0 || districtCities.length > 0) && (
             <HStack spacing={1.5} flex={{ base: "1 1 100%", md: "1 1 250px" }} maxW="340px">
-              <Icon as={MdSearch} color="cyan.400" boxSize={4} />
-              <Select
+              <Icon as={MdSearch} color="cyan.700" boxSize={4} />
+              <Select aria-label="Find a zone"
                 size="sm"
                 bg="#1e293b"
                 borderRadius="8px"
@@ -1734,7 +1734,7 @@ export default function ZoneMap({
           {/* District Switcher (Only shown when navigation controls are enabled) */}
           {showNavControls && (
             <HStack spacing={1.5} flex={{ base: "1 1 100%", md: "0 0 200px" }} maxW="230px">
-              <Select
+              <Select aria-label="Jump to district"
                 size="sm"
                 w="100%"
                 bg="#1e293b"
@@ -1937,7 +1937,7 @@ export default function ZoneMap({
             >
               {overlayError ? (
                 <>
-                  <Text fontSize="xs" fontWeight="700" color="red.300" textAlign="center">
+                  <Text fontSize="xs" fontWeight="700" color="red.600" textAlign="center">
                     {overlayError}
                   </Text>
                   <Button size="xs" colorScheme="cyan" onClick={() => requestOverlay(true)}>
@@ -1969,7 +1969,7 @@ export default function ZoneMap({
             boxShadow="0 6px 18px rgba(0,0,0,0.4)"
           >
             <HStack spacing={2} align="flex-start">
-              <Icon as={MdLocationOn} color="cyan.300" boxSize={4} mt="1px" />
+              <Icon as={MdLocationOn} color="cyan.700" boxSize={4} mt="1px" />
               <Box minW={0}>
                 <HStack spacing={2} flexWrap="wrap">
                   <Text fontSize="11px" fontWeight="800" color="cyan.200" noOfLines={1}>
@@ -2015,13 +2015,13 @@ export default function ZoneMap({
         gap={2}
       >
         <HStack spacing={2}>
-          <Icon as={MdLocationOn} color="teal.400" />
-          <Text fontWeight="700" color="cyan.300">
+          <Icon as={MdLocationOn} color="teal.600" />
+          <Text fontWeight="700" color="cyan.700">
             {selectedTnDistrict && selectedTnDistrict.toLowerCase() !== "tamil nadu"
               ? `📍 ${selectedTnDistrict} • Tamil Nadu Operational Service Grid`
               : "Tamil Nadu Operational Service Grid (All 38 Districts)"}
           </Text>
-          <Text color="gray.400" fontSize="11px">
+          <Text color="gray.500" fontSize="11px">
             {selectedTnDistrict && selectedTnDistrict.toLowerCase() !== "tamil nadu"
               ? "• Full state grid active • Survey of India Boundary Ready"
               : drawMode
@@ -2030,7 +2030,7 @@ export default function ZoneMap({
           </Text>
         </HStack>
         {status && (
-          <Text color="teal.300" fontSize="11px" fontWeight="600">
+          <Text color="teal.600" fontSize="11px" fontWeight="600">
             {status}
           </Text>
         )}

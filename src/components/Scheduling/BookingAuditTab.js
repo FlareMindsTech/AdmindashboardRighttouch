@@ -224,7 +224,7 @@ export default function BookingAuditTab({
             <HStack spacing={3} flex="1">
               <InputGroup size="sm" maxW={{ base: "100%", md: "400px" }}>
                 <InputLeftElement pointerEvents="none">
-                  <Icon as={FaSearch} color="gray.400" />
+                  <Icon as={FaSearch} color="gray.500" />
                 </InputLeftElement>
                 <Input
                   placeholder="Enter or paste Booking ID to inspect..."
@@ -333,7 +333,7 @@ export default function BookingAuditTab({
       ) : !bookingDetail ? (
         <Center py={16}>
           <VStack spacing={3}>
-            <Box p={4} bg={isDark ? "gray.800" : "gray.50"} borderRadius="full" color="gray.400">
+            <Box p={4} bg={isDark ? "gray.800" : "gray.50"} borderRadius="full" color="gray.500">
               <Icon as={FaSearch} boxSize={8} />
             </Box>
             <Text fontWeight="700" color="gray.600">
@@ -490,7 +490,7 @@ export default function BookingAuditTab({
                   {bookingTypeMeta.key === "instant" ? "Requested At:" : "Scheduled Date & Slot:"}
                 </Text>
                 <HStack spacing={1}>
-                  <Icon as={FaCalendarAlt} color="gray.400" />
+                  <Icon as={FaCalendarAlt} color="gray.500" />
                   <Text fontWeight="600">
                     {formatFriendlyDateTime(schedule.date)}
                     {schedule.timeLabel ? ` (${schedule.timeLabel})` : ""}
@@ -536,7 +536,7 @@ export default function BookingAuditTab({
                   </HStack>
                 ) : (
                   <HStack spacing={1.5}>
-                    <Icon as={FaUserTimes} color="gray.400" />
+                    <Icon as={FaUserTimes} color="gray.500" />
                     <Text color="gray.500" fontStyle="italic">
                       Unassigned • Searching for Technician
                     </Text>
@@ -548,7 +548,7 @@ export default function BookingAuditTab({
               <Flex justify="space-between" align="flex-start">
                 <Text color="gray.500">Service Destination:</Text>
                 <HStack align="flex-start" maxW="280px" justify="flex-end">
-                  <Icon as={FaMapMarkerAlt} color="teal.500" mt={0.5} />
+                  <Icon as={FaMapMarkerAlt} color="teal.600" mt={0.5} />
                   <Text fontWeight="500" textAlign="right">
                     {formatFriendlyAddress(
                       bookingDetail.addressSnapshot ||
@@ -618,7 +618,7 @@ export default function BookingAuditTab({
                     <Text fontSize="3xs" color="gray.500" textTransform="uppercase">
                       Accepted
                     </Text>
-                    <Text fontSize="lg" fontWeight="900" color="green.500">
+                    <Text fontSize="lg" fontWeight="900" color="green.700">
                       {broadcastSummary.accepted}
                     </Text>
                   </Box>
@@ -626,7 +626,7 @@ export default function BookingAuditTab({
                     <Text fontSize="3xs" color="gray.500" textTransform="uppercase">
                       Rejected
                     </Text>
-                    <Text fontSize="lg" fontWeight="900" color="red.500">
+                    <Text fontSize="lg" fontWeight="900" color="red.600">
                       {broadcastSummary.rejected}
                     </Text>
                   </Box>
@@ -634,7 +634,7 @@ export default function BookingAuditTab({
                     <Text fontSize="3xs" color="gray.500" textTransform="uppercase">
                       Expired
                     </Text>
-                    <Text fontSize="lg" fontWeight="900" color="orange.500">
+                    <Text fontSize="lg" fontWeight="900" color="orange.700">
                       {broadcastSummary.expired}
                     </Text>
                   </Box>
@@ -687,7 +687,7 @@ export default function BookingAuditTab({
                     <Tbody>
                       {broadcastCandidates.length === 0 ? (
                         <Tr>
-                          <Td colSpan={5} textAlign="center" fontSize="xs" color="gray.400" py={4}>
+                          <Td colSpan={5} textAlign="center" fontSize="xs" color="gray.500" py={4}>
                             No individual technician candidate responses recorded.
                           </Td>
                         </Tr>
@@ -751,7 +751,7 @@ export default function BookingAuditTab({
                                     {Number(c.distanceKm).toFixed(1)} km
                                   </Badge>
                                 ) : (
-                                  <Text color="gray.400" fontSize="3xs">—</Text>
+                                  <Text color="gray.500" fontSize="3xs">—</Text>
                                 )}
                               </Td>
 

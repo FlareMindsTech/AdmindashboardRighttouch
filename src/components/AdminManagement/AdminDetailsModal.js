@@ -184,7 +184,7 @@ export default function AdminDetailsModal({
                     {techPhone}
                   </Link>
                 ) : (
-                  <Text color="gray.400" fontStyle="italic">No Phone</Text>
+                  <Text color="gray.500" fontStyle="italic">No Phone</Text>
                 )}
 
                 {techEmail && (
@@ -461,7 +461,7 @@ export default function AdminDetailsModal({
                       <HStack spacing={1} color="gray.800" fontWeight="semibold">
                         <FaStar color="#f59e0b" size="12px" />
                         <Text>{selectedTechnician.rating?.avg ? Number(selectedTechnician.rating.avg).toFixed(1) : "0.0"}</Text>
-                        <Text color="gray.400" fontSize="2xs">({selectedTechnician.rating?.count || 0} reviews)</Text>
+                        <Text color="gray.500" fontSize="2xs">({selectedTechnician.rating?.count || 0} reviews)</Text>
                       </HStack>
                     </Flex>
 
@@ -469,7 +469,7 @@ export default function AdminDetailsModal({
                       <Flex justify="space-between" align="center" pt={1.5} borderTop="1px dashed" borderColor="gray.100">
                         <Text color="gray.600" fontWeight="medium">Registered Date:</Text>
                         <HStack spacing={1} color="gray.700">
-                          <FaCalendarAlt size="11px" color="#94a3b8" />
+                          <FaCalendarAlt size="11px" color="#64748B" />
                           <Text>
                             {new Date(selectedTechnician.createdAt).toLocaleDateString("en-IN", {
                               day: "numeric",
@@ -570,7 +570,7 @@ export default function AdminDetailsModal({
                           ? kycMatch.aadhaarNumber
                           : `•••• •••• ${String(kycMatch.aadhaarNumber).slice(-4)}`
                       ) : (
-                        <Text as="span" color="gray.400" fontStyle="italic" fontSize="xs">Not Uploaded</Text>
+                        <Text as="span" color="gray.500" fontStyle="italic" fontSize="xs">Not Uploaded</Text>
                       )}
                     </Text>
                   </Box>
@@ -579,7 +579,7 @@ export default function AdminDetailsModal({
                     <Text color="gray.500" fontWeight="medium">PAN Card</Text>
                     <Text fontWeight="bold" fontFamily="monospace" fontSize="sm" mt={1}>
                       {kycMatch?.panNumber || (
-                        <Text as="span" color="gray.400" fontStyle="italic" fontSize="xs">Not Uploaded</Text>
+                        <Text as="span" color="gray.500" fontStyle="italic" fontSize="xs">Not Uploaded</Text>
                       )}
                     </Text>
                   </Box>
@@ -588,7 +588,7 @@ export default function AdminDetailsModal({
                     <Text color="gray.500" fontWeight="medium">Driving License</Text>
                     <Text fontWeight="bold" fontFamily="monospace" fontSize="sm" mt={1}>
                       {kycMatch?.drivingLicenseNumber || (
-                        <Text as="span" color="gray.400" fontStyle="italic" fontSize="xs">Not Uploaded</Text>
+                        <Text as="span" color="gray.500" fontStyle="italic" fontSize="xs">Not Uploaded</Text>
                       )}
                     </Text>
                   </Box>
@@ -674,7 +674,7 @@ export default function AdminDetailsModal({
                   </SimpleGrid>
                 ) : (
                   <Box p={4} textAlign="center" bg="gray.50" borderRadius="8px" mb={3}>
-                    <Text fontSize="xs" color="gray.400" fontStyle="italic">
+                    <Text fontSize="xs" color="gray.500" fontStyle="italic">
                       No bank details configured for this technician.
                     </Text>
                   </Box>

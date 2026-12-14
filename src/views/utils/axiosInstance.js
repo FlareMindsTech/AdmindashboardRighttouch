@@ -68,6 +68,10 @@ export const handleSessionExpiry = (customMessage) => {
   if (typeof window !== "undefined" && window.location) {
     const hash = window.location.hash || "";
     if (!hash.includes("/auth/signin") && !hash.includes("/auth/")) {
+      try {
+        const current = hash.replace(/^#/, "");
+        if (current.startsWith("/owner/")) sessionStorage.setItem("rt_return_to", current);
+      } catch (_) {}
       window.location.hash = "#/auth/signin";
     }
   }
@@ -860,7 +864,6 @@ export const getAllCategories = async (categoryType = "product", includeInactive
       method: "GET",
       headers: {
         "Content-Type": "application/json",
-        token: token,
         Authorization: `Bearer ${token}`
       },
     });
@@ -881,7 +884,6 @@ export const createCategories = async (categoryData) => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        token: token,
         Authorization: `Bearer ${token}`
       },
       body: JSON.stringify(categoryData),
@@ -915,7 +917,6 @@ export const uploadImageCategory = async (categoryId, file) => {
       {
         method: "POST",
         headers: {
-          token: token,
           Authorization: `Bearer ${token}`,
         },
         body: formData,
@@ -950,7 +951,6 @@ export const removeCategoryImage = async (categoryId) => {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
-        token: token,
         Authorization: `Bearer ${token}`
       },
       body: JSON.stringify({ categoryId }),
@@ -1056,7 +1056,6 @@ export const updateCategories = async (categoryId, updatedData) => {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        token: token,
         Authorization: `Bearer ${token}`
       },
       body: JSON.stringify(updatedData),
@@ -1086,7 +1085,6 @@ export const deleteCategory = async (categoryId) => {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
-        token: token,
         Authorization: `Bearer ${token}`
       },
     });
@@ -1291,7 +1289,6 @@ export const deleteServiceImage = async (serviceId, publicId) => {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
-        "token": token,
         "Authorization": `Bearer ${token}`,
       },
       body: JSON.stringify(payload),
@@ -1323,7 +1320,6 @@ export const getAllServices = async () => {
       method: "GET",
       headers: {
         "Content-Type": "application/json",
-        "token": token,
         "Authorization": `Bearer ${token}`
       },
     });
@@ -1371,7 +1367,7 @@ export const getAllProducts = async () => {
     const token = getToken();
     const response = await fetch(`${BASE_URL}/user/getproduct?limit=1000&includeInactive=true`, {
       method: "GET",
-      headers: { "Content-Type": "application/json", token: token, Authorization: `Bearer ${token}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     });
     console.log("Fetch products response status:", response.status);
     if (!response.ok) throw new Error(`Error: ${response.status}`);
@@ -1391,7 +1387,6 @@ export const createProducts = async (productData) => {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        token: token,
         "Authorization": `Bearer ${token}` // make sure backend expects "Authorization"
       },
       body: JSON.stringify(productData),
@@ -1429,7 +1424,6 @@ export const updateProducts = async (productId, updatedData) => {
     const token = getToken();
     const isFormData = typeof FormData !== "undefined" && updatedData instanceof FormData;
     const headers = {
-      token: token,
       Authorization: `Bearer ${token}`
     };
     if (!isFormData) {
@@ -1476,7 +1470,6 @@ export const deleteProducts = async (productId, force = true) => {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
-        token: token,
         Authorization: `Bearer ${token}`
       },
     });
@@ -1519,7 +1512,6 @@ export const deleteProductImage = async (productId, publicId) => {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
-        token: token,
         Authorization: `Bearer ${token}`
       },
       body: JSON.stringify(payload),
@@ -1605,6 +1597,23 @@ export const updateUser = async (userId, updatedData) => {
     console.error("Error updating user:", error);
     throw error;
   }
+};
+
+// Owner-only: block or unblock a customer account. Blocking signs them out.
+export const setCustomerAccountStatus = async (userId, status, reason = "") => {
+  const token = getToken();
+  const response = await fetch(`${BASE_URL}/user/users/customer/${userId}/status`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ status, reason }),
+  });
+  if (!response.ok) {
+    const serverError = await extractServerError(response);
+    const err = new Error(serverError || "Could not update the customer.");
+    err.status = response.status;
+    throw err;
+  }
+  return response.json();
 };
 
 export const deleteUser = async (userId) => {
@@ -1701,7 +1710,6 @@ export const uploadProductImage = async (productId, file) => {
     const res = await fetch(`${BASE_URL}/user/product/upload-images`, {
       method: "POST",
       headers: {
-        token: token,
         Authorization: `Bearer ${token}`,
       },
       body: formData,
@@ -1747,7 +1755,6 @@ export const getAllServiceBooking = async () => {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          token: token,
           Authorization: `Bearer ${token}`,
         },
       }
@@ -1828,7 +1835,6 @@ export const getAllCurrentTechJob = async () => {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          token: token,
           Authorization: `Bearer ${token}`,
         },
       }
@@ -1873,7 +1879,6 @@ export const getAllWallets = async () => {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          token: token,
           Authorization: `Bearer ${token}`,
         },
       }
@@ -1915,7 +1920,6 @@ export const approveWithdrawal = async (withdrawId, approveData = {}) => {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        token: token,
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(approveData),
@@ -1991,7 +1995,6 @@ export const getTotalWalletsDetails = async () => {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
-          token: token,
           Authorization: `Bearer ${token}`,
         },
       }

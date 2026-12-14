@@ -722,7 +722,7 @@ export default function ServiceCategoryPerformance({
                 </HStack>
                 <Text
                   fontSize="10px"
-                  color={isDark ? "#64748B" : "#94A3B8"}
+                  color={isDark ? "#64748B" : "#5F6E83"}
                   fontWeight="500"
                 >
                   vs last month
@@ -794,7 +794,7 @@ export default function ServiceCategoryPerformance({
                 </HStack>
                 <Text
                   fontSize="10px"
-                  color={isDark ? "#64748B" : "#94A3B8"}
+                  color={isDark ? "#64748B" : "#5F6E83"}
                   fontWeight="500"
                 >
                   vs last month
@@ -906,7 +906,7 @@ export default function ServiceCategoryPerformance({
           align="center"
           justify="center"
           direction="column"
-          color="gray.400"
+          color="gray.500"
         >
           <Icon as={FaExclamationCircle} boxSize={8} mb={2} />
           <Text fontWeight="600">No Analytics Data Available</Text>

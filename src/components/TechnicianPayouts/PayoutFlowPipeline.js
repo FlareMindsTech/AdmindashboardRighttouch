@@ -91,7 +91,7 @@ export default function PayoutFlowPipeline({
             h="26px"
             borderRadius="8px"
             bg={isDark ? "teal.900" : "teal.50"}
-            color="teal.500"
+            color="teal.600"
             align="center"
             justify="center"
           >

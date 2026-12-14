@@ -62,6 +62,7 @@ import {
   getBookingTechnicianInfo,
 } from "./schedulingFormatters";
 
+import { getErrorMessage } from "errors/normalizeError";
 const REASON_COLORS = {
   SLOT_CONFLICT: "red",
   TECHNICIAN_NOT_VERIFIED: "orange",
@@ -260,7 +261,7 @@ export default function EligibleTechniciansDiscoveryModal({
       console.error("handleAssign error:", err);
       toast.error(err, {
         title: isAlreadyAssigned ? "Reassignment Failed" : "Assignment Failed",
-        description: err?.message || "Could not assign technician to this booking.",
+        description: getErrorMessage(err, "Could not assign technician to this booking."),
         duration: 4000,
         isClosable: true,
       });
@@ -351,7 +352,7 @@ export default function EligibleTechniciansDiscoveryModal({
           >
             <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3} fontSize="xs">
               <HStack align="flex-start" spacing={2}>
-                <Icon as={FaCalendarAlt} color="purple.500" mt={0.5} />
+                <Icon as={FaCalendarAlt} color="purple.600" mt={0.5} />
                 <Box>
                   <Text fontWeight="700" color={isDark ? "gray.300" : "gray.700"}>
                     {slotLabel}
@@ -360,7 +361,7 @@ export default function EligibleTechniciansDiscoveryModal({
                 </Box>
               </HStack>
               <HStack align="flex-start" spacing={2}>
-                <Icon as={FaMapMarkerAlt} color="teal.500" mt={0.5} />
+                <Icon as={FaMapMarkerAlt} color="teal.600" mt={0.5} />
                 <Box>
                   <Text fontWeight="700" color={isDark ? "gray.300" : "gray.700"}>
                     {customerName} • {customerPhone}
@@ -414,7 +415,7 @@ export default function EligibleTechniciansDiscoveryModal({
               <Box mb={3}>
                 <InputGroup size="sm">
                   <InputLeftElement pointerEvents="none">
-                    <Icon as={FaSearch} color="gray.400" boxSize={3.5} />
+                    <Icon as={FaSearch} color="gray.500" boxSize={3.5} />
                   </InputLeftElement>
                   <Input
                     placeholder="Search technician by name or phone number..."
@@ -467,7 +468,7 @@ export default function EligibleTechniciansDiscoveryModal({
             <TabList mb={3}>
               <Tab fontWeight="700">
                 <HStack spacing={1.5}>
-                  <Icon as={FaCheckCircle} color="green.500" />
+                  <Icon as={FaCheckCircle} color="green.700" />
                   <Text>Eligible Technicians</Text>
                   <Badge colorScheme="green" borderRadius="full" px={2} fontSize="2xs">
                     {loading
@@ -480,7 +481,7 @@ export default function EligibleTechniciansDiscoveryModal({
               </Tab>
               <Tab fontWeight="700">
                 <HStack spacing={1.5}>
-                  <Icon as={FaTimesCircle} color="red.500" />
+                  <Icon as={FaTimesCircle} color="red.600" />
                   <Text>Ineligible / Disqualified</Text>
                   <Badge colorScheme="gray" borderRadius="full" px={2} fontSize="2xs">
                     {loading
@@ -510,7 +511,7 @@ export default function EligibleTechniciansDiscoveryModal({
                     border="1px dashed"
                     borderColor={isDark ? "gray.700" : "gray.300"}
                   >
-                    <Icon as={FaExclamationTriangle} color="orange.400" boxSize={8} mb={2} />
+                    <Icon as={FaExclamationTriangle} color="orange.700" boxSize={8} mb={2} />
                     <Text fontWeight="700" fontSize="sm" color={isDark ? "white" : "gray.800"}>
                       No Eligible Technicians Available Within Radius
                     </Text>

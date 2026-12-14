@@ -35,12 +35,12 @@ export default function FormActionBar({
         px={2}
       >
         <HStack spacing={2.5}>
-          <Icon as={FaExclamationCircle} color="yellow.400" boxSize={4} />
+          <Icon as={FaExclamationCircle} color="yellow.700" boxSize={4} />
           <Box>
             <Text fontSize="sm" fontWeight="bold">
               {isNew ? "No Reward Policy Yet" : "Unsaved Policy Changes"}
             </Text>
-            <Text fontSize="xs" color="gray.400">
+            <Text fontSize="xs" color="gray.500">
               {isNew
                 ? "Rewards are off. Check these default values, then publish to turn rewards on."
                 : "You have modified policy parameters. Changes will take effect upon publishing."}

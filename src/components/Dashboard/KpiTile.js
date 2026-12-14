@@ -124,10 +124,10 @@ export default function KpiTile({
               isPositive
                 ? isDark
                   ? "#34D399"
-                  : "#059669"
+                  : "#047857"
                 : isDark
                 ? "#F87171"
-                : "#DC2626"
+                : "#B91C1C"
             }
             title="vs last month"
           >

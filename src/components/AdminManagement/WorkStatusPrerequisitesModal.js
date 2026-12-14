@@ -302,7 +302,7 @@ const WorkStatusPrerequisitesModal = ({
                 h="38px"
                 name={techName}
                 src={techImage}
-                bg="teal.600"
+                bg="teal.700"
                 color="white"
                 fontWeight="bold"
                 fontSize="xs"
@@ -449,7 +449,7 @@ const WorkStatusPrerequisitesModal = ({
               </HStack>
 
               {gates.training.passed ? (
-                <HStack spacing={1} color="green.600" fontSize="xs" fontWeight="bold" px={2}>
+                <HStack spacing={1} color="green.700" fontSize="xs" fontWeight="bold" px={2}>
                   <FaCheck fontSize="11px" />
                   <Text fontSize="2xs">Done</Text>
                 </HStack>
@@ -521,7 +521,7 @@ const WorkStatusPrerequisitesModal = ({
               </HStack>
 
               {gates.kyc.passed ? (
-                <HStack spacing={1} color="green.600" fontSize="xs" fontWeight="bold" px={2}>
+                <HStack spacing={1} color="green.700" fontSize="xs" fontWeight="bold" px={2}>
                   <FaCheck fontSize="11px" />
                   <Text fontSize="2xs">Done</Text>
                 </HStack>
@@ -593,7 +593,7 @@ const WorkStatusPrerequisitesModal = ({
               </HStack>
 
               {gates.bank.passed ? (
-                <HStack spacing={1} color="green.600" fontSize="xs" fontWeight="bold" px={2}>
+                <HStack spacing={1} color="green.700" fontSize="xs" fontWeight="bold" px={2}>
                   <FaCheck fontSize="11px" />
                   <Text fontSize="2xs">Done</Text>
                 </HStack>
@@ -667,7 +667,7 @@ const WorkStatusPrerequisitesModal = ({
               </HStack>
 
               {gates.coverage.passed ? (
-                <HStack spacing={1} color="green.600" fontSize="xs" fontWeight="bold" px={2}>
+                <HStack spacing={1} color="green.700" fontSize="xs" fontWeight="bold" px={2}>
                   <FaCheck fontSize="11px" />
                   <Text fontSize="2xs">Done</Text>
                 </HStack>
@@ -700,7 +700,7 @@ const WorkStatusPrerequisitesModal = ({
           <Flex justify="space-between" align="center" w="full">
             <Box>
               {!isEligible && (
-                <HStack spacing={1.5} color="gray.400" fontSize="2xs">
+                <HStack spacing={1.5} color="gray.500" fontSize="2xs">
                   <FaClock fontSize="10px" />
                   <Text>Complete all 4 gates to approve technician</Text>
                 </HStack>

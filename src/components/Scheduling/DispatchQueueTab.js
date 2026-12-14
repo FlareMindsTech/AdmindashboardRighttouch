@@ -314,7 +314,7 @@ export default function DispatchQueueTab({
         <HStack spacing={2} flexWrap="wrap">
           <InputGroup size="sm" maxW="300px">
             <InputLeftElement pointerEvents="none">
-              <Icon as={FaSearch} color="gray.400" />
+              <Icon as={FaSearch} color="gray.500" />
             </InputLeftElement>
             <Input
               placeholder="Search by Job ID or failure reason..."
@@ -374,7 +374,7 @@ export default function DispatchQueueTab({
               <Portal>
               <MenuList fontSize="xs" shadow="lg" zIndex={1400}>
                 <Box px={3} py={1.5}>
-                  <Text fontSize="2xs" fontWeight="700" color="orange.600">
+                  <Text fontSize="2xs" fontWeight="700" color="orange.700">
                     Caution: affects live job matching
                   </Text>
                 </Box>
@@ -387,7 +387,7 @@ export default function DispatchQueueTab({
                 </MenuItem>
                 <MenuItem
                   icon={<FaStop size={10} />}
-                  color="red.500"
+                  color="red.600"
                   onClick={() => openConfirm("stop")}
                 >
                   Stop auto-dispatch
@@ -451,7 +451,7 @@ export default function DispatchQueueTab({
               ) : filteredRows.length === 0 ? (
                 <Center py={16}>
                   <VStack spacing={3}>
-                    <Box p={4} bg={isDark ? "gray.800" : "gray.50"} borderRadius="full" color="green.500">
+                    <Box p={4} bg={isDark ? "gray.800" : "gray.50"} borderRadius="full" color="green.700">
                       <Icon as={FaCheckCircle} boxSize={8} />
                     </Box>
                     <Text fontWeight="700" color="gray.600">
@@ -553,7 +553,7 @@ export default function DispatchQueueTab({
                                   Booking #{String(bId).slice(-8)}
                                 </Badge>
                               ) : (
-                                <Text fontSize="xs" color="gray.400">
+                                <Text fontSize="xs" color="gray.500">
                                   —
                                 </Text>
                               )}
@@ -601,7 +601,7 @@ export default function DispatchQueueTab({
                                     {errorFormatted.raw && (
                                       <Popover trigger="hover" placement="top">
                                         <PopoverTrigger>
-                                          <Box cursor="pointer" color="gray.400">
+                                          <Box cursor="pointer" color="gray.500">
                                             <Icon as={FaInfoCircle} boxSize={3} />
                                           </Box>
                                         </PopoverTrigger>
@@ -630,7 +630,7 @@ export default function DispatchQueueTab({
                                 <Text fontSize="xs" fontWeight="600">
                                   {friendlyTime}
                                 </Text>
-                                <Text fontSize="3xs" color="gray.400">
+                                <Text fontSize="3xs" color="gray.500">
                                   {relativeTime}
                                 </Text>
                               </VStack>

@@ -241,7 +241,7 @@ export default function RejectWithdrawalModal({
         >
           <HStack justify="space-between" align="center">
             <HStack spacing={3}>
-              <Avatar size="sm" name={techName} bg="red.600" color="white" fontWeight="700" />
+              <Avatar size="sm" name={techName} bg="red.700" color="white" fontWeight="700" />
               <Box>
                 <Text fontSize="sm" fontWeight="800">
                   {techName}

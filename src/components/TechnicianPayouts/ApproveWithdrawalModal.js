@@ -298,7 +298,7 @@ export default function ApproveWithdrawalModal({
               borderColor={isDark ? "gray.700" : "blue.200"}
             >
               <HStack spacing={3} mb={3}>
-                <Avatar size="sm" name={techName} bg="blue.600" color="white" fontWeight="700" />
+                <Avatar size="sm" name={techName} bg="blue.700" color="white" fontWeight="700" />
                 <Box flex={1}>
                   <Text fontSize="sm" fontWeight="800">
                     {techName}

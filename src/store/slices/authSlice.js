@@ -64,11 +64,25 @@ export const loginOwner = createAsyncThunk(
         });
       }
       const userId = res.data.result.userId || res.data.result.id || res.data.result._id || "";
-      const assignedDistricts = Array.isArray(res.data.result.assignedDistricts)
-        ? res.data.result.assignedDistricts
-        : [];
+      let rawDistricts = res.data.result.assignedDistricts;
+      let rawPermissions = res.data.result.adminPermissions;
+      // D22: the login reply omits an Admin's screens and districts, so the
+      // dashboard opened empty until a reload ran verifySession. Load them
+      // from /me now; if that fails, keep the login result and let
+      // verifySession fill them on the next load.
+      if (isAdminRole(role) && (rawPermissions === undefined || !Array.isArray(rawDistricts))) {
+        try {
+          const me = await fetchProfile(token);
+          const profile = me.data?.result || me.data?.user || {};
+          if (profile.adminPermissions !== undefined) rawPermissions = profile.adminPermissions;
+          if (Array.isArray(profile.assignedDistricts)) rawDistricts = profile.assignedDistricts;
+        } catch (_) {
+          // non-fatal
+        }
+      }
+      const assignedDistricts = Array.isArray(rawDistricts) ? rawDistricts : [];
       const adminPermissions = isAdminRole(role)
-        ? normalizeAdminPermissions(res.data.result.adminPermissions)
+        ? normalizeAdminPermissions(rawPermissions)
         : undefined;
       const user = {
         identifier: cleanIdentifier,

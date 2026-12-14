@@ -232,7 +232,7 @@ export default function RuleDrawer({
                     ))}
                   </Select>
                   {fieldErrors.serviceId ? (
-                    <FormHelperText color="red.500" fontSize="xs">
+                    <FormHelperText color="red.600" fontSize="xs">
                       {fieldErrors.serviceId}
                     </FormHelperText>
                   ) : null}
@@ -303,7 +303,7 @@ export default function RuleDrawer({
                   platform default is {formatPercent(platformFallbackPercentage)}.
                 </FormHelperText>
                 {fieldErrors.percentage ? (
-                  <FormHelperText color="red.500" fontSize="xs">
+                  <FormHelperText color="red.600" fontSize="xs">
                     {fieldErrors.percentage}
                   </FormHelperText>
                 ) : null}
@@ -403,7 +403,7 @@ export default function RuleDrawer({
                   This reason is stored in the audit trail. {reason.length}/300
                 </FormHelperText>
                 {fieldErrors.reason ? (
-                  <FormHelperText color="red.500" fontSize="xs">
+                  <FormHelperText color="red.600" fontSize="xs">
                     {fieldErrors.reason}
                   </FormHelperText>
                 ) : null}

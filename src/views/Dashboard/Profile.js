@@ -811,7 +811,7 @@ export default function OwnerProfile() {
                                 <Td>
                                   <Flex align="center">
                                     <Text fontWeight="bold">{tech.rating?.avg?.toFixed(1) || "0.0"}</Text>
-                                    <Box as={FaStar} color="yellow.400" ml={1} />
+                                    <Box as={FaStar} color="yellow.700" ml={1} />
                                     <Text fontSize="xs" color="gray.500" ml={1}>({tech.rating?.count || 0})</Text>
                                   </Flex>
                                 </Td>
@@ -1029,7 +1029,7 @@ export default function OwnerProfile() {
                             <Td fontSize="xs" border="none" display={{ base: "none", md: "table-cell" }}>{booking._id?.substring(0, 8)}...</Td>
                             <Td fontWeight="medium" border="none" px={{ base: 0, md: 4 }} py={{ base: 1, md: 3 }}>
                               <Text fontSize="sm">{booking.serviceId?.serviceName || "N/A"}</Text>
-                              <Text display={{ base: "block", md: "none" }} fontSize="xs" color="gray.400">{booking._id?.substring(0, 8)}...</Text>
+                              <Text display={{ base: "block", md: "none" }} fontSize="xs" color="gray.500">{booking._id?.substring(0, 8)}...</Text>
                             </Td>
                             <Td fontSize="xs" border="none" px={{ base: 0, md: 4 }} py={{ base: 1, md: 3 }} display={{ base: "none", lg: "table-cell" }}>{booking.userId?.name || booking.userId?.email || "Unknown"}</Td>
                             <Td border="none" px={{ base: 0, md: 4 }} py={{ base: 1, md: 3 }} display={{ base: "flex", md: "table-cell" }} justifyContent="space-between" alignItems="center">

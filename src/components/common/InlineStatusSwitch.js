@@ -128,7 +128,7 @@ export default function InlineStatusSwitch({
         </Tooltip>
 
         {isLoading ? (
-          <Spinner size="xs" color="teal.500" speed="0.65s" />
+          <Spinner size="xs" color="teal.600" speed="0.65s" />
         ) : (
           <StatusBadge status={optimisticActive ? "Active" : "Inactive"} />
         )}

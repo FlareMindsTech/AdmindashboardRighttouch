@@ -45,6 +45,7 @@ import {
   fitRadiusInDistrict,
 } from "views/utils/zoneGeometryOperations";
 
+import { getErrorMessage } from "errors/normalizeError";
 const BRAND = "#008080";
 const BRAND_HOVER = "#006666";
 
@@ -159,7 +160,7 @@ export default function CreateZonePage({ isEditing: isEditingProp }) {
       } catch (err) {
         toast({
           title: "Failed to load zone",
-          description: err.message || "Could not retrieve zone details.",
+          description: getErrorMessage(err, "Could not retrieve zone details."),
           status: "error",
           duration: 3500,
           isClosable: true,
@@ -294,7 +295,7 @@ export default function CreateZonePage({ isEditing: isEditingProp }) {
       setErrorMessage(err.message || "Failed to save zone. Please verify fields and try again.");
       toast({
         title: "Save Failed",
-        description: err.message || "An error occurred while saving the zone.",
+        description: getErrorMessage(err, "An error occurred while saving the zone."),
         status: "error",
         duration: 4000,
         isClosable: true,

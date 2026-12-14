@@ -229,14 +229,14 @@ export default function DataTable({
                     justify="center"
                     align="center"
                     direction="column"
-                    color="gray.400"
+                    color="gray.500"
                   >
                     <Icon as={emptyIcon} boxSize={8} mb={2} color="gray.300" />
                     <Text fontWeight="600" fontSize="sm" color="gray.600">
                       {emptyTitle}
                     </Text>
                     {emptyDescription && (
-                      <Text fontSize="xs" mt={1} color="gray.400">
+                      <Text fontSize="xs" mt={1} color="gray.500">
                         {emptyDescription}
                       </Text>
                     )}
@@ -268,7 +268,7 @@ export default function DataTable({
                   }
                 >
                   {showIndex && (
-                    <Td {...TD_BASE} textAlign="center" color="gray.400" fontSize="2xs">
+                    <Td {...TD_BASE} textAlign="center" color="gray.500" fontSize="2xs">
                       {rowIndex(i)}
                     </Td>
                   )}

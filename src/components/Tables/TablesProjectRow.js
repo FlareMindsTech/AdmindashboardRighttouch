@@ -46,7 +46,7 @@ function DashboardTableRow(props) {
         <Flex direction="column">
           <Text
             fontSize="md"
-            color="blue.500"
+            color="blue.600"
             fontWeight="bold"
             pb=".2rem"
           >{`${progression}%`}</Text>
@@ -60,7 +60,7 @@ function DashboardTableRow(props) {
       </Td >
       <Td borderBottom={isLast ? "none" : null} borderColor={borderColor}>
         <Button p="0px" bg="transparent" variant="no-effects">
-          <Icon as={FaEllipsisV} color="gray.400" cursor="pointer" />
+          <Icon as={FaEllipsisV} color="gray.500" cursor="pointer" />
         </Button>
       </Td>
     </Tr>

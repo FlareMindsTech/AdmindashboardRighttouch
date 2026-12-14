@@ -154,7 +154,7 @@ const UserMobileCard = React.memo(({
     <MobileCard onClick={() => onViewDetails(user)} cursor="pointer">
       <Flex justify="space-between" align="center" mb={2}>
         <HStack spacing={2} minW={0} flex="1">
-          <Avatar size="xs" name={userName} src={user.profileImage} bg="teal.600" />
+          <Avatar size="xs" name={userName} src={user.profileImage} bg="teal.700" />
           <Box minW={0}>
             <Text fontWeight="bold" color={customColor} fontSize="sm" noOfLines={1}>
               #{index} {userName}
@@ -708,7 +708,7 @@ export default function UserManagement() {
                   bg={searchTerm ? `${customColor}08` : "white"}
                   _focus={{ borderColor: customColor, boxShadow: `0 0 0 1px ${customColor}` }}
                 />
-                <Icon as={FaSearch} color="gray.400" boxSize={3} position="absolute" right={3} top="11px" />
+                <Icon as={FaSearch} color="gray.500" boxSize={3} position="absolute" right={3} top="11px" />
                 {searchTerm && (
                   <IconButton
                     size="xs"
@@ -726,7 +726,7 @@ export default function UserManagement() {
               </Box>
 
               {/* 2. Account Status */}
-              <Select
+              <Select aria-label="Status filter"
                 size="sm"
                 h="34px"
                 fontSize="xs"
@@ -747,7 +747,7 @@ export default function UserManagement() {
               </Select>
 
               {/* 3. Service Activity */}
-              <Select
+              <Select aria-label="Activity filter"
                 size="sm"
                 h="34px"
                 fontSize="xs"
@@ -769,7 +769,7 @@ export default function UserManagement() {
               </Select>
 
               {/* 4. Technician Allocation */}
-              <Select
+              <Select aria-label="Tech filter"
                 size="sm"
                 h="34px"
                 fontSize="xs"
@@ -790,7 +790,7 @@ export default function UserManagement() {
               </Select>
 
               {/* 5. City Filter */}
-              <Select
+              <Select aria-label="City filter"
                 size="sm"
                 h="34px"
                 fontSize="xs"
@@ -814,7 +814,7 @@ export default function UserManagement() {
               </Select>
 
               {/* 6. Sorting Filter */}
-              <Select
+              <Select aria-label="Sort by"
                 size="sm"
                 h="34px"
                 fontSize="xs"
@@ -881,7 +881,7 @@ export default function UserManagement() {
                           const shortId = user._id ? String(user._id).slice(-6).toUpperCase() : "";
                           return (
                             <Flex align="center" gap={2.5}>
-                              <Avatar size="sm" name={getUserDisplayName(user)} src={user.profileImage} bg="teal.600" />
+                              <Avatar size="sm" name={getUserDisplayName(user)} src={user.profileImage} bg="teal.700" />
                               <Box minW={0}>
                                 <HStack spacing={1.5} align="center">
                                   <Text fontWeight="bold" color="gray.800" fontSize="xs" isTruncated maxW="150px">
@@ -918,7 +918,7 @@ export default function UserManagement() {
                                   📍 {city}
                                 </Badge>
                               ) : (
-                                <Text fontSize="3xs" color="gray.400" mt={0.5}>
+                                <Text fontSize="3xs" color="gray.500" mt={0.5}>
                                   No city registered
                                 </Text>
                               )}
@@ -975,7 +975,7 @@ export default function UserManagement() {
                         minWidth: "120px",
                         cell: (user) => (
                           <HStack spacing={1} fontSize="xs" color="gray.600">
-                            <FaCalendarAlt size="10px" color="#94a3b8" />
+                            <FaCalendarAlt size="10px" color="#64748B" />
                             <Text>
                               {user.createdAt
                                 ? new Date(user.createdAt).toLocaleDateString("en-IN", {

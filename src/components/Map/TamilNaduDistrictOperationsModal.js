@@ -92,7 +92,7 @@ export default function TamilNaduDistrictOperationsModal({
                 <Text fontSize="sm" fontWeight="800" color="white" letterSpacing="0.5px">
                   RightTouch Operational Service Grid
                 </Text>
-                <Text fontSize="11px" color="gray.400">
+                <Text fontSize="11px" color="gray.500">
                   Live geofenced boundaries for operational districts & micro-zones
                 </Text>
               </Box>

@@ -223,7 +223,7 @@ export default function QuotationsView({
       label: "Booking",
       cell: (row) => {
         const booking = bookingsByQuotation.get(String(row._id));
-        if (!booking) return <Text fontSize="2xs" color="gray.400">—</Text>;
+        if (!booking) return <Text fontSize="2xs" color="gray.500">—</Text>;
         const paymentStatus = String(booking.paymentStatus || "pending").toLowerCase();
         return (
           <StatusBadge
@@ -299,13 +299,13 @@ export default function QuotationsView({
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <Select size="sm" maxW="150px" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <Select aria-label="Status" size="sm" maxW="150px" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="all">All statuses</option>
             {Object.entries(QUOTATION_STATUS_LABELS).map(([value, label]) => (
               <option key={value} value={value}>{label}</option>
             ))}
           </Select>
-          <Select size="sm" maxW="150px" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}>
+          <Select aria-label="Payment" size="sm" maxW="150px" value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value)}>
             <option value="all">All payments</option>
             <option value="none">No booking</option>
             <option value="pending">Payment pending</option>

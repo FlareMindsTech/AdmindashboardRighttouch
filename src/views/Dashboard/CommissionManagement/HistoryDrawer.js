@@ -149,7 +149,7 @@ export default function HistoryDrawer({
             {isLoading ? (
               <Center py={10}>
                 <VStack spacing={3}>
-                  <Spinner size="md" color="teal.500" />
+                  <Spinner size="md" color="teal.600" />
                   <Text fontSize="xs" color="gray.500">
                     Loading rate changes...
                   </Text>
@@ -196,7 +196,7 @@ export default function HistoryDrawer({
                               ? formatPercent(change.beforePercentage)
                               : "—"}
                           </Text>
-                          <Icon as={FaArrowRight} boxSize={2.5} color="gray.400" />
+                          <Icon as={FaArrowRight} boxSize={2.5} color="gray.500" />
                           <Text fontSize="sm" fontWeight="800" color="teal.700">
                             {change.afterPercentage !== null
                               ? formatPercent(change.afterPercentage)
@@ -211,7 +211,7 @@ export default function HistoryDrawer({
                             {log.reason}
                           </Text>
                         ) : null}
-                        <Text fontSize="10px" color="gray.400" mt={1.5}>
+                        <Text fontSize="10px" color="gray.500" mt={1.5}>
                           {actorLabel(log)} • {formatDateTime(log.createdAt)}
                         </Text>
                       </Box>

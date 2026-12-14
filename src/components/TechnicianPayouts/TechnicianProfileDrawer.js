@@ -169,7 +169,7 @@ export default function TechnicianProfileDrawer({
         >
           <HStack justify="space-between" align="center" pr={8}>
             <HStack spacing={3}>
-              <Avatar size="md" name={techName} bg="teal.600" color="white" fontWeight="700" />
+              <Avatar size="md" name={techName} bg="teal.700" color="white" fontWeight="700" />
               <Box>
                 <HStack spacing={2} align="center">
                   <Text fontSize="md" fontWeight="800">
@@ -275,7 +275,7 @@ export default function TechnicianProfileDrawer({
                       <Text fontSize="3xs" fontWeight="700" textTransform="uppercase" color="orange.700">
                         In-Flight Escrow
                       </Text>
-                      <Icon as={FaShieldAlt} color="orange.600" boxSize={3} />
+                      <Icon as={FaShieldAlt} color="orange.700" boxSize={3} />
                     </HStack>
                     <Text fontSize="md" fontWeight="800" color="orange.700">
                       {formatInr(reservedPaise)}
@@ -297,7 +297,7 @@ export default function TechnicianProfileDrawer({
                       <Text fontSize="3xs" fontWeight="700" textTransform="uppercase" color="green.700">
                         Withdrawable Net
                       </Text>
-                      <Icon as={FaCoins} color="green.600" boxSize={3} />
+                      <Icon as={FaCoins} color="green.700" boxSize={3} />
                     </HStack>
                     <Text fontSize="md" fontWeight="800" color="green.700">
                       {formatInr(availableToWithdrawPaise)}
@@ -337,7 +337,7 @@ export default function TechnicianProfileDrawer({
               >
                 <Flex justify="space-between" align="center" mb={3}>
                   <HStack spacing={2}>
-                    <Icon as={FaUniversity} color="blue.500" />
+                    <Icon as={FaUniversity} color="blue.600" />
                     <Text fontSize="xs" fontWeight="800">
                       Verified Bank Destination
                     </Text>
@@ -420,7 +420,7 @@ export default function TechnicianProfileDrawer({
               <Box>
                 <HStack justify="space-between" align="center" mb={2}>
                   <HStack spacing={2}>
-                    <Icon as={FaHistory} color="teal.500" />
+                    <Icon as={FaHistory} color="teal.600" />
                     <Text fontSize="xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.5px" color="gray.500">
                       Recent Withdrawals & Disbursements
                     </Text>

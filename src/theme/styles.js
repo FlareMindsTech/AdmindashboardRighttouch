@@ -6,7 +6,7 @@ export const globalStyles = {
       200: "#E2E8F0",
       300: "#CBD5E1",
       400: "#94A3B8",
-      500: "#64748B",
+      500: "#5F6E83", // slate-500 nudged darker: >= 4.5:1 on tinted (red.50, blue.50) cards
       600: "#475569",
       700: "#334155",
       800: "#1E293B",

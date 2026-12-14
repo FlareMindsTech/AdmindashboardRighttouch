@@ -33,6 +33,7 @@ import { useAppSelector } from "store/hooks";
 import { selectIsOwner } from "store/slices/authSlice";
 import { unwrapSchedulingPayload } from "./schedulingFormatters";
 
+import { getErrorMessage } from "errors/normalizeError";
 export default function PoolConfigModal({ isOpen, onClose, onConfigSaved }) {
   const toast = useAppToast();
   const isOwner = useAppSelector(selectIsOwner);
@@ -100,7 +101,7 @@ export default function PoolConfigModal({ isOpen, onClose, onConfigSaved }) {
       setSaveError(err);
       toast.error(err, {
         title: "Save Failed",
-        description: err?.message || "Could not update pool configuration.",
+        description: getErrorMessage(err, "Could not update pool configuration."),
         duration: 4000,
         isClosable: true,
       });

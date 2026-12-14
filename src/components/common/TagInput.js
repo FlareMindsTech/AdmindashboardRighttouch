@@ -36,7 +36,7 @@ export default function TagInput({
   const focusBorderColor = useColorModeValue("teal.500", "teal.300");
   const bg = useColorModeValue("white", "gray.800");
   const helperColor = useColorModeValue("gray.500", "gray.400");
-  const countColor = useColorModeValue("gray.400", "gray.500");
+  const countColor = useColorModeValue("gray.500", "gray.500");
 
   const tags = Array.isArray(value) ? value : [];
 

@@ -78,6 +78,7 @@ import { hasActionPermission } from "config/accessPolicy";
 import { ADMIN_RATING_EVENT } from "hooks/useAdminSocket";
 import { useAdminLiveSync } from "hooks/useAdminLiveSync";
 
+import { getErrorMessage } from "errors/normalizeError";
 const GOLD = "#F59E0B";
 
 export default function ReportsManagement() {
@@ -144,7 +145,7 @@ export default function ReportsManagement() {
     } catch (err) {
       console.error("Error fetching ratings:", err);
       setLoadError(err);
-      toast.error(err?.message || "Failed to load ratings");
+      toast.error(getErrorMessage(err, "Failed to load ratings"));
     } finally {
       if (!quiet) setIsLoading(false);
     }
@@ -349,7 +350,7 @@ export default function ReportsManagement() {
       fetchRatings(true);
     } catch (err) {
       console.error("Update rating error:", err);
-      toast.error(err?.message || "Failed to update rating");
+      toast.error(getErrorMessage(err, "Failed to update rating"));
     } finally {
       setIsSubmittingEdit(false);
     }
@@ -372,7 +373,7 @@ export default function ReportsManagement() {
       fetchRatings(true);
     } catch (err) {
       console.error("Delete rating error:", err);
-      toast.error(err?.message || "Failed to delete rating");
+      toast.error(getErrorMessage(err, "Failed to delete rating"));
     } finally {
       setIsDeleting(false);
     }
@@ -480,7 +481,7 @@ export default function ReportsManagement() {
             >
               <InputGroup size="sm" minW={{ base: "100%", md: "260px" }} flex="1">
                 <InputLeftElement pointerEvents="none">
-                  <Icon as={FaSearch} color="gray.400" />
+                  <Icon as={FaSearch} color="gray.500" />
                 </InputLeftElement>
                 <Input
                   placeholder="Search customer, technician, service, comment..."
@@ -657,7 +658,7 @@ export default function ReportsManagement() {
                               <Avatar
                                 size="xs"
                                 name={customerName}
-                                bg="teal.500"
+                                bg="teal.700"
                                 color="white"
                                 fontSize="2xs"
                               />
@@ -670,7 +671,7 @@ export default function ReportsManagement() {
                                     {customerEmail}
                                   </Text>
                                 )}
-                                <Text fontSize="3xs" color="gray.400">
+                                <Text fontSize="3xs" color="gray.500">
                                   {r.createdAt
                                     ? new Date(r.createdAt).toLocaleDateString("en-IN", {
                                         day: "numeric",
@@ -846,12 +847,12 @@ export default function ReportsManagement() {
                     >
                       <Flex justify="space-between" align="flex-start" gap={2}>
                         <HStack spacing={2}>
-                          <Avatar size="xs" name={customerName} bg="teal.500" color="white" />
+                          <Avatar size="xs" name={customerName} bg="teal.700" color="white" />
                           <Box>
                             <Text fontSize="xs" fontWeight="800">
                               {customerName}
                             </Text>
-                            <Text fontSize="3xs" color="gray.400">
+                            <Text fontSize="3xs" color="gray.500">
                               {r.createdAt ? new Date(r.createdAt).toLocaleDateString("en-IN") : ""}
                             </Text>
                           </Box>
@@ -946,7 +947,7 @@ export default function ReportsManagement() {
         <ModalContent bg={isDark ? "gray.900" : "white"}>
           <ModalHeader borderBottomWidth="1px" borderColor={isDark ? "gray.800" : "gray.100"}>
             <HStack spacing={2}>
-              <Icon as={MdRateReview} color="teal.500" boxSize={5} />
+              <Icon as={MdRateReview} color="teal.600" boxSize={5} />
               <Text fontSize="md" fontWeight="bold">Customer Review Dossier</Text>
             </HStack>
           </ModalHeader>
@@ -988,7 +989,7 @@ export default function ReportsManagement() {
                     borderColor={isDark ? "gray.700" : "gray.200"}
                   >
                     <HStack spacing={2} align="flex-start">
-                      <Icon as={FaCommentDots} color="teal.500" boxSize={4} mt={0.5} />
+                      <Icon as={FaCommentDots} color="teal.600" boxSize={4} mt={0.5} />
                       <Text fontSize="sm" color={isDark ? "gray.200" : "gray.800"} fontStyle="italic">
                         {selectedRating.comment ? `"${selectedRating.comment}"` : "No written comment provided."}
                       </Text>

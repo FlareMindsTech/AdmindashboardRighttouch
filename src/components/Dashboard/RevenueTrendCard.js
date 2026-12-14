@@ -225,7 +225,7 @@ export default function RevenueTrendCard({
               fontWeight="700"
               textTransform="uppercase"
               letterSpacing="0.06em"
-              color={isDark ? "gray.500" : "gray.400"}
+              color={isDark ? "gray.500" : "gray.500"}
             >
               This month
             </Text>
@@ -303,7 +303,7 @@ export default function RevenueTrendCard({
         <Text
           fontSize="2xs"
           fontWeight="700"
-          color={isDark ? "gray.500" : "gray.400"}
+          color={isDark ? "gray.500" : "gray.500"}
         >
           {totalBookings.toLocaleString("en-IN")} total bookings
         </Text>

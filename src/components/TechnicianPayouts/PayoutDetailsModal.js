@@ -80,7 +80,7 @@ export default function PayoutDetailsModal({
                   <Flex justify="space-between" color="purple.700"><Text>- Platform Commission Cut:</Text><Text fontWeight="bold">₹{(selectedDetailsWd?.commissionAmount || 0).toLocaleString("en-IN")}</Text></Flex>
                   <Flex justify="space-between" color="red.600"><Text>- Admin Penalty Deductions:</Text><Text fontWeight="bold">{formatInr(resolvePenaltyPaise(selectedDetailsWd))}</Text></Flex>
                   {selectedDetailsWd?.penaltyReason && <Text fontSize="3xs" color="red.600" pl="10px">Reason: {selectedDetailsWd.penaltyReason}</Text>}
-                  <Flex justify="space-between" color="orange.600"><Text>- Other Deductions:</Text><Text fontWeight="bold">₹{(selectedDetailsWd?.otherDeductions || 0).toLocaleString("en-IN")}</Text></Flex>
+                  <Flex justify="space-between" color="orange.700"><Text>- Other Deductions:</Text><Text fontWeight="bold">₹{(selectedDetailsWd?.otherDeductions || 0).toLocaleString("en-IN")}</Text></Flex>
                   <Divider my="6px" borderColor="teal.300" />
                   <Flex justify="space-between" fontSize="sm">
                     <Text fontWeight="bold" color="teal.900">Net Dispatched Payout Amount:</Text>
@@ -107,14 +107,14 @@ export default function PayoutDetailsModal({
                 <Text fontSize="xs" fontWeight="bold" color="gray.700" mb="12px">Step-by-Step Audit Timeline</Text>
                 <VStack spacing="10px" align="stretch" pl="10px" borderLeft="2px solid" borderColor="teal.300">
                   <HStack spacing="10px">
-                    <Icon as={FaCheckCircle} color="teal.500" boxSize={3.5} />
+                    <Icon as={FaCheckCircle} color="teal.600" boxSize={3.5} />
                     <Box fontSize="2xs">
                       <Text fontWeight="bold">Withdrawal Request Created</Text>
                       <Text color="gray.500">{new Date(selectedDetailsWd?.createdAt || Date.now()).toLocaleString()}</Text>
                     </Box>
                   </HStack>
                   <HStack spacing="10px">
-                    <Icon as={FaLock} color="purple.500" boxSize={3.5} />
+                    <Icon as={FaLock} color="purple.600" boxSize={3.5} />
                     <Box fontSize="2xs">
                       <Text fontWeight="bold">Technician Wallet Funds Reserved</Text>
                       <Text color="gray.500">Active hold in wallet ledger</Text>
@@ -122,7 +122,7 @@ export default function PayoutDetailsModal({
                   </HStack>
                   {["approved", "paid"].includes(selectedDetailsWd?.status) && (
                     <HStack spacing="10px">
-                      <Icon as={FaCheckCircle} color="blue.500" boxSize={3.5} />
+                      <Icon as={FaCheckCircle} color="blue.600" boxSize={3.5} />
                       <Box fontSize="2xs">
                         <Text fontWeight="bold" color="blue.700">Administrator Approval Granted</Text>
                         <Text color="gray.500">Authorized for manual bank disbursement</Text>
@@ -131,7 +131,7 @@ export default function PayoutDetailsModal({
                   )}
                   {selectedDetailsWd?.status === "paid" && (
                     <HStack spacing="10px">
-                      <Icon as={FaCheckCircle} color="green.500" boxSize={3.5} />
+                      <Icon as={FaCheckCircle} color="green.700" boxSize={3.5} />
                       <Box fontSize="2xs">
                         <Text fontWeight="bold" color="green.700">Bank Transfer Executed & UTR Recorded</Text>
                         <Text color="gray.500">UTR: {selectedDetailsWd.utr || "Recorded"}</Text>

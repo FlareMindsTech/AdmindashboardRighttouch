@@ -590,7 +590,7 @@ export default function PermissionsManagement() {
                     <Box role="search" aria-label="Filter Admin roster" mb={2.5}>
                       <InputGroup size="sm">
                         <InputLeftElement pointerEvents="none">
-                          <SearchIcon color="gray.400" boxSize={3} />
+                          <SearchIcon color="gray.500" boxSize={3} />
                         </InputLeftElement>
                         <Input
                           type="search"

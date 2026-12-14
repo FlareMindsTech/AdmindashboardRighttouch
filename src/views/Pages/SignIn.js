@@ -627,7 +627,7 @@ function AdminLogin() {
                     borderRadius="10px"
                     transition="all 0.3s ease"
                   >
-                    {showPassword ? <ViewIcon color="teal.500" /> : <ViewOffIcon color="teal.500" />}
+                    {showPassword ? <ViewIcon color="teal.600" /> : <ViewOffIcon color="teal.600" />}
                   </Button>
                 </InputRightElement>
               </InputGroup>

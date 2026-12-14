@@ -552,7 +552,7 @@ export default function BookingOverridesTab({
         </Text>
         <HStack spacing={3}>
           {lastUpdated ? (
-            <Text fontSize="xs" color="gray.400">
+            <Text fontSize="xs" color="gray.500">
               Updated {lastUpdated.toLocaleTimeString("en-IN")}
             </Text>
           ) : null}

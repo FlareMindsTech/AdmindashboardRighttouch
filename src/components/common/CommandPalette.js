@@ -616,7 +616,7 @@ export default function CommandPalette({ isOpen, onClose }) {
               />
               <InputRightElement width="70px">
                 <HStack spacing={1.5}>
-                  {isDataLoading && <Spinner size="xs" color="teal.500" />}
+                  {isDataLoading && <Spinner size="xs" color="teal.600" />}
                   {query && (
                     <IconButton
                       size="xs"
@@ -641,7 +641,7 @@ export default function CommandPalette({ isOpen, onClose }) {
                 <Text fontSize="sm" fontWeight="600" color="gray.600">
                   No matching results for "{query}"
                 </Text>
-                <Text fontSize="xs" color="gray.400" mt={1}>
+                <Text fontSize="xs" color="gray.500" mt={1}>
                   Try searching by full name, phone number, city, or product title.
                 </Text>
               </Box>
@@ -653,7 +653,7 @@ export default function CommandPalette({ isOpen, onClose }) {
                       <Text
                         fontSize="2xs"
                         fontWeight="800"
-                        color="gray.400"
+                        color="gray.500"
                         letterSpacing="0.06em"
                         textTransform="uppercase"
                       >
@@ -786,7 +786,7 @@ export default function CommandPalette({ isOpen, onClose }) {
                 </Text>
               )}
               {!query && (
-                <Text color="gray.400">
+                <Text color="gray.500">
                   Search technicians, customers, catalog & bookings
                 </Text>
               )}

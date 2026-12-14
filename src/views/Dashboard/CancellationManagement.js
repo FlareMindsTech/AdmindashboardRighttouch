@@ -951,7 +951,7 @@ function CancellationManagementContent() {
               </HStack>
 
               {published?.publishedAt ? (
-                <Text fontSize="2xs" color="gray.400" mt={2}>
+                <Text fontSize="2xs" color="gray.500" mt={2}>
                   Live since {formatDate(published.publishedAt)}
                 </Text>
               ) : null}
@@ -992,7 +992,7 @@ function CancellationManagementContent() {
                                 {field.type === "money" ? (
                                   <InputLeftElement
                                     pointerEvents="none"
-                                    color="gray.400"
+                                    color="gray.500"
                                     fontSize="sm"
                                   >
                                     ₹
@@ -1051,11 +1051,11 @@ function CancellationManagementContent() {
               >
                 <Box>
                   {policyError ? (
-                    <Text fontSize="xs" color="red.500" fontWeight="600">
+                    <Text fontSize="xs" color="red.600" fontWeight="600">
                       {policyError}
                     </Text>
                   ) : (
-                    <Text fontSize="xs" color="gray.400">
+                    <Text fontSize="xs" color="gray.500">
                       Draft changes do not affect live bookings until published.
                     </Text>
                   )}
@@ -1255,7 +1255,7 @@ function CancellationManagementContent() {
           />
           <InputGroup size="sm" maxW={{ base: "100%", md: "280px" }}>
             <InputLeftElement pointerEvents="none">
-              <Icon as={FaSearch} color="gray.400" />
+              <Icon as={FaSearch} color="gray.500" />
             </InputLeftElement>
             <Input
               placeholder="Search booking, customer, service"
@@ -1397,7 +1397,7 @@ function CancellationManagementContent() {
                           {formatMoney(item.refundAmountPaise)}
                         </Text>
                       ) : (
-                        <Text fontSize="xs" color="gray.400">
+                        <Text fontSize="xs" color="gray.500">
                           —
                         </Text>
                       )}

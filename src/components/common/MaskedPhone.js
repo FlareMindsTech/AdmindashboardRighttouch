@@ -10,7 +10,7 @@ import { FaEye, FaEyeSlash } from "react-icons/fa";
 export default function MaskedPhone({ phone, ...rest }) {
   const [revealed, setRevealed] = useState(false);
 
-  if (!phone) return <Text as="span" color="gray.400">—</Text>;
+  if (!phone) return <Text as="span" color="gray.500">—</Text>;
 
   const str = String(phone).trim();
   const masked =
@@ -32,7 +32,7 @@ export default function MaskedPhone({ phone, ...rest }) {
           w="16px"
           minW="16px"
           variant="ghost"
-          color="gray.400"
+          color="gray.500"
           _hover={{ color: "#0F766E" }}
           onClick={(e) => {
             e.stopPropagation();

@@ -23,13 +23,13 @@ const AllocateTechnicianModal = React.memo(function AllocateTechnicianModal({
   return (
     <AppModal isOpen={isOpen} onClose={onClose} size="xl" headerBg="gray.900" headerColor="white" closeButtonColor="white" bodyMaxH="75vh" title={<><Flex align="center" gap={3}>
             <Box p={2} bg={`${customColor}30`} borderRadius="md">
-              <Icon as={FaUserCog} color="teal.300" boxSize={5} />
+              <Icon as={FaUserCog} color="teal.600" boxSize={5} />
             </Box>
             <Box>
               <Text fontSize="md" fontWeight="bold" color="white">
                 Technician Allocation & Job Details
               </Text>
-              <Text fontSize="2xs" color="gray.400">
+              <Text fontSize="2xs" color="gray.500">
                 Assigned technicians per booking
               </Text>
             </Box>
@@ -132,7 +132,7 @@ const AllocateTechnicianModal = React.memo(function AllocateTechnicianModal({
                         ) : (
                           <Text
                             fontSize="xs"
-                            color="red.500"
+                            color="red.600"
                             fontWeight="medium"
                             fontStyle="italic"
                           >
@@ -171,7 +171,7 @@ const AllocateTechnicianModal = React.memo(function AllocateTechnicianModal({
                           </Text>
                           <Text>
                             <strong>Amount:</strong>{" "}
-                            <Text as="span" fontWeight="bold" color="green.600">
+                            <Text as="span" fontWeight="bold" color="green.700">
                               ₹
                               {booking.totalAmount ||
                                 booking.amount ||
@@ -188,7 +188,7 @@ const AllocateTechnicianModal = React.memo(function AllocateTechnicianModal({
             ) : (
               <Center py={8}>
                 <VStack spacing={2}>
-                  <Icon as={FaUsers} color="gray.400" boxSize={8} />
+                  <Icon as={FaUsers} color="gray.500" boxSize={8} />
                   <Text color="gray.500" fontSize="sm">
                     No service bookings found for this customer.
                   </Text>

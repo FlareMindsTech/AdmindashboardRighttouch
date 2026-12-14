@@ -264,6 +264,13 @@ const TECHNICAL_MESSAGE_PATTERNS = [
   /^typeerror/i,
   /^referenceerror/i,
   /^syntaxerror/i,
+  // Server internals that must never reach staff: DB/driver errors, stack traces,
+  // code paths, auth library text.
+  /mongo(server|network|parse)?error|mongoose|e11000|duplicate key|castError|validationerror:/i,
+  /stack trace|\bat [\w$.<>]+ \(|node_modules|\.js:\d+/i,
+  /jwt (expired|malformed)|invalid signature|jsonwebtokenerror/i,
+  /econnrefused|econnreset|etimedout|enotfound|socket hang up/i,
+  /cast to objectid failed|buffering timed out/i,
 ];
 
 const isObject = (value) =>

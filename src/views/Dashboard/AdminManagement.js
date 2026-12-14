@@ -110,6 +110,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { ADMIN_TECHNICIAN_EVENT } from "hooks/useAdminSocket";
 import { useAdminLiveSync } from "hooks/useAdminLiveSync";
 
+import { getErrorMessage } from "errors/normalizeError";
 // High-performance index cache for O(1) KYC record lookups
 const kycIndexCache = new WeakMap();
 
@@ -969,6 +970,12 @@ function AdminManagement() {
 
       if (!isMountedRef.current) return;
 
+      // The technician list is the page's main data: if it failed, show the error
+      // state with Retry instead of an empty "no match" table.
+      if (adminsResult.status === "rejected") {
+        throw adminsResult.reason;
+      }
+
       const adminsResponse = adminsResult.status === "fulfilled" ? adminsResult.value : {};
       const kycResponse = kycResult.status === "fulfilled" ? kycResult.value : {};
       const distResponse = distResult.status === "fulfilled" ? distResult.value : {};
@@ -1010,12 +1017,14 @@ function AdminManagement() {
     } catch (err) {
       if (!isMountedRef.current) return;
       console.error("Error fetching data:", err);
-      const errorMessage =
-        err.response?.data?.message || err.message || "Failed to load technician list.";
+      const rawMessage = err?.response?.data?.message || err?.message || "";
+      const errorMessage = getErrorMessage(err, "Could not load the technician list. Please try again.");
       if (
-        errorMessage.includes("token not found") ||
-        errorMessage.includes("Session expired") ||
-        errorMessage.includes("401")
+        err?.status === 401 ||
+        err?.response?.status === 401 ||
+        rawMessage.includes("token not found") ||
+        rawMessage.includes("Session expired") ||
+        rawMessage.includes("401")
       ) {
         toast({
           title: "Session Expired",
@@ -1653,7 +1662,7 @@ function AdminManagement() {
     } catch (e) {
       toast.error(e, {
         title: "Freeze Toggle Failed",
-        description: e.message || `Could not ${actionText} payouts.`,
+        description: getErrorMessage(e, `Could not ${actionText} payouts.`),
         duration: 3500,
         isClosable: true,
       });
@@ -1797,7 +1806,7 @@ function AdminManagement() {
                           }}
                         />
                       ) : (
-                        <Icon as={FaSearch} color="gray.400" />
+                        <Icon as={FaSearch} color="gray.500" />
                       )}
                     </InputRightElement>
                   </InputGroup>
@@ -1832,7 +1841,7 @@ function AdminManagement() {
               {/* Row 2: 6 Granular Filter Dropdowns Grid */}
               <SimpleGrid columns={{ base: 1, sm: 2, md: 3, xl: 6 }} spacing={2.5} w="100%">
                 {/* 1. Bank Verification Filter */}
-                <Select
+                <Select aria-label="Bank filter"
                   size="sm"
                   h="34px"
                   w="100%"
@@ -1863,7 +1872,7 @@ function AdminManagement() {
                 </Select>
 
                 {/* 2. KYC Status Filter */}
-                <Select
+                <Select aria-label="KYC filter"
                   size="sm"
                   h="34px"
                   w="100%"
@@ -1894,7 +1903,7 @@ function AdminManagement() {
                 </Select>
 
                 {/* 3. Training Status Filter */}
-                <Select
+                <Select aria-label="Training filter"
                   size="sm"
                   h="34px"
                   w="100%"
@@ -1924,7 +1933,7 @@ function AdminManagement() {
                 </Select>
 
                 {/* 4. Work Status Filter */}
-                <Select
+                <Select aria-label="Work status filter"
                   size="sm"
                   h="34px"
                   w="100%"
@@ -1955,7 +1964,7 @@ function AdminManagement() {
                 </Select>
 
                 {/* 5. Coverage Area Filter */}
-                <Select
+                <Select aria-label="District category"
                   size="sm"
                   h="34px"
                   w="100%"
@@ -1986,7 +1995,7 @@ function AdminManagement() {
                 </Select>
 
                 {/* 6. District-Wise Technicians Filter */}
-                <Select
+                <Select aria-label="District filter"
                   size="sm"
                   h="34px"
                   w="100%"
@@ -2036,6 +2045,7 @@ function AdminManagement() {
                 />
               </Box>
             ) : null}
+            {!error && (
             <DataTable
               keyExtractor={(tech) => tech._id}
               rows={currentItems}
@@ -2355,7 +2365,7 @@ function AdminManagement() {
                             Dues: ₹{(tech.outstandingDuesPaise / 100).toFixed(0)}
                           </Badge>
                         ) : (
-                          <Text fontSize="3xs" color="gray.400">
+                          <Text fontSize="3xs" color="gray.500">
                             Available
                           </Text>
                         )}
@@ -2592,6 +2602,7 @@ function AdminManagement() {
                 },
               ]}
             />
+            )}
           </CardBody>
         </Card>
       </Box>

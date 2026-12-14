@@ -440,7 +440,7 @@ export default function SendMoneyModal({
             bg={isDark ? "gray.800" : "gray.50"}
             textAlign="center"
           >
-            <Icon as={FaUser} boxSize={7} color="gray.400" mb={2} />
+            <Icon as={FaUser} boxSize={7} color="gray.500" mb={2} />
             <Text fontSize="sm" fontWeight="700" color="gray.600">
               Select a technician first
             </Text>
@@ -463,7 +463,7 @@ export default function SendMoneyModal({
           >
             <Flex justify="space-between" align="center" gap={3} flexWrap="wrap">
               <HStack spacing={3}>
-                <Avatar size="sm" name={displayName} bg="teal.600" color="white" fontWeight="700" />
+                <Avatar size="sm" name={displayName} bg="teal.700" color="white" fontWeight="700" />
                 <Box>
                   <Text fontSize="sm" fontWeight="800">
                     {displayName}
@@ -503,7 +503,7 @@ export default function SendMoneyModal({
             <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={3}>
               <Box p={3} borderRadius="10px" bg={isDark ? "gray.750" : "white"} borderWidth="1px">
                 <HStack spacing={1.5} mb={1}>
-                  <Icon as={FaWallet} boxSize={3} color="teal.500" />
+                  <Icon as={FaWallet} boxSize={3} color="teal.600" />
                   <Text fontSize="2xs" color="gray.500" fontWeight="700" textTransform="uppercase">
                     Available balance
                   </Text>
@@ -517,7 +517,7 @@ export default function SendMoneyModal({
                 <Text fontSize="2xs" color="gray.500" fontWeight="700" textTransform="uppercase">
                   Already on hold
                 </Text>
-                <Text fontSize="md" fontWeight="800" color="orange.600">
+                <Text fontSize="md" fontWeight="800" color="orange.700">
                   {formatInr(reservedPaise)}
                 </Text>
               </Box>
@@ -652,7 +652,7 @@ export default function SendMoneyModal({
                 </FormLabel>
                 <InputGroup size="md">
                   <InputLeftElement pointerEvents="none">
-                    <Icon as={FaRupeeSign} color="teal.500" />
+                    <Icon as={FaRupeeSign} color="teal.600" />
                   </InputLeftElement>
                   <Input
                     borderRadius="10px"

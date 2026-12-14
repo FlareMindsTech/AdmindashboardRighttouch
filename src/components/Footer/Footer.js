@@ -17,7 +17,7 @@ export default function Footer(props) {
       px='30px'
       pb='20px'>
       <Text
-        color='gray.400'
+        color='gray.500'
         textAlign={{
           base: "center",
           xl: "start",
@@ -28,7 +28,7 @@ export default function Footer(props) {
           Made by{" "}
         </Text>
         <Link
-          color='teal.500'
+          color='teal.600'
           fontWeight='700'
           href='https://flaremindstech.com/'
           target='_blank'

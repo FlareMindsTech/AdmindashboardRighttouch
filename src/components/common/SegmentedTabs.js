@@ -21,6 +21,9 @@ export default function SegmentedTabs({
   onChange,
   storageKey,
   size = "md",
+  // Set only when the caller renders panels with id `tabpanel-${tab.id}`;
+  // otherwise aria-controls would point at an element that does not exist.
+  panelsRendered = false,
   ...rest
 }) {
   const containerBg = useColorModeValue("gray.100", "gray.800");
@@ -102,7 +105,7 @@ export default function SegmentedTabs({
               ref={(el) => (tabRefs.current[idx] = el)}
               role="tab"
               aria-selected={isActive}
-              aria-controls={`tabpanel-${tab.id}`}
+              aria-controls={panelsRendered ? `tabpanel-${tab.id}` : undefined}
               tabIndex={isActive ? 0 : -1}
               size={size}
               onClick={() => handleTabClick(tab.id)}

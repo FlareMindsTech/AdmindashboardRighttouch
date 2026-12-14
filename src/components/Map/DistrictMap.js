@@ -647,7 +647,7 @@ export default function DistrictMap({
               <Text fontSize="xs" fontWeight="700" color="teal.900" whiteSpace="nowrap">
                 District:
               </Text>
-              <Select
+              <Select aria-label="Tamil Nadu district"
                 size="xs"
                 maxW="180px"
                 borderRadius="6px"
@@ -670,7 +670,7 @@ export default function DistrictMap({
               <Text fontSize="xs" fontWeight="600" color="teal.800" whiteSpace="nowrap">
                 Town:
               </Text>
-              <Select
+              <Select aria-label="Jump to town"
                 size="xs"
                 maxW="160px"
                 borderRadius="6px"
@@ -778,7 +778,7 @@ export default function DistrictMap({
           fontSize="xs"
         >
           <HStack spacing={2}>
-            <Icon as={MdRadar} color="teal.300" boxSize={3.5} />
+            <Icon as={MdRadar} color="teal.600" boxSize={3.5} />
             <Text fontWeight="600">{geoStatus}</Text>
           </HStack>
           <IconButton

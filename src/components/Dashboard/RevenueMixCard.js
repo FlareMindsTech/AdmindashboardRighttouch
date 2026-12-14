@@ -41,7 +41,7 @@ function MixRow({ label, amount, percent, color, isDark }) {
           >
             {formatCurrency(amount)}
           </Text>
-          <Text fontSize="2xs" color={isDark ? "gray.500" : "gray.400"}>
+          <Text fontSize="2xs" color={isDark ? "gray.500" : "gray.500"}>
             {percent.toFixed(1)}%
           </Text>
         </HStack>
@@ -188,7 +188,7 @@ export default function RevenueMixCard({
                 fontWeight="700"
                 letterSpacing="0.06em"
                 textTransform="uppercase"
-                color={isDark ? "gray.500" : "gray.400"}
+                color={isDark ? "gray.500" : "gray.500"}
               >
                 Total Revenue
               </Text>

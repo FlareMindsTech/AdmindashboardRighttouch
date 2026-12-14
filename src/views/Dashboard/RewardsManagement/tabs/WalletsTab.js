@@ -48,7 +48,7 @@ import { paiseToRupees } from "../utils/money";
 
 function MaskedEmail({ email }) {
   const [revealed, setRevealed] = useState(false);
-  if (!email) return <Text as="span" color="gray.400" fontSize="xs">—</Text>;
+  if (!email) return <Text as="span" color="gray.500" fontSize="xs">—</Text>;
 
   const str = String(email).trim();
   const atIdx = str.indexOf("@");
@@ -70,7 +70,7 @@ function MaskedEmail({ email }) {
           w="16px"
           minW="16px"
           p={0}
-          color="gray.400"
+          color="gray.500"
           _hover={{ color: "teal.600" }}
           onClick={(e) => {
             e.stopPropagation();
@@ -196,7 +196,7 @@ export default function WalletsTab() {
           {/* Search bar */}
           <InputGroup size="sm" maxW={{ base: "full", md: "320px" }}>
             <InputLeftElement pointerEvents="none">
-              <Icon as={FaSearch} color="gray.400" boxSize={3.5} />
+              <Icon as={FaSearch} color="gray.500" boxSize={3.5} />
             </InputLeftElement>
             <Input
               placeholder="Search name, phone, email, or ID..."
@@ -252,7 +252,7 @@ export default function WalletsTab() {
       <Box bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="sm" overflow="hidden">
         {loading && wallets.length === 0 ? (
           <Flex p={10} justify="center" align="center">
-            <Spinner color="teal.500" size="lg" />
+            <Spinner color="teal.600" size="lg" />
             <Text ml={3} fontSize="sm" color="gray.500">
               Loading customer reward wallets...
             </Text>
@@ -270,7 +270,7 @@ export default function WalletsTab() {
             <Text fontSize="sm" fontWeight="bold" color="gray.600">
               No Reward Wallets Found
             </Text>
-            <Text fontSize="xs" color="gray.400">
+            <Text fontSize="xs" color="gray.500">
               {debouncedSearch
                 ? `No customers match search "${debouncedSearch}".`
                 : "No customer wallets exist matching the current filter."}
@@ -320,7 +320,7 @@ export default function WalletsTab() {
                               <Text fontSize="xs" fontWeight="bold" color="gray.800">
                                 {custName}
                               </Text>
-                              <Text fontSize="3xs" color="gray.400" fontFamily="mono">
+                              <Text fontSize="3xs" color="gray.500" fontFamily="mono">
                                 ID: {String(cust?._id || w.customerId).slice(-8)}
                               </Text>
                             </Box>
@@ -346,7 +346,7 @@ export default function WalletsTab() {
                               {reserved.toLocaleString("en-IN")}
                             </Badge>
                           ) : (
-                            <Text fontSize="xs" color="gray.400">—</Text>
+                            <Text fontSize="xs" color="gray.500">—</Text>
                           )}
                         </Td>
                         <Td isNumeric fontSize="xs" fontFamily="mono" color="gray.700">
@@ -413,7 +413,7 @@ export default function WalletsTab() {
           <ModalBody pb={6}>
             {detailLoading ? (
               <Flex p={10} justify="center" align="center">
-                <Spinner color="teal.500" size="lg" />
+                <Spinner color="teal.600" size="lg" />
                 <Text ml={3} fontSize="sm" color="gray.500">
                   Retrieving customer profile and lots...
                 </Text>
@@ -468,7 +468,7 @@ export default function WalletsTab() {
                     <Text fontSize="lg" fontWeight="extrabold" color="orange.800" fontFamily="mono">
                       {Number(selectedCustomer.wallet?.reservedCoins || selectedCustomer.balance?.reservedCoins || 0).toLocaleString("en-IN")}
                     </Text>
-                    <Text fontSize="3xs" color="orange.600">
+                    <Text fontSize="3xs" color="orange.700">
                       In checkout hold
                     </Text>
                   </Box>
@@ -552,7 +552,7 @@ export default function WalletsTab() {
                       </Table>
                     </Box>
                   ) : (
-                    <Text fontSize="xs" color="gray.400" py={2}>
+                    <Text fontSize="xs" color="gray.500" py={2}>
                       No active coin lots remaining in this wallet.
                     </Text>
                   )}

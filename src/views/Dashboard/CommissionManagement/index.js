@@ -63,6 +63,7 @@ function CommissionManagementContent() {
       />
 
       <SegmentedTabs
+        panelsRendered
         tabs={TABS}
         activeTab={activeTab}
         onChange={setActiveTab}

@@ -85,6 +85,7 @@ import {
 import { getKYCFullPII } from "views/utils/axiosInstance";
 import WorkStatusPrerequisitesModal, { evaluateWorkStatusEligibility } from "./WorkStatusPrerequisitesModal";
 
+import { getErrorMessage } from "errors/normalizeError";
 // Defense-in-depth masking for banking identifiers. The backend already masks
 // these for non-Owners, but masking in the view guarantees an Admin can never
 // render full values even if an older API build responds with plaintext.
@@ -212,7 +213,7 @@ export default function TechnicianDetailsDrawer({
     } catch (err) {
       toast.error(err, {
         title: "Payout Hold Failed",
-        description: err.message || `Failed to ${action} payouts.`,
+        description: getErrorMessage(err, `Failed to ${action} payouts.`),
         duration: 3500,
         isClosable: true,
       });
@@ -869,7 +870,7 @@ export default function TechnicianDetailsDrawer({
                           <Text>
                             {selectedTechnician.rating?.avg ? Number(selectedTechnician.rating.avg).toFixed(1) : "0.0"}
                           </Text>
-                          <Text color="gray.400" fontSize="2xs">
+                          <Text color="gray.500" fontSize="2xs">
                             ({selectedTechnician.rating?.count || 0})
                           </Text>
                         </HStack>
@@ -893,7 +894,7 @@ export default function TechnicianDetailsDrawer({
                         {techPhone}
                       </Link>
                     ) : (
-                      <Text color="gray.400" fontStyle="italic">No Phone</Text>
+                      <Text color="gray.500" fontStyle="italic">No Phone</Text>
                     )}
 
                     {techEmail && (
@@ -1059,7 +1060,7 @@ export default function TechnicianDetailsDrawer({
             >
               <Flex justify="space-between" align="center" mb={3} flexWrap="wrap" gap={1}>
                 <HStack spacing={2}>
-                  <Icon as={FaClipboardList} color="teal.500" boxSize={3.5} />
+                  <Icon as={FaClipboardList} color="teal.600" boxSize={3.5} />
                   <Text fontSize="xs" fontWeight="800" color="gray.700" textTransform="uppercase" letterSpacing="wider">
                     Verification & Dispatch Pipeline
                   </Text>
@@ -1358,7 +1359,7 @@ export default function TechnicianDetailsDrawer({
                               <Text>
                                 {selectedTechnician.rating?.avg ? Number(selectedTechnician.rating.avg).toFixed(1) : "0.0"}
                               </Text>
-                              <Text color="gray.400" fontSize="2xs">
+                              <Text color="gray.500" fontSize="2xs">
                                 ({selectedTechnician.rating?.count || 0} reviews)
                               </Text>
                             </HStack>
@@ -1480,7 +1481,7 @@ export default function TechnicianDetailsDrawer({
                             <Flex justify="space-between" align="center" pt={2} borderTop="1px dashed" borderColor="gray.100">
                               <Text color="gray.600" fontWeight="medium">Registration Date:</Text>
                               <HStack spacing={1} color="gray.700">
-                                <FaCalendarAlt size="11px" color="#94a3b8" />
+                                <FaCalendarAlt size="11px" color="#64748B" />
                                 <Text>
                                   {new Date(selectedTechnician.createdAt).toLocaleDateString("en-IN", {
                                     day: "numeric",
@@ -1622,7 +1623,7 @@ export default function TechnicianDetailsDrawer({
                     {/* Missing Documents Alert */}
                     {!hasIdentityDocs && !isKycApproved && (
                       <Flex p={3} mb={3.5} bg="orange.50" border="1px solid" borderColor="orange.300" borderRadius="8px" align="center" gap={2}>
-                        <Icon as={FaExclamationTriangle} color="orange.500" boxSize="18px" flexShrink={0} />
+                        <Icon as={FaExclamationTriangle} color="orange.700" boxSize="18px" flexShrink={0} />
                         <Box>
                           <Text fontSize="xs" fontWeight="bold" color="orange.800">
                             Missing Identity Documents
@@ -1720,10 +1721,10 @@ export default function TechnicianDetailsDrawer({
                             </Box>
                           ) : (
                             <Flex h="120px" bg="gray.50" align="center" justify="center" border="1px dashed #cbd5e1" borderRadius="6px">
-                              <Text fontSize="xs" color="gray.400">Not Uploaded</Text>
+                              <Text fontSize="xs" color="gray.500">Not Uploaded</Text>
                             </Flex>
                           )}
-                          <Text fontSize="2xs" color="gray.400" mt={2} textTransform="uppercase">
+                          <Text fontSize="2xs" color="gray.500" mt={2} textTransform="uppercase">
                             Aadhaar Number
                           </Text>
                           <Text fontSize="xs" fontWeight="bold" fontFamily="monospace">
@@ -1771,10 +1772,10 @@ export default function TechnicianDetailsDrawer({
                             </Box>
                           ) : (
                             <Flex h="120px" bg="gray.50" align="center" justify="center" border="1px dashed #cbd5e1" borderRadius="6px">
-                              <Text fontSize="xs" color="gray.400">Not Uploaded</Text>
+                              <Text fontSize="xs" color="gray.500">Not Uploaded</Text>
                             </Flex>
                           )}
-                          <Text fontSize="2xs" color="gray.400" mt={2} textTransform="uppercase">
+                          <Text fontSize="2xs" color="gray.500" mt={2} textTransform="uppercase">
                             PAN Number
                           </Text>
                           <Text fontSize="xs" fontWeight="bold" fontFamily="monospace">
@@ -1822,10 +1823,10 @@ export default function TechnicianDetailsDrawer({
                             </Box>
                           ) : (
                             <Flex h="120px" bg="gray.50" align="center" justify="center" border="1px dashed #cbd5e1" borderRadius="6px">
-                              <Text fontSize="xs" color="gray.400">Not Uploaded</Text>
+                              <Text fontSize="xs" color="gray.500">Not Uploaded</Text>
                             </Flex>
                           )}
-                          <Text fontSize="2xs" color="gray.400" mt={2} textTransform="uppercase">
+                          <Text fontSize="2xs" color="gray.500" mt={2} textTransform="uppercase">
                             DL Number
                           </Text>
                           <Text fontSize="xs" fontWeight="bold" fontFamily="monospace">
@@ -2122,7 +2123,7 @@ export default function TechnicianDetailsDrawer({
                                   <Text fontWeight="bold" color={isCredit ? "green.600" : "red.600"}>
                                     {isCredit ? "+" : "-"}₹{(Number(txn.amountPaise || txn.amount * 100 || 0) / 100).toFixed(2)}
                                   </Text>
-                                  <Text color="gray.400" fontSize="3xs">
+                                  <Text color="gray.500" fontSize="3xs">
                                     {new Date(txn.createdAt).toLocaleDateString()}
                                   </Text>
                                 </HStack>
@@ -2345,7 +2346,7 @@ export default function TechnicianDetailsDrawer({
                         </SimpleGrid>
                       ) : (
                         <Box p={4} textAlign="center" bg="gray.50" borderRadius="8px" mb={4}>
-                          <Text fontSize="xs" color="gray.400" fontStyle="italic">
+                          <Text fontSize="xs" color="gray.500" fontStyle="italic">
                             No bank details configured for this technician.
                           </Text>
                         </Box>

@@ -125,7 +125,7 @@ export default function CustomerDetailsDrawer({
                   border="3px solid"
                   borderColor={customColor}
                   shadow="lg"
-                  bg="teal.600"
+                  bg="teal.700"
                 />
                 <Box minW={0} flex="1">
                   <HStack spacing={2} align="center" flexWrap="wrap">
@@ -151,7 +151,7 @@ export default function CustomerDetailsDrawer({
                             icon={copiedPhone ? <FaCheck /> : <FaCopy />}
                             size="xs"
                             variant="ghost"
-                            color="gray.400"
+                            color="gray.500"
                             _hover={{ color: "white" }}
                             h="18px"
                             minW="18px"
@@ -176,7 +176,7 @@ export default function CustomerDetailsDrawer({
                         py={0.5}
                         borderRadius="md"
                         bg="gray.800"
-                        color="teal.300"
+                        color="teal.600"
                         cursor="pointer"
                         border="1px solid"
                         borderColor="teal.500"
@@ -267,7 +267,7 @@ export default function CustomerDetailsDrawer({
                       <Box p={2.5} bg="gray.50" borderRadius="lg">
                         <Text color="gray.500" fontSize="2xs">Registration Date</Text>
                         <HStack spacing={1} color="gray.800" fontWeight="semibold" fontSize="sm" mt={0.5}>
-                          <FaCalendarAlt size="11px" color="#94a3b8" />
+                          <FaCalendarAlt size="11px" color="#64748B" />
                           <Text>
                             {selectedUser.createdAt
                               ? new Date(selectedUser.createdAt).toLocaleDateString("en-IN", {
@@ -282,7 +282,7 @@ export default function CustomerDetailsDrawer({
                       <Box p={2.5} bg="gray.50" borderRadius="lg">
                         <Text color="gray.500" fontSize="2xs">Last Login</Text>
                         <HStack spacing={1} color="gray.800" fontWeight="semibold" fontSize="sm" mt={0.5}>
-                          <FaClock size="11px" color="#94a3b8" />
+                          <FaClock size="11px" color="#64748B" />
                           <Text>
                             {selectedUser.lastLoginAt
                               ? new Date(selectedUser.lastLoginAt).toLocaleDateString("en-IN", {
@@ -369,15 +369,15 @@ export default function CustomerDetailsDrawer({
                       <Text fontSize="xl" fontWeight="black" color="gray.800">{userBookings.length}</Text>
                     </Box>
                     <Box p={3} bg="white" borderRadius="lg" border="1px solid" borderColor="gray.200" textAlign="center">
-                      <Text fontSize="2xs" color="blue.500" fontWeight="bold">ACTIVE</Text>
+                      <Text fontSize="2xs" color="blue.600" fontWeight="bold">ACTIVE</Text>
                       <Text fontSize="xl" fontWeight="black" color="blue.600">{activeCount}</Text>
                     </Box>
                     <Box p={3} bg="white" borderRadius="lg" border="1px solid" borderColor="gray.200" textAlign="center">
-                      <Text fontSize="2xs" color="green.500" fontWeight="bold">COMPLETED</Text>
-                      <Text fontSize="xl" fontWeight="black" color="green.600">{completedCount}</Text>
+                      <Text fontSize="2xs" color="green.700" fontWeight="bold">COMPLETED</Text>
+                      <Text fontSize="xl" fontWeight="black" color="green.700">{completedCount}</Text>
                     </Box>
                     <Box p={3} bg="white" borderRadius="lg" border="1px solid" borderColor="gray.200" textAlign="center">
-                      <Text fontSize="2xs" color="red.500" fontWeight="bold">CANCELLED</Text>
+                      <Text fontSize="2xs" color="red.600" fontWeight="bold">CANCELLED</Text>
                       <Text fontSize="xl" fontWeight="black" color="red.600">{cancelledCount}</Text>
                     </Box>
                   </SimpleGrid>
@@ -491,7 +491,7 @@ export default function CustomerDetailsDrawer({
                     <Box p={8} bg="white" borderRadius="xl" textAlign="center" border="1px dashed" borderColor="gray.300">
                       <Icon as={FaCalendarAlt} color="gray.300" boxSize={8} mb={2} />
                       <Text fontSize="sm" fontWeight="bold" color="gray.600">No Service Bookings</Text>
-                      <Text fontSize="xs" color="gray.400">This customer has not placed any service orders yet.</Text>
+                      <Text fontSize="xs" color="gray.500">This customer has not placed any service orders yet.</Text>
                     </Box>
                   )}
                 </VStack>

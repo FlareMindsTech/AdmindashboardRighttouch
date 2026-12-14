@@ -192,7 +192,7 @@ export default function PayoutReceiptModal({
       ) : errorMsg ? (
         <Center py={16}>
           <VStack spacing={3}>
-            <Text fontSize="sm" color="red.500" fontWeight="700">{errorMsg}</Text>
+            <Text fontSize="sm" color="red.600" fontWeight="700">{errorMsg}</Text>
             <Button size="xs" onClick={() => fetchReceipt(withdrawalId)}>Retry</Button>
           </VStack>
         </Center>
@@ -389,7 +389,7 @@ export default function PayoutReceiptModal({
                 <Link
                   href={proofUrl}
                   isExternal
-                  color="teal.500"
+                  color="teal.600"
                   fontSize="xs"
                   fontWeight="700"
                   display="inline-flex"
@@ -422,7 +422,7 @@ export default function PayoutReceiptModal({
             textAlign="center"
           >
             <HStack justify="center" spacing={2} mb={1}>
-              <Icon as={FaCheckCircle} color="teal.500" boxSize={3.5} />
+              <Icon as={FaCheckCircle} color="teal.600" boxSize={3.5} />
               <Text fontSize="2xs" fontWeight="800" color="gray.600" textTransform="uppercase" letterSpacing="0.5px">
                 System Verified & Recorded
               </Text>

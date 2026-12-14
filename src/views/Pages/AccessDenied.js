@@ -19,7 +19,7 @@ export default function AccessDenied() {
   return (
     <Container maxW="container.md" py={10}>
       <VStack spacing={6} textAlign="center">
-        <Heading size="2xl" color="red.500">
+        <Heading size="2xl" color="red.600">
           ⚠️ Access Denied
         </Heading>
         <Text fontSize="xl" color="gray.600">

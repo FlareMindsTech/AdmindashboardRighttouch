@@ -270,7 +270,7 @@ export default function KYCReviewModal({
                   {/* Missing Documents Advisory Banner */}
                   {!Boolean(docs.aadhaarUrl || docs.panUrl || docs.dlUrl || docs.idUrl || docs.profileUrl) && !isAlreadyVerified && (
                     <Flex p={3} bg="orange.50" border="1px solid" borderColor="orange.300" borderRadius="8px" align="center" gap={2}>
-                      <Icon as={FaExclamationTriangle} color="orange.500" boxSize="18px" flexShrink={0} />
+                      <Icon as={FaExclamationTriangle} color="orange.700" boxSize="18px" flexShrink={0} />
                       <Box>
                         <Text fontSize="xs" fontWeight="bold" color="orange.800">
                           Missing Identity Documents
@@ -322,10 +322,10 @@ export default function KYCReviewModal({
                         </Box>
                       ) : (
                         <Flex h="130px" bg="gray.50" align="center" justify="center" border="1px dashed #cbd5e1">
-                          <Text fontSize="xs" color="gray.400">Not Uploaded</Text>
+                          <Text fontSize="xs" color="gray.500">Not Uploaded</Text>
                         </Flex>
                       )}
-                      <Text fontSize="10px" color="gray.400" mt={2} textTransform="uppercase">
+                      <Text fontSize="10px" color="gray.500" mt={2} textTransform="uppercase">
                         Aadhaar Number
                       </Text>
                       <Text fontSize="xs" fontWeight="bold" fontFamily="monospace">
@@ -371,10 +371,10 @@ export default function KYCReviewModal({
                         </Box>
                       ) : (
                         <Flex h="130px" bg="gray.50" align="center" justify="center" border="1px dashed #cbd5e1">
-                          <Text fontSize="xs" color="gray.400">Not Uploaded</Text>
+                          <Text fontSize="xs" color="gray.500">Not Uploaded</Text>
                         </Flex>
                       )}
-                      <Text fontSize="10px" color="gray.400" mt={2} textTransform="uppercase">
+                      <Text fontSize="10px" color="gray.500" mt={2} textTransform="uppercase">
                         PAN Number
                       </Text>
                       <Text fontSize="xs" fontWeight="bold" fontFamily="monospace">
@@ -420,10 +420,10 @@ export default function KYCReviewModal({
                         </Box>
                       ) : (
                         <Flex h="130px" bg="gray.50" align="center" justify="center" border="1px dashed #cbd5e1">
-                          <Text fontSize="xs" color="gray.400">Not Uploaded</Text>
+                          <Text fontSize="xs" color="gray.500">Not Uploaded</Text>
                         </Flex>
                       )}
-                      <Text fontSize="10px" color="gray.400" mt={2} textTransform="uppercase">
+                      <Text fontSize="10px" color="gray.500" mt={2} textTransform="uppercase">
                         DL Number
                       </Text>
                       <Text fontSize="xs" fontWeight="bold" fontFamily="monospace">

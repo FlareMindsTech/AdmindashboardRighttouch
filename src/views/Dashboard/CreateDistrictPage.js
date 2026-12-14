@@ -41,6 +41,7 @@ import {
   getAllDistricts,
 } from "views/utils/axiosInstance";
 
+import { getErrorMessage } from "errors/normalizeError";
 const BRAND = "#008080";
 const BRAND_HOVER = "#006666";
 
@@ -126,7 +127,7 @@ export default function CreateDistrictPage({ isEditing: isEditingProp }) {
       } catch (err) {
         toast({
           title: "Failed to load district",
-          description: err.message || "Could not retrieve district data.",
+          description: getErrorMessage(err, "Could not retrieve district data."),
           status: "error",
           duration: 3500,
           isClosable: true,
@@ -230,7 +231,7 @@ export default function CreateDistrictPage({ isEditing: isEditingProp }) {
       setErrorMessage(err.message || "Failed to save district. Please verify fields and try again.");
       toast({
         title: "Save Failed",
-        description: err.message || "An error occurred while saving.",
+        description: getErrorMessage(err, "An error occurred while saving."),
         status: "error",
         duration: 4000,
         isClosable: true,

@@ -242,7 +242,7 @@ export default function QuoteRequestsView({ requests = [], isLoading, onRefresh 
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <Select size="sm" maxW="160px" value={status} onChange={(e) => setStatus(e.target.value)}>
+          <Select aria-label="Status" size="sm" maxW="160px" value={status} onChange={(e) => setStatus(e.target.value)}>
             <option value="active">Active</option>
             <option value="all">All statuses</option>
             {Object.entries(QUOTE_REQUEST_STATUS_LABELS).map(([value, label]) => (

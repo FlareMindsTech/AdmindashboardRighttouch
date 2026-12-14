@@ -232,7 +232,7 @@ export default function AdminNavbarLinks() {
                       ))}
                     </Wrap>
                   ) : (
-                    <Text fontSize="xs" color="orange.600" fontWeight="600">
+                    <Text fontSize="xs" color="orange.700" fontWeight="600">
                       None assigned yet. Contact Owner.
                     </Text>
                   )}
@@ -282,10 +282,10 @@ export default function AdminNavbarLinks() {
 
       {/* 1. Notifications Hub */}
       <Popover placement="bottom-end" onOpen={fetchNotificationsList}>
-        <PopoverTrigger>
-          <Box position="relative">
+        <Box position="relative">
+          <PopoverTrigger>
             <IconButton
-              aria-label="Notifications"
+              aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
               icon={<Icon as={FaBell} boxSize="18px" color="white" />}
               variant="outline"
               size="sm"
@@ -298,8 +298,11 @@ export default function AdminNavbarLinks() {
               _active={{ bg: "whiteAlpha.400" }}
               transition="all 0.15s ease"
             />
+          </PopoverTrigger>
             {unreadCount > 0 && (
               <Badge
+                aria-hidden="true"
+                pointerEvents="none"
                 bg="#EF4444"
                 color="white"
                 borderRadius="full"
@@ -314,8 +317,7 @@ export default function AdminNavbarLinks() {
                 {unreadCount > 99 ? "99+" : unreadCount}
               </Badge>
             )}
-          </Box>
-        </PopoverTrigger>
+        </Box>
 
         <PopoverContent
           borderRadius="12px"
@@ -376,7 +378,7 @@ export default function AdminNavbarLinks() {
                         <Text fontWeight={isRead ? "500" : "700"} fontSize="xs" color="gray.800" noOfLines={1}>
                           {item.title || "Notification"}
                         </Text>
-                        <Text fontSize="3xs" color="gray.400" flexShrink={0} ml={2}>
+                        <Text fontSize="3xs" color="gray.500" flexShrink={0} ml={2}>
                           {item.createdAt
                             ? new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
                             : ""}
@@ -391,7 +393,7 @@ export default function AdminNavbarLinks() {
               </VStack>
             ) : (
               <Box textAlign="center" py={8}>
-                <Text fontSize="xs" color="gray.400">
+                <Text fontSize="xs" color="gray.500">
                   All caught up! No new notifications.
                 </Text>
               </Box>

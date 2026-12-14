@@ -157,7 +157,7 @@ export default function RewardsManagement() {
               <Text fontSize="2xs" fontWeight="bold" color="teal.700" textTransform="uppercase">
                 Outstanding Liability
               </Text>
-              <Icon as={FaCoins} color="teal.500" boxSize={3.5} />
+              <Icon as={FaCoins} color="teal.600" boxSize={3.5} />
             </Flex>
             <Text fontSize="2xl" fontWeight="extrabold" color="teal.700" fontFamily="mono">
               {formatKpiNumber(outstandingCoins)}
@@ -180,7 +180,7 @@ export default function RewardsManagement() {
               <Text fontSize="2xs" fontWeight="bold" color="gray.500" textTransform="uppercase">
                 Customer Wallets
               </Text>
-              <Icon as={FaWallet} color="blue.500" boxSize={3.5} />
+              <Icon as={FaWallet} color="blue.600" boxSize={3.5} />
             </Flex>
             <Text fontSize="2xl" fontWeight="extrabold" color="gray.800" fontFamily="mono">
               {formatKpiNumber(totalWallets)}
@@ -203,7 +203,7 @@ export default function RewardsManagement() {
               <Text fontSize="2xs" fontWeight="bold" color="gray.500" textTransform="uppercase">
                 Lifetime Redeemed
               </Text>
-              <Icon as={FaShieldAlt} color="purple.500" boxSize={3.5} />
+              <Icon as={FaShieldAlt} color="purple.600" boxSize={3.5} />
             </Flex>
             <Text fontSize="2xl" fontWeight="extrabold" color="purple.600" fontFamily="mono">
               {formatKpiNumber(lifetimeRedeemed)}
@@ -226,7 +226,7 @@ export default function RewardsManagement() {
               <Text fontSize="2xs" fontWeight="bold" color="gray.500" textTransform="uppercase">
                 Expired Lots
               </Text>
-              <Icon as={FaExclamationCircle} color="gray.400" boxSize={3.5} />
+              <Icon as={FaExclamationCircle} color="gray.500" boxSize={3.5} />
             </Flex>
             <Text fontSize="2xl" fontWeight="extrabold" color="gray.600" fontFamily="mono">
               {formatKpiNumber(expiredCoins)}

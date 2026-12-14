@@ -130,6 +130,7 @@ import { MdCategory, MdInventory, MdWarning, MdAttachMoney } from "react-icons/m
 
 
 
+import { getErrorMessage } from "errors/normalizeError";
 export default function ServiceManagement() {
   const textColor = useColorModeValue("gray.700", "white");
   const toast = useAppToast();
@@ -692,7 +693,7 @@ export default function ServiceManagement() {
       console.error("Refresh all data error:", err);
       toast.error(err, {
         title: "Refresh Failed",
-        description: err?.message || "Failed to refresh service data from backend.",
+        description: getErrorMessage(err, "Failed to refresh service data from backend."),
         duration: 3500,
         isClosable: true,
       });
@@ -1694,7 +1695,7 @@ export default function ServiceManagement() {
                   />
 
                   {currentView === "services" && (
-                    <Select
+                    <Select aria-label="Category"
                       placeholder="All Categories"
                       value={serviceCategoryFilter}
                       onChange={(e) => setServiceCategoryFilter(e.target.value)}
@@ -1876,7 +1877,7 @@ export default function ServiceManagement() {
                                       <MenuItem
                                         icon={<FaTrash />}
                                         fontSize="xs"
-                                        color="red.500"
+                                        color="red.600"
                                         onClick={() => handleDeleteCategory(cat)}
                                       >
                                         Delete category
@@ -2074,7 +2075,7 @@ export default function ServiceManagement() {
                                       aria-label="Delete service"
                                       icon={<FaTrash />}
                                       bg="white"
-                                      color="red.500"
+                                      color="red.600"
                                       border="1px"
                                       borderColor="red.300"
                                       _hover={{ bg: "red.500", color: "white", borderColor: "red.500" }}
@@ -2196,7 +2197,7 @@ export default function ServiceManagement() {
                           </Text>
                           <InputGroup size="sm">
                             <InputLeftElement pointerEvents="none">
-                              <FaSearch color="gray.400" size={12} />
+                              <FaSearch color="gray.500" size={12} />
                             </InputLeftElement>
                             <Input
                               placeholder="Search by name..."
@@ -2226,7 +2227,7 @@ export default function ServiceManagement() {
                           <Text fontSize="2xs" fontWeight="bold" color="gray.600" mb={1} textTransform="uppercase">
                             Category
                           </Text>
-                          <Select
+                          <Select aria-label="Category"
                             size="sm"
                             borderRadius="lg"
                             borderColor="gray.200"
@@ -2249,7 +2250,7 @@ export default function ServiceManagement() {
                           <Text fontSize="2xs" fontWeight="bold" color="gray.600" mb={1} textTransform="uppercase">
                             Service Type
                           </Text>
-                          <Select
+                          <Select aria-label="Type"
                             size="sm"
                             borderRadius="lg"
                             borderColor="gray.200"
@@ -2272,7 +2273,7 @@ export default function ServiceManagement() {
                           <Text fontSize="2xs" fontWeight="bold" color="gray.600" mb={1} textTransform="uppercase">
                             Status
                           </Text>
-                          <Select
+                          <Select aria-label="Status"
                             size="sm"
                             borderRadius="lg"
                             borderColor="gray.200"
@@ -2292,7 +2293,7 @@ export default function ServiceManagement() {
                           <Text fontSize="2xs" fontWeight="bold" color="gray.600" mb={1} textTransform="uppercase">
                             Pricing Model
                           </Text>
-                          <Select
+                          <Select aria-label="Pricing"
                             size="sm"
                             borderRadius="lg"
                             borderColor="gray.200"
@@ -2343,7 +2344,7 @@ export default function ServiceManagement() {
                                   Active Services
                                 </Text>
                                 <HStack spacing={2} align="baseline" mt={1}>
-                                  <Heading size="lg" color="green.600" fontWeight="extrabold">
+                                  <Heading size="lg" color="green.700" fontWeight="extrabold">
                                     {analysisStats.activeServices}
                                   </Heading>
                                   <Badge colorScheme="green" fontSize="3xs" borderRadius="full" px={1.5}>
@@ -2377,7 +2378,7 @@ export default function ServiceManagement() {
                                 <HStack spacing={3} mt={1.5}>
                                   <VStack align="flex-start" spacing={0}>
                                     <Text fontSize="2xs" color="gray.500">Popular</Text>
-                                    <Text fontSize="md" fontWeight="bold" color="orange.600">
+                                    <Text fontSize="md" fontWeight="bold" color="orange.700">
                                       {analysisStats.popularServices}
                                     </Text>
                                   </VStack>
@@ -2623,7 +2624,7 @@ export default function ServiceManagement() {
         closeButtonColor="gray.700"
         title={
           <Flex align="center" gap={2}>
-            <Icon as={FaMapMarkedAlt} color="teal.500" />
+            <Icon as={FaMapMarkedAlt} color="teal.600" />
             <Text fontWeight="bold" fontSize="md">
               Coverage Polygon {selectedService?.serviceName ? `— ${selectedService.serviceName}` : ""}
             </Text>
@@ -2666,7 +2667,7 @@ export default function ServiceManagement() {
                   size="xs"
                   variant="outline"
                   borderColor="red.400"
-                  color="red.500"
+                  color="red.600"
                   _hover={{ bg: "red.500", color: "white" }}
                   _active={{ bg: "red.600", color: "white" }}
                   onClick={handleRemoveServicePolygon}
@@ -2690,7 +2691,7 @@ export default function ServiceManagement() {
 
       {/* Delete Confirmation Modal */}
       <AppModal isOpen={isDeleteModalOpen} onClose={closeDeleteModal} size="md" headerColor="gray.700" closeButtonColor="gray.700" title={<><Flex align="center" gap={2}>
-              <Icon as={FaExclamationTriangle} color="red.500" />
+              <Icon as={FaExclamationTriangle} color="red.600" />
               Confirm Delete
             </Flex></>} footer={<><Button
               variant="outline"
@@ -2730,12 +2731,12 @@ export default function ServiceManagement() {
                 borderColor="orange.200"
               >
                 <Flex align="center" gap={2} mb={2}>
-                  <Icon as={MdWarning} color="orange.500" />
+                  <Icon as={MdWarning} color="orange.700" />
                   <Text fontSize="sm" fontWeight="medium" color="orange.700">
                     Important Note
                   </Text>
                 </Flex>
-                <Text fontSize="sm" color="orange.600">
+                <Text fontSize="sm" color="orange.700">
                   This category must be empty (no services) before it can be deleted.
                 </Text>
               </Box>

@@ -739,7 +739,7 @@ export default function TechnicianPayouts() {
                         {/* Search Input with Clear Button */}
                         <InputGroup size="sm" maxW={{ base: "full", md: "360px" }}>
                           <InputLeftElement pointerEvents="none">
-                            <Icon as={FaSearch} color="gray.400" />
+                            <Icon as={FaSearch} color="gray.500" />
                           </InputLeftElement>
                           <Input
                             borderRadius="10px"
@@ -778,7 +778,7 @@ export default function TechnicianPayouts() {
                           width={{ base: "full", sm: "260px" }}
                         />
 
-                        <Select
+                        <Select aria-label="Source"
                           size="sm"
                           maxW={{ base: "full", sm: "170px" }}
                           borderRadius="10px"
@@ -796,7 +796,7 @@ export default function TechnicianPayouts() {
                           <option value="admin_direct">Admin Direct</option>
                         </Select>
 
-                        <Select
+                        <Select aria-label="Date range"
                           size="sm"
                           maxW={{ base: "full", sm: "160px" }}
                           borderRadius="10px"

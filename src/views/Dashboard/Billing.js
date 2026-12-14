@@ -637,10 +637,10 @@ export default function BillingPaymentDashboard() {
                 <StatLabel fontSize="xs" color="gray.600" fontWeight="bold" textTransform="uppercase">
                   Auto Paid Payouts
                 </StatLabel>
-                <StatNumber fontSize="2xl" color="green.500" fontWeight="extrabold" mt={1}>
+                <StatNumber fontSize="2xl" color="green.700" fontWeight="extrabold" mt={1}>
                   {withdrawals.filter((w) => w.status === "paid" || w.status === "success").length}
                 </StatNumber>
-                <StatHelpText fontSize="3xs" color="green.600" mb="0">Direct to Bank / UPI</StatHelpText>
+                <StatHelpText fontSize="3xs" color="green.700" mb="0">Direct to Bank / UPI</StatHelpText>
               </Stat>
               <Flex w={{ base: "40px", md: "44px" }} h={{ base: "40px", md: "44px" }} flexShrink={0} ml={2} {...getSkeuomorphicIconBoxStyle("green.500")}>
                 <Icon as={FaCheckCircle} color="white" w="22px" h="22px" sx={skeuomorphicIconFilter} />
@@ -656,7 +656,7 @@ export default function BillingPaymentDashboard() {
                 <StatLabel fontSize="xs" color="gray.600" fontWeight="bold" textTransform="uppercase">
                   Auto Processing
                 </StatLabel>
-                <StatNumber fontSize="2xl" color="blue.500" fontWeight="extrabold" mt={1}>
+                <StatNumber fontSize="2xl" color="blue.600" fontWeight="extrabold" mt={1}>
                   {withdrawals.filter((w) => w.status === "processing" || w.status === "pending").length}
                 </StatNumber>
                 <StatHelpText fontSize="3xs" color="blue.600" mb="0">In RazorpayX Outbox</StatHelpText>
@@ -675,10 +675,10 @@ export default function BillingPaymentDashboard() {
                 <StatLabel fontSize="xs" color="gray.600" fontWeight="bold" textTransform="uppercase">
                   Manual Review
                 </StatLabel>
-                <StatNumber fontSize="2xl" color="orange.500" fontWeight="extrabold" mt={1}>
+                <StatNumber fontSize="2xl" color="orange.700" fontWeight="extrabold" mt={1}>
                   {withdrawals.filter((w) => w.status === "manual_review" || w.requiresReview).length}
                 </StatNumber>
-                <StatHelpText fontSize="3xs" color="orange.600" mb="0">Ambiguous / Timeouts</StatHelpText>
+                <StatHelpText fontSize="3xs" color="orange.700" mb="0">Ambiguous / Timeouts</StatHelpText>
               </Stat>
               <Flex w={{ base: "40px", md: "44px" }} h={{ base: "40px", md: "44px" }} flexShrink={0} ml={2} {...getSkeuomorphicIconBoxStyle("orange.500")}>
                 <Icon as={FaExclamationTriangle} color="white" w="22px" h="22px" sx={skeuomorphicIconFilter} />
@@ -749,7 +749,7 @@ export default function BillingPaymentDashboard() {
                     </Text>
                   </Box>
                   <HStack spacing="10px">
-                    <Select
+                    <Select aria-label="Payout mode"
                       size="sm"
                       w="160px"
                       borderRadius="8px"
@@ -760,7 +760,7 @@ export default function BillingPaymentDashboard() {
                       <option value="automatic">Flow A: Automatic</option>
                       <option value="admin_manual">Flow B: Admin Direct</option>
                     </Select>
-                    <Select
+                    <Select aria-label="Status"
                       size="sm"
                       w="150px"
                       borderRadius="8px"
@@ -817,7 +817,7 @@ export default function BillingPaymentDashboard() {
                             </Td>
                             <Td fontSize="xs">
                               <HStack spacing="4px">
-                                <Icon as={FaLock} color="gray.400" w="10px" h="10px" />
+                                <Icon as={FaLock} color="gray.500" w="10px" h="10px" />
                                 <Text fontSize="xs">{w.destinationMasked || w.bankMasked || "Verified Bank ****1234"}</Text>
                               </HStack>
                             </Td>
@@ -930,7 +930,7 @@ export default function BillingPaymentDashboard() {
                     <Heading size="sm" color={textColor}>Refund Requests & Disputes</Heading>
                     <Text fontSize="xs" color={subTextColor}>Audit, approve dual authorization refunds & retry failed payouts</Text>
                   </Box>
-                  <Select
+                  <Select aria-label="Status"
                     size="sm"
                     w="150px"
                     value={refundStatusFilter}
@@ -966,7 +966,7 @@ export default function BillingPaymentDashboard() {
                         <Tr key={r._id || idx}>
                           <Td fontFamily="mono" fontSize="xs">{r._id}</Td>
                           <Td fontSize="xs">{r.bookingId || "—"}</Td>
-                          <Td fontWeight="bold" color="red.500">₹{r.amount}</Td>
+                          <Td fontWeight="bold" color="red.600">₹{r.amount}</Td>
                           <Td>
                             <StatusBadge
                               colorScheme={r.status === "approved" || r.status === "processed" ? "green" : r.status === "failed" ? "red" : "orange"}

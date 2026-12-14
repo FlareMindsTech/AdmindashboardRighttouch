@@ -451,7 +451,7 @@ export default function MediaUploader({
                         size="xs"
                         variant="ghost"
                         colorScheme="yellow"
-                        color="yellow.300"
+                        color="yellow.700"
                         icon={<FaStar />}
                         aria-label="Set as cover image"
                         onClick={(e) => {
@@ -481,7 +481,7 @@ export default function MediaUploader({
                         size="xs"
                         variant="ghost"
                         colorScheme="red"
-                        color="red.300"
+                        color="red.600"
                         icon={<FaTrash />}
                         aria-label="Remove image"
                         onClick={(e) => {

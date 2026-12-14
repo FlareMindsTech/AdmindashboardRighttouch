@@ -362,7 +362,7 @@ export default function SettlementTab() {
             <Text fontSize="xl" fontWeight="800" color="gray.800">
               {revenueValue(revenue.netPlatformRevenue)}
             </Text>
-            <Text fontSize="10px" color="gray.400" mt={0.5}>
+            <Text fontSize="10px" color="gray.500" mt={0.5}>
               After payouts, refunds, and payment fees
             </Text>
           </Box>
@@ -448,7 +448,7 @@ export default function SettlementTab() {
       />
 
       {dateError ? (
-        <Text fontSize="xs" color="red.500" fontWeight="600">
+        <Text fontSize="xs" color="red.600" fontWeight="600">
           {dateError}
         </Text>
       ) : null}

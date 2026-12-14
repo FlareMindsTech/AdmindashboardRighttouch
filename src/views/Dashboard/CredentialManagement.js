@@ -730,7 +730,7 @@ export default function CredentialManagement() {
           >
             <InputGroup size="sm" maxW={{ base: "100%", md: "340px" }}>
               <InputLeftElement pointerEvents="none">
-                <SearchIcon color="gray.400" />
+                <SearchIcon color="gray.500" />
               </InputLeftElement>
               <Input
                 type="search"
@@ -1183,7 +1183,7 @@ export default function CredentialManagement() {
                 >
                   1. Identity &amp; Password
                 </Badge>
-                <Text fontSize="xs" color="gray.400">
+                <Text fontSize="xs" color="gray.500">
                   →
                 </Text>
                 <Badge
@@ -1540,12 +1540,12 @@ export default function CredentialManagement() {
               <FormErrorMessage>{roleErrors.reason}</FormErrorMessage>
             </FormControl>
 
-            <Text fontSize="xs" color="orange.600" fontWeight="600">
+            <Text fontSize="xs" color="orange.700" fontWeight="600">
               Changing a role revokes all active sessions for this account.
             </Text>
 
             {currentUserId && roleTarget._id === currentUserId ? (
-              <Text fontSize="xs" color="red.500" fontWeight="700">
+              <Text fontSize="xs" color="red.600" fontWeight="700">
                 You are changing your own role. You will be signed out.
               </Text>
             ) : null}

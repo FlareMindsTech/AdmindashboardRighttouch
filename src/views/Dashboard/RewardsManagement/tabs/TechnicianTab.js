@@ -111,7 +111,7 @@ export default function TechnicianTab({ form, updateTechField }) {
         <Box p={5} bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="sm">
           <Flex justify="space-between" align="center" mb={3}>
             <HStack spacing={2.5}>
-              <Flex boxSize="32px" borderRadius="md" bg="yellow.50" color="yellow.600" align="center" justify="center">
+              <Flex boxSize="32px" borderRadius="md" bg="yellow.50" color="yellow.700" align="center" justify="center">
                 <Icon as={FaStar} boxSize={4} />
               </Flex>
               <Box>
@@ -207,7 +207,7 @@ export default function TechnicianTab({ form, updateTechField }) {
         <Box p={5} bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="sm">
           <Flex justify="space-between" align="center" mb={3}>
             <HStack spacing={2.5}>
-              <Flex boxSize="32px" borderRadius="md" bg="green.50" color="green.600" align="center" justify="center">
+              <Flex boxSize="32px" borderRadius="md" bg="green.50" color="green.700" align="center" justify="center">
                 <Icon as={FaUserCheck} boxSize={4} />
               </Flex>
               <Box>

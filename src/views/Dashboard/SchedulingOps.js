@@ -1388,7 +1388,7 @@ export default function SchedulingOps() {
 
                     <InputGroup size="sm" minW={{ base: "100%", md: "220px" }} flex="1">
                       <InputLeftElement pointerEvents="none">
-                        <Icon as={FaSearch} color="gray.400" />
+                        <Icon as={FaSearch} color="gray.500" />
                       </InputLeftElement>
                       <Input
                         placeholder="Search booking ID, customer, service, tech..."
@@ -1478,7 +1478,7 @@ export default function SchedulingOps() {
                               <Text fontWeight="700" color="gray.600" mb={1}>
                                 District
                               </Text>
-                              <Select
+                              <Select aria-label="Booking district filter"
                                 size="xs"
                                 value={bookingDistrictFilter}
                                 onChange={(event) => {
@@ -1499,7 +1499,7 @@ export default function SchedulingOps() {
                               <Text fontWeight="700" color="gray.600" mb={1}>
                                 Sort Order
                               </Text>
-                              <Select
+                              <Select aria-label="Sort by"
                                 size="xs"
                                 value={bookingSort}
                                 onChange={(event) => {
@@ -1832,7 +1832,7 @@ export default function SchedulingOps() {
                                         <Text fontSize="xs" fontWeight="700" noOfLines={1}>
                                           {currentTechnician.name || "Technician"}
                                         </Text>
-                                        <Text fontSize="2xs" color="green.600" fontWeight="600">
+                                        <Text fontSize="2xs" color="green.700" fontWeight="600">
                                           Confirmed
                                         </Text>
                                       </VStack>
@@ -1841,7 +1841,7 @@ export default function SchedulingOps() {
                                         <Text fontSize="xs" fontWeight="700" color="gray.600" noOfLines={1}>
                                           {previousTechnician.name || "Technician"}
                                         </Text>
-                                        <Text fontSize="2xs" color="orange.600" fontWeight="600">
+                                        <Text fontSize="2xs" color="orange.700" fontWeight="600">
                                           Dropped out
                                         </Text>
                                       </VStack>
@@ -1913,7 +1913,7 @@ export default function SchedulingOps() {
                                               </MenuItem>
                                               <MenuItem
                                                 icon={<FaBullhorn />}
-                                                color="orange.500"
+                                                color="orange.700"
                                                 isDisabled={!id || releasingBookingId === id}
                                                 onClick={() => handleReleaseTechnician(booking)}
                                               >
@@ -1928,7 +1928,7 @@ export default function SchedulingOps() {
                                             ["in_progress", "started", "reached"].includes(rawStatus) && (
                                               <MenuItem
                                                 icon={<FaCheckCircle />}
-                                                color="green.600"
+                                                color="green.700"
                                                 isDisabled={!id || completingBookingId === id}
                                                 onClick={() => handleForceComplete(booking)}
                                               >
@@ -1969,7 +1969,7 @@ export default function SchedulingOps() {
                                               <MenuDivider />
                                               <MenuItem
                                                 icon={<FaBan />}
-                                                color="red.500"
+                                                color="red.600"
                                                 onClick={() => setCancelBookingTarget(booking)}
                                               >
                                                 Cancel booking
@@ -2167,7 +2167,7 @@ export default function SchedulingOps() {
                               >
                                 <Flex justify="space-between" align="center" flexWrap="wrap" gap={1}>
                                   <HStack spacing={1.5}>
-                                    <Icon as={FaCalendarAlt} boxSize={3} color="teal.500" />
+                                    <Icon as={FaCalendarAlt} boxSize={3} color="teal.600" />
                                     <Text fontSize="2xs" fontWeight="700">
                                       {slotInfo.date ? formatFriendlyDateTime(slotInfo.date) : "Date unassigned"}
                                     </Text>
@@ -2188,7 +2188,7 @@ export default function SchedulingOps() {
                                       </HStack>
                                     </Badge>
                                   ) : (
-                                    <Text fontSize="3xs" color="gray.400">
+                                    <Text fontSize="3xs" color="gray.500">
                                       {scheduleLabelOf(booking)}
                                     </Text>
                                   )}
@@ -2202,7 +2202,7 @@ export default function SchedulingOps() {
                                       <Avatar
                                         size="xs"
                                         name={currentTechnician.name || "Technician"}
-                                        bg="teal.500"
+                                        bg="teal.700"
                                         color="white"
                                         fontSize="2xs"
                                       />
@@ -2210,7 +2210,7 @@ export default function SchedulingOps() {
                                         <Text fontSize="xs" fontWeight="700" noOfLines={1}>
                                           {currentTechnician.name || "Technician"}
                                         </Text>
-                                        <Text fontSize="3xs" color="green.600" fontWeight="700">
+                                        <Text fontSize="3xs" color="green.700" fontWeight="700">
                                           Confirmed
                                         </Text>
                                       </Box>
@@ -2220,7 +2220,7 @@ export default function SchedulingOps() {
                                       <Avatar
                                         size="xs"
                                         name={previousTechnician.name || "Technician"}
-                                        bg="orange.400"
+                                        bg="orange.700"
                                         color="white"
                                         fontSize="2xs"
                                       />
@@ -2228,7 +2228,7 @@ export default function SchedulingOps() {
                                         <Text fontSize="xs" fontWeight="700" color="gray.600" noOfLines={1}>
                                           {previousTechnician.name || "Technician"}
                                         </Text>
-                                        <Text fontSize="3xs" color="orange.600" fontWeight="600">
+                                        <Text fontSize="3xs" color="orange.700" fontWeight="600">
                                           Dropped out · Assign another
                                         </Text>
                                       </Box>
@@ -2246,7 +2246,7 @@ export default function SchedulingOps() {
                                       No technician recorded
                                     </Text>
                                   ) : (
-                                    <HStack spacing={1.5} color="orange.600">
+                                    <HStack spacing={1.5} color="orange.700">
                                       <Icon as={FaUserClock} boxSize={3} />
                                       <Text fontSize="2xs" fontWeight="600">
                                         Looking for a technician

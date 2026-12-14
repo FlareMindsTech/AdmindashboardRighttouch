@@ -139,7 +139,7 @@ export default function SkillRequests() {
               <Heading size="md">Skill Requests</Heading>
             </Box>
             <HStack>
-              <Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm" placeholder="All statuses">
+              <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm" placeholder="All statuses">
                 <option value="pending">Pending</option>
                 <option value="approved">Approved</option>
                 <option value="rejected">Rejected</option>

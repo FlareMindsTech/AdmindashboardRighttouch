@@ -101,7 +101,7 @@ export default function FinancialBreakdown({
       <VStack spacing={2.5} align="stretch">
         <HStack justify="space-between" align="center">
           <HStack spacing={1.5}>
-            <Icon as={FaCoins} color="teal.500" boxSize={3.5} />
+            <Icon as={FaCoins} color="teal.600" boxSize={3.5} />
             <Text fontSize="xs" fontWeight="600" color={isDark ? "gray.300" : "gray.700"}>
               Gross Withdrawal Amount
             </Text>
@@ -114,12 +114,12 @@ export default function FinancialBreakdown({
         {hasCommission && (
           <HStack justify="space-between" align="center">
             <HStack spacing={1.5}>
-              <Icon as={FaMinusCircle} color="red.400" boxSize={3} />
+              <Icon as={FaMinusCircle} color="red.600" boxSize={3} />
               <Text fontSize="xs" color="gray.500">
                 Commission Deduction
               </Text>
             </HStack>
-            <Text fontSize="xs" fontWeight="600" color="red.500">
+            <Text fontSize="xs" fontWeight="600" color="red.600">
               -{commStr}
             </Text>
           </HStack>
@@ -128,19 +128,19 @@ export default function FinancialBreakdown({
         {hasPenalty && (
           <HStack justify="space-between" align="center">
             <HStack spacing={1.5}>
-              <Icon as={FaMinusCircle} color="red.400" boxSize={3} />
+              <Icon as={FaMinusCircle} color="red.600" boxSize={3} />
               <Text fontSize="xs" color="gray.500">
                 Penalty Deduction
               </Text>
               {penaltyReason && (
                 <Tooltip label={penaltyReason} placement="top" hasArrow>
                   <Box as="span" cursor="help">
-                    <Icon as={FaInfoCircle} color="gray.400" boxSize={3} />
+                    <Icon as={FaInfoCircle} color="gray.500" boxSize={3} />
                   </Box>
                 </Tooltip>
               )}
             </HStack>
-            <Text fontSize="xs" fontWeight="600" color="red.500">
+            <Text fontSize="xs" fontWeight="600" color="red.600">
               -{penaltyStr}
             </Text>
           </HStack>
@@ -149,12 +149,12 @@ export default function FinancialBreakdown({
         {hasTds && (
           <HStack justify="space-between" align="center">
             <HStack spacing={1.5}>
-              <Icon as={FaMinusCircle} color="orange.400" boxSize={3} />
+              <Icon as={FaMinusCircle} color="orange.700" boxSize={3} />
               <Text fontSize="xs" color="gray.500">
                 TDS Deducted{tdsSection ? ` (Sec ${tdsSection})` : ""}
               </Text>
             </HStack>
-            <Text fontSize="xs" fontWeight="600" color="orange.500">
+            <Text fontSize="xs" fontWeight="600" color="orange.700">
               -{tdsStr}
             </Text>
           </HStack>
@@ -163,12 +163,12 @@ export default function FinancialBreakdown({
         {hasOther && (
           <HStack justify="space-between" align="center">
             <HStack spacing={1.5}>
-              <Icon as={FaMinusCircle} color="red.400" boxSize={3} />
+              <Icon as={FaMinusCircle} color="red.600" boxSize={3} />
               <Text fontSize="xs" color="gray.500">
                 Other Deductions
               </Text>
             </HStack>
-            <Text fontSize="xs" fontWeight="600" color="red.500">
+            <Text fontSize="xs" fontWeight="600" color="red.600">
               -{otherStr}
             </Text>
           </HStack>
@@ -186,7 +186,7 @@ export default function FinancialBreakdown({
           borderColor={isDark ? "teal.700" : "teal.200"}
         >
           <HStack spacing={2}>
-            <Icon as={FaEquals} color="teal.500" boxSize={3.5} />
+            <Icon as={FaEquals} color="teal.600" boxSize={3.5} />
             <Text fontSize="xs" fontWeight="800" color={isDark ? "teal.200" : "teal.900"} textTransform="uppercase" letterSpacing="0.04em">
               Net Bank Transfer Payable
             </Text>

@@ -200,7 +200,7 @@ export default function WithdrawalDetailsDrawer({
           ) : errorMsg ? (
             <Center py={16}>
               <VStack spacing={3}>
-                <Text fontSize="sm" color="red.500" fontWeight="600">{errorMsg}</Text>
+                <Text fontSize="sm" color="red.600" fontWeight="600">{errorMsg}</Text>
                 <Button size="xs" onClick={() => fetchDetails(withdrawalId)}>Retry</Button>
               </VStack>
             </Center>
@@ -226,7 +226,7 @@ export default function WithdrawalDetailsDrawer({
                   >
                     1. Requested
                   </Badge>
-                  <Icon as={FaChevronRight} color="gray.400" boxSize={2.5} />
+                  <Icon as={FaChevronRight} color="gray.500" boxSize={2.5} />
                   <Badge
                     colorScheme={
                       isCancelled
@@ -241,7 +241,7 @@ export default function WithdrawalDetailsDrawer({
                   >
                     2. Approved
                   </Badge>
-                  <Icon as={FaChevronRight} color="gray.400" boxSize={2.5} />
+                  <Icon as={FaChevronRight} color="gray.500" boxSize={2.5} />
                   <Badge
                     colorScheme={
                       status === "paid" ? "green" : status === "approved" ? "blue" : "gray"
@@ -252,7 +252,7 @@ export default function WithdrawalDetailsDrawer({
                   >
                     3. Bank Transfer
                   </Badge>
-                  <Icon as={FaChevronRight} color="gray.400" boxSize={2.5} />
+                  <Icon as={FaChevronRight} color="gray.500" boxSize={2.5} />
                   <Badge
                     colorScheme={
                       status === "paid"
@@ -273,7 +273,7 @@ export default function WithdrawalDetailsDrawer({
               {/* Dual-Approval Alert if applicable */}
               {isDualApproval && (status === "pending" || status === "requested") && (
                   <Alert status="warning" borderRadius="12px" fontSize="xs" py={2.5}>
-                    <AlertIcon as={FaShieldAlt} color="purple.500" />
+                    <AlertIcon as={FaShieldAlt} color="purple.600" />
                     <Box>
                       <Text fontWeight="800" color="purple.800">
                         Owner Approval Required
@@ -303,7 +303,7 @@ export default function WithdrawalDetailsDrawer({
               >
                 <HStack justify="space-between" mb={2}>
                   <HStack spacing={2}>
-                    <Icon as={FaUser} color="teal.500" />
+                    <Icon as={FaUser} color="teal.600" />
                     <Text fontSize="xs" fontWeight="700">Technician Information</Text>
                   </HStack>
                   {tech.payoutBlocked && (
@@ -361,7 +361,7 @@ export default function WithdrawalDetailsDrawer({
               >
                 <Flex justify="space-between" align="center" mb={2.5}>
                   <HStack spacing={2}>
-                    <Icon as={FaUniversity} color="blue.500" />
+                    <Icon as={FaUniversity} color="blue.600" />
                     <Text fontSize="xs" fontWeight="700">Bank Settlement Destination</Text>
                     <Badge colorScheme={bank.bankVerified ? "green" : "orange"} fontSize="2xs">
                       {bank.bankVerified ? "KYC VERIFIED" : "VERIFICATION PENDING"}
@@ -456,7 +456,7 @@ export default function WithdrawalDetailsDrawer({
                     <HStack justify="space-between">
                       <Text color="gray.500">UPI ID:</Text>
                       <HStack spacing={1}>
-                        <Text fontWeight="600" fontFamily="mono" color="purple.500">{bank.upiId}</Text>
+                        <Text fontWeight="600" fontFamily="mono" color="purple.600">{bank.upiId}</Text>
                         <Tooltip label="Copy UPI ID">
                           <IconButton
                             size="2xs"
@@ -490,7 +490,7 @@ export default function WithdrawalDetailsDrawer({
                 >
                   <Flex justify="space-between" align="center" mb={2.5} flexWrap="wrap" gap={2}>
                     <HStack spacing={2}>
-                      <Icon as={FaExclamationTriangle} color="orange.500" />
+                      <Icon as={FaExclamationTriangle} color="orange.700" />
                       <Text fontSize="xs" fontWeight="700">
                         Pre-Payout Verification ({details.prePayoutContext.fyLabel})
                       </Text>
@@ -545,7 +545,7 @@ export default function WithdrawalDetailsDrawer({
                               {pen.description}
                             </Text>
                           </Box>
-                          <Text fontWeight="800" color="red.500">
+                          <Text fontWeight="800" color="red.600">
                             -{formatInr(pen.amountPaise || 0)}
                           </Text>
                         </HStack>
@@ -558,7 +558,7 @@ export default function WithdrawalDetailsDrawer({
                   )}
 
                   <HStack spacing={1.5} mb={1.5}>
-                    <Icon as={FaBriefcase} color="teal.500" boxSize={3} />
+                    <Icon as={FaBriefcase} color="teal.600" boxSize={3} />
                     <Text fontSize="2xs" fontWeight="800" color="gray.500" textTransform="uppercase">
                       Last {details.prePayoutContext.recentJobs?.length || 0} Completed Jobs
                     </Text>
@@ -609,7 +609,7 @@ export default function WithdrawalDetailsDrawer({
                   borderColor={isDark ? "gray.700" : "green.200"}
                 >
                   <HStack spacing={2} mb={2}>
-                    <Icon as={FaCheckCircle} color="green.500" />
+                    <Icon as={FaCheckCircle} color="green.700" />
                     <Text fontSize="xs" fontWeight="700" color="green.700">
                       Bank Transfer Execution Record
                     </Text>
@@ -706,7 +706,7 @@ export default function WithdrawalDetailsDrawer({
                   {timestamps.failedAt && (
                     <HStack justify="space-between">
                       <Text color="gray.500">Failed / Reverted:</Text>
-                      <Text color="red.500">{new Date(timestamps.failedAt).toLocaleString("en-IN")}</Text>
+                      <Text color="red.600">{new Date(timestamps.failedAt).toLocaleString("en-IN")}</Text>
                     </HStack>
                   )}
                 </VStack>
@@ -740,12 +740,12 @@ export default function WithdrawalDetailsDrawer({
                               <Badge fontSize="3xs" colorScheme="teal">
                                 {log.action}
                               </Badge>
-                              <Text color="gray.400">
+                              <Text color="gray.500">
                                 {log.createdAt ? new Date(log.createdAt).toLocaleString("en-IN") : ""}
                               </Text>
                             </HStack>
                             {log.reason && <Text color="gray.600">Note: {log.reason}</Text>}
-                            <Text color="gray.400" fontFamily="mono">Actor: {log.actorRole} ({log.actor})</Text>
+                            <Text color="gray.500" fontFamily="mono">Actor: {log.actorRole} ({log.actor})</Text>
                           </Box>
                         ))}
                       </VStack>

@@ -978,7 +978,7 @@ export default function ScheduleSlotSettingsTab() {
             <VStack spacing={2.5} align="stretch" maxH="480px" overflowY="auto" pr={1}>
               {liveGeneratedSlots.length === 0 ? (
                 <Center py={10}>
-                  <Text fontSize="xs" color="gray.400">
+                  <Text fontSize="xs" color="gray.500">
                     Pick a valid slot split on the left to preview booking windows.
                   </Text>
                 </Center>

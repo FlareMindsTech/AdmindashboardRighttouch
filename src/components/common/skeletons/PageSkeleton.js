@@ -32,7 +32,7 @@ export default function PageSkeleton({
   ...rest
 }) {
   return (
-    <Box pt={pt} px={px} pb={8} w="100%" maxW="100%" aria-busy="true" aria-label="Loading page content" {...rest}>
+    <Box pt={pt} px={px} pb={8} w="100%" maxW="100%" role="status" aria-busy="true" aria-label="Loading page content" {...rest}>
       <VStack spacing={5} align="stretch" w="100%">
         {/* Optional Page Title Placeholder */}
         <Flex justify="space-between" align="center" mb={1}>

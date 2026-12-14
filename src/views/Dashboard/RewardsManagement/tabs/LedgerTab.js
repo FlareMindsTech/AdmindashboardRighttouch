@@ -127,7 +127,7 @@ export default function LedgerTab() {
 
           {/* Type / Status Filter */}
           {subTab === 0 ? (
-            <Select
+            <Select aria-label="Transaction type filter"
               size="sm"
               w="180px"
               value={txTypeFilter}
@@ -147,7 +147,7 @@ export default function LedgerTab() {
               <option value="RELEASE">RELEASE (0)</option>
             </Select>
           ) : (
-            <Select
+            <Select aria-label="Redemption status filter"
               size="sm"
               w="180px"
               value={redStatusFilter}
@@ -172,7 +172,7 @@ export default function LedgerTab() {
             <Box bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="sm" overflow="hidden">
               {txLoading && transactions.length === 0 ? (
                 <Flex p={10} justify="center" align="center">
-                  <Spinner color="teal.500" size="lg" />
+                  <Spinner color="teal.600" size="lg" />
                   <Text ml={3} fontSize="sm" color="gray.500">
                     Loading transactions ledger...
                   </Text>
@@ -190,7 +190,7 @@ export default function LedgerTab() {
                   <Text fontSize="sm" fontWeight="bold" color="gray.600">
                     No Transactions Found
                   </Text>
-                  <Text fontSize="xs" color="gray.400">
+                  <Text fontSize="xs" color="gray.500">
                     There are no recorded reward ledger entries matching this filter.
                   </Text>
                 </Box>
@@ -288,7 +288,7 @@ export default function LedgerTab() {
             <Box bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" boxShadow="sm" overflow="hidden">
               {redLoading && redemptions.length === 0 ? (
                 <Flex p={10} justify="center" align="center">
-                  <Spinner color="teal.500" size="lg" />
+                  <Spinner color="teal.600" size="lg" />
                   <Text ml={3} fontSize="sm" color="gray.500">
                     Loading redemption events...
                   </Text>
@@ -306,7 +306,7 @@ export default function LedgerTab() {
                   <Text fontSize="sm" fontWeight="bold" color="gray.600">
                     No Redemptions Found
                   </Text>
-                  <Text fontSize="xs" color="gray.400">
+                  <Text fontSize="xs" color="gray.500">
                     No customer checkout redemptions have been recorded yet.
                   </Text>
                 </Box>

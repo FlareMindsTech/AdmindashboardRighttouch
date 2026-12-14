@@ -197,7 +197,7 @@ export default function WalletTransactionsTab() {
         <HStack spacing={3} flexWrap="wrap" flex={1}>
           <InputGroup size="sm" maxW={{ base: "full", md: "280px" }}>
             <InputLeftElement pointerEvents="none">
-              <Icon as={FaSearch} color="gray.400" />
+              <Icon as={FaSearch} color="gray.500" />
             </InputLeftElement>
             <Input
               borderRadius="10px"
@@ -211,7 +211,7 @@ export default function WalletTransactionsTab() {
               fontSize="xs"
             />
           </InputGroup>
-          <Select
+          <Select aria-label="Type"
             size="sm"
             maxW="140px"
             borderRadius="10px"
@@ -227,7 +227,7 @@ export default function WalletTransactionsTab() {
             <option value="credit">Credit</option>
             <option value="debit">Debit</option>
           </Select>
-          <Select
+          <Select aria-label="Source"
             size="sm"
             maxW="170px"
             borderRadius="10px"
@@ -244,7 +244,7 @@ export default function WalletTransactionsTab() {
               <option key={s} value={s}>{s.replace(/_/g, " ")}</option>
             ))}
           </Select>
-          <Select
+          <Select aria-label="Date range"
             size="sm"
             maxW="150px"
             borderRadius="10px"
@@ -358,7 +358,7 @@ export default function WalletTransactionsTab() {
                 <Td colSpan={11} py={12}>
                   <Center>
                     <VStack spacing={2}>
-                      <Icon as={FaWallet} boxSize={8} color="gray.400" />
+                      <Icon as={FaWallet} boxSize={8} color="gray.500" />
                       <Text fontSize="sm" fontWeight="700" color="gray.500">No transactions match these filters</Text>
                     </VStack>
                   </Center>
@@ -453,7 +453,7 @@ export default function WalletTransactionsTab() {
             <Text>Page {page} of {totalPages}</Text>
             <Text>·</Text>
             <Text>Rows per page:</Text>
-            <Select
+            <Select aria-label="Rows per page"
               size="xs"
               w="68px"
               value={limit}

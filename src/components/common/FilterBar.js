@@ -74,7 +74,7 @@ export default function FilterBar({
           {onSearchChange && (
             <InputGroup size="sm" maxW={{ base: "100%", md: "280px" }}>
               <InputLeftElement pointerEvents="none">
-                <Icon as={FaSearch} color="gray.400" boxSize={3.5} />
+                <Icon as={FaSearch} color="gray.500" boxSize={3.5} />
               </InputLeftElement>
               <Input
                 value={searchValue}

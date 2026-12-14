@@ -795,13 +795,19 @@ export default function ComplaintManagement() {
       toast.error("Owner authorization required to execute financial refund");
       return;
     }
+    // A resolution is shown to the customer and technician: it needs a real note.
+    const isResolution = String(newStatus).startsWith("resolved");
+    if (isResolution && resolutionNote.trim().length < 5) {
+      toast.error("Write a resolution note (at least 5 characters) in the investigation notes before resolving");
+      return;
+    }
 
     try {
       setIsSubmitting(true);
       apiData(
         await updateComplaintStatus(selectedComplaint._id, {
           status: newStatus,
-          resolutionNote: resolutionNote || "Adjudicated by admin",
+          resolutionNote: resolutionNote.trim() || "Moved by admin",
           faultParty,
         })
       );

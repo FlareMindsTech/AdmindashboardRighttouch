@@ -68,6 +68,10 @@ export const handleSessionExpiry = (customMessage) => {
   if (typeof window !== "undefined" && window.location) {
     const hash = window.location.hash || "";
     if (!hash.includes("/auth/signin") && !hash.includes("/auth/")) {
+      try {
+        const current = hash.replace(/^#/, "");
+        if (current.startsWith("/owner/")) sessionStorage.setItem("rt_return_to", current);
+      } catch (_) {}
       window.location.hash = "#/auth/signin";
     }
   }
@@ -1593,6 +1597,23 @@ export const updateUser = async (userId, updatedData) => {
     console.error("Error updating user:", error);
     throw error;
   }
+};
+
+// Owner-only: block or unblock a customer account. Blocking signs them out.
+export const setCustomerAccountStatus = async (userId, status, reason = "") => {
+  const token = getToken();
+  const response = await fetch(`${BASE_URL}/user/users/customer/${userId}/status`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ status, reason }),
+  });
+  if (!response.ok) {
+    const serverError = await extractServerError(response);
+    const err = new Error(serverError || "Could not update the customer.");
+    err.status = response.status;
+    throw err;
+  }
+  return response.json();
 };
 
 export const deleteUser = async (userId) => {

@@ -57,6 +57,7 @@ export default function CustomerDetailsDrawer({
   allBookings = [],
   isOwner = false,
   onDeleteClick,
+  onToggleBlock,
   customColor = "#008080",
 }) {
   const [copiedId, setCopiedId] = useState(false);
@@ -601,18 +602,30 @@ export default function CustomerDetailsDrawer({
         <DrawerFooter bg="white" borderTop="1px solid" borderColor="gray.200" px={6} py={3}>
           <Flex justify="space-between" align="center" w="100%">
             {isOwner ? (
-              <Button
-                size="sm"
-                variant="outline"
-                colorScheme="red"
-                leftIcon={<FaTrash />}
-                onClick={() => {
-                  onClose();
-                  if (onDeleteClick) onDeleteClick(selectedUser);
-                }}
-              >
-                Delete Account
-              </Button>
+              <HStack spacing={2}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  colorScheme="red"
+                  leftIcon={<FaTrash />}
+                  onClick={() => {
+                    onClose();
+                    if (onDeleteClick) onDeleteClick(selectedUser);
+                  }}
+                >
+                  Delete Account
+                </Button>
+                {onToggleBlock && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    colorScheme={selectedUser.status === "Blocked" ? "teal" : "orange"}
+                    onClick={() => onToggleBlock(selectedUser)}
+                  >
+                    {selectedUser.status === "Blocked" ? "Unblock Customer" : "Block Customer"}
+                  </Button>
+                )}
+              </HStack>
             ) : (
               <Box />
             )}

@@ -828,6 +828,7 @@ function AdminManagement() {
 
   // Work Status Prerequisites Modal
   const [isWorkStatusPrereqModalOpen, setIsWorkStatusPrereqModalOpen] = useState(false);
+  const [suspendTarget, setSuspendTarget] = useState(null);
   const [workStatusPrereqTech, setWorkStatusPrereqTech] = useState(null);
   const [workStatusPrereqEvaluation, setWorkStatusPrereqEvaluation] = useState(null);
 
@@ -1333,7 +1334,7 @@ function AdminManagement() {
   };
 
   // Work Status Toggle
-  const handleUpdateWorkStatus = async (tech, workStatus) => {
+  const handleUpdateWorkStatus = async (tech, workStatus, { confirmed = false, reason = "" } = {}) => {
     if (!canManageWorkStatus) {
       toast({
         title: "Permission required",
@@ -1342,6 +1343,12 @@ function AdminManagement() {
         duration: 3000,
         isClosable: true,
       });
+      return;
+    }
+
+    // Suspending takes a technician off all jobs: confirm first, with a reason.
+    if (workStatus === "suspended" && !confirmed) {
+      setSuspendTarget(tech);
       return;
     }
 
@@ -1369,6 +1376,7 @@ function AdminManagement() {
         id: tech._id,
         workStatus: workStatus,
         status: workStatus === "approved" ? "Active" : "Inactive",
+        ...(reason ? { reason } : {}),
       })).unwrap();
       toast({
         title: "Work Status Updated",
@@ -2717,6 +2725,22 @@ function AdminManagement() {
         onDataChanged={fetchData}
       />
 
+      <ConfirmActionModal
+        isOpen={Boolean(suspendTarget)}
+        onClose={() => setSuspendTarget(null)}
+        onConfirm={async ({ reason }) => {
+          const tech = suspendTarget;
+          await handleUpdateWorkStatus(tech, "suspended", { confirmed: true, reason });
+          setSuspendTarget(null);
+        }}
+        title={`Suspend ${suspendTarget ? getTechnicianName(suspendTarget) : "technician"}?`}
+        description="They will go offline at once, stop receiving new jobs and lose their future scheduled slots. You can set them back to Approved later."
+        confirmText="Suspend technician"
+        confirmColorScheme="red"
+        requireReason
+        reasonLabel="Reason for suspension"
+        reasonPlaceholder="e.g. Repeated customer complaints"
+      />
       <ConfirmActionModal
         isOpen={isKycDeleteConfirmOpen}
         onClose={() => {

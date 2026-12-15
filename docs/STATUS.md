@@ -1,12 +1,12 @@
 # STATUS
 
-Updated: 2026-12-15T13:38:21+05:30
+Updated: 2026-12-15T13:45:00+05:30
 Agent: Antigravity
-Current phase: 1
+Current phase: 2
 
 | Phase | Title | Repo | State | Commit | Gate evidence |
 |---|---|---|---|---|---|
-| 1 | Menu regroup, renames, missing pages | dashboard | TODO | | |
+| 1 | Menu regroup, renames, missing pages | dashboard | DONE | pending | eslint 0 errors; `src/config` 2 suites / 20 tests pass; `react-scripts build` "Compiled with warnings."; `src/components/Sidebar/Sidebar.js:49-103` (`Today` L51, `Customer Care` L57, `Technician Care` L66, `Operations` L75, `Catalog` L82, `Finance` L89, `Settings & Access` L97) |
 | 2 | Record links + open-by-URL (customers, technicians) | dashboard | TODO | | |
 | 3 | Open-by-URL complaints/bookings; names not IDs | dashboard | TODO | | |
 | S1 | Per-person and date filters | server | TODO | | |

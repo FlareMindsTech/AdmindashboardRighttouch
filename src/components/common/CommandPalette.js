@@ -37,6 +37,9 @@ import {
   MdStar,
   MdCardGiftcard,
   MdEngineering,
+  MdBuild,
+  MdAccountBalance,
+  MdCancel,
   MdPerson,
   MdShield,
   MdArrowForward,
@@ -66,22 +69,25 @@ import {
 import { getAllTechnicians } from "api/technicians";
 
 const NAVIGATION_ITEMS = [
-  { label: "Dashboard", category: "Operations", path: "/owner/dashboard", icon: MdDashboard },
+  { label: "Today", category: "Today", path: "/owner/dashboard", icon: MdDashboard },
+  { label: "Customers", category: "Customer Care", path: "/owner/user-management", icon: MdPeople },
+  { label: "Complaints", category: "Customer Care", path: "/owner/complaints", icon: MdReportProblem },
+  { label: "Cancellations & Refunds", category: "Customer Care", path: "/owner/cancellation-management", icon: MdCancel },
+  { label: "Ratings & Reviews", category: "Customer Care", path: "/owner/reports-ratings", icon: MdStar },
+  { label: "Technicians", category: "Technician Care", path: "/owner/admin-management", icon: MdEngineering },
+  { label: "Skill Requests", category: "Technician Care", path: "/owner/skill-requests", icon: MdBuild },
+  { label: "Bank Change Requests", category: "Technician Care", path: "/owner/bank-change-requests", icon: MdAccountBalance },
+  { label: "Pay to Technician", category: "Technician Care", path: "/owner/technician-payouts", icon: MdPayments },
   { label: "Scheduling & Dispatch", category: "Operations", path: "/owner/scheduling-ops", icon: MdCalendarMonth },
-  { label: "Technician Management", category: "People", path: "/owner/admin-management", icon: MdEngineering },
-  { label: "User Management", category: "People", path: "/owner/user-management", icon: MdPeople },
+  { label: "City Zones", category: "Operations", path: "/owner/city-zones", icon: MdLocationCity },
   { label: "Product Management", category: "Catalog", path: "/owner/product-management", icon: MdInventory2 },
   { label: "Service Management", category: "Catalog", path: "/owner/service-management", icon: MdHomeRepairService },
-  { label: "City Zone & Geofencing", category: "Configuration", path: "/owner/city-zones", icon: MdLocationCity },
   { label: "Finance Tracking", category: "Finance", path: "/owner/finance-tracking", icon: MdAccountBalanceWallet },
-  { label: "Pay to Technician", category: "Finance", path: "/owner/technician-payouts", icon: MdPayments },
   { label: "Commission Management", category: "Finance", path: "/owner/commission-management", icon: MdPercent },
-  { label: "Complaint Management", category: "Operations", path: "/owner/complaints", icon: MdReportProblem },
-  { label: "Ratings & Reviews", category: "Operations", path: "/owner/reports-ratings", icon: MdStar },
-  { label: "Rewards & Loyalty", category: "Configuration", path: "/owner/rewards", icon: MdCardGiftcard },
-  { label: "Admin Permissions", category: "Governance", path: "/owner/permissions", icon: MdAdminPanelSettings },
-  { label: "Credentials Management", category: "Governance", path: "/owner/credentials", icon: MdShield },
-  { label: "My Profile & Security", category: "Configuration", path: "/owner/profile", icon: MdPerson },
+  { label: "Rewards", category: "Finance", path: "/owner/rewards", icon: MdCardGiftcard },
+  { label: "Admin Permissions", category: "Settings & Access", path: "/owner/permissions", icon: MdAdminPanelSettings },
+  { label: "Credentials", category: "Settings & Access", path: "/owner/credentials", icon: MdShield },
+  { label: "My Profile & Security", category: "Settings & Access", path: "/owner/profile", icon: MdPerson },
 ];
 
 // Robust technician name extractor
@@ -486,8 +492,8 @@ export default function CommandPalette({ isOpen, onClose }) {
     const quickActions = [
       {
         id: `act-tech-${q}`,
-        title: `Search "${query}" in Technician Management`,
-        subtitle: "Jump to Technician Management filtered to this query",
+        title: `Search "${query}" in Technicians`,
+        subtitle: "Jump to Technicians filtered to this query",
         category: "Quick Actions",
         badge: "Filter",
         badgeColor: "teal",
@@ -496,8 +502,8 @@ export default function CommandPalette({ isOpen, onClose }) {
       },
       {
         id: `act-cust-${q}`,
-        title: `Search "${query}" in Customer Accounts`,
-        subtitle: "Jump to User Management filtered to this query",
+        title: `Search "${query}" in Customers`,
+        subtitle: "Jump to Customers filtered to this query",
         category: "Quick Actions",
         badge: "Filter",
         badgeColor: "blue",

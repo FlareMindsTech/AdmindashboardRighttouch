@@ -23,6 +23,9 @@ import {
   MdInventory2,
   MdHomeRepairService,
   MdPeople,
+  MdEngineering,
+  MdBuild,
+  MdAccountBalance,
   MdLocationCity,
   MdCalendarMonth,
   MdAccountBalanceWallet,
@@ -45,12 +48,34 @@ import "./Sidebar.css";
 
 const SIDEBAR_GROUPS = [
   {
+    title: "Today",
+    items: [
+      { name: "Today", path: "/owner/dashboard", icon: MdDashboard },
+    ],
+  },
+  {
+    title: "Customer Care",
+    items: [
+      { name: "Customers", path: "/owner/user-management", icon: MdPeople },
+      { name: "Complaints", path: "/owner/complaints", icon: MdReportProblem, badgeKey: "customerReports" },
+      { name: "Cancellations & Refunds", path: "/owner/cancellation-management", icon: MdCancel },
+      { name: "Ratings & Reviews", path: "/owner/reports-ratings", icon: MdStar },
+    ],
+  },
+  {
+    title: "Technician Care",
+    items: [
+      { name: "Technicians", path: "/owner/admin-management", icon: MdEngineering, badgeKey: "technicianApplications" },
+      { name: "Skill Requests", path: "/owner/skill-requests", icon: MdBuild },
+      { name: "Bank Change Requests", path: "/owner/bank-change-requests", icon: MdAccountBalance },
+      { name: "Pay to Technician", path: "/owner/technician-payouts", icon: MdPayments },
+    ],
+  },
+  {
     title: "Operations",
     items: [
-      { name: "Dashboard", path: "/owner/dashboard", icon: MdDashboard },
       { name: "Scheduling & Dispatch", path: "/owner/scheduling-ops", icon: MdCalendarMonth },
-      { name: "Complaint Management", path: "/owner/complaints", icon: MdReportProblem, badgeKey: "customerReports" },
-      { name: "Ratings & Reviews", path: "/owner/reports-ratings", icon: MdStar },
+      { name: "City Zones", path: "/owner/city-zones", icon: MdLocationCity },
     ],
   },
   {
@@ -61,25 +86,15 @@ const SIDEBAR_GROUPS = [
     ],
   },
   {
-    title: "People",
+    title: "Finance",
     items: [
-      { name: "Technician Management", path: "/owner/admin-management", icon: MdPeople, badgeKey: "technicianApplications" },
-      { name: "User Management", path: "/owner/user-management", icon: MdPeople },
-    ],
-  },
-  {
-    title: "Configuration",
-    items: [
-      { name: "City Zone", path: "/owner/city-zones", icon: MdLocationCity },
       { name: "Finance Tracking", path: "/owner/finance-tracking", icon: MdAccountBalanceWallet },
-      { name: "Pay to Technician", path: "/owner/technician-payouts", icon: MdPayments },
       { name: "Commission Management", path: "/owner/commission-management", icon: MdPercent },
-      { name: "Cancellation Management", path: "/owner/cancellation-management", icon: MdCancel },
       { name: "Rewards", path: "/owner/rewards", icon: MdCardGiftcard },
     ],
   },
   {
-    title: "Governance",
+    title: "Settings & Access",
     items: [
       { name: "Admin Permissions", path: "/owner/permissions", icon: MdAdminPanelSettings },
       { name: "Credentials", path: "/owner/credentials", icon: MdShield },

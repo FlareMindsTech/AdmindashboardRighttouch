@@ -87,7 +87,7 @@ const dashRoutes = [
   // ---------------- PRIVILEGED DASHBOARD ROUTES ----------------
   {
     path: "/dashboard",
-    name: "Dashboard",
+    name: "Today",
     icon: <HomeIcon color={ICON_COLOR} />,
     element: <Dashboard />,
     layout: "/owner",
@@ -113,7 +113,7 @@ const dashRoutes = [
   },
   {
     path: "/admin-management",
-    name: "Technician Management",
+    name: "Technicians",
     icon: <FaUserGear color={ICON_COLOR} size={ICON_SIZE} />,
     element: <AdminManagement />,
     layout: "/owner",
@@ -143,7 +143,7 @@ const dashRoutes = [
   },
   {
     path: "/user-management",
-    name: "User Management",
+    name: "Customers",
     icon: <FaUsers color={ICON_COLOR} size={ICON_SIZE} />,
     element: <UserManagement />,
     layout: "/owner",
@@ -153,7 +153,7 @@ const dashRoutes = [
   },
   {
     path: "/city-zones",
-    name: "City Zone",
+    name: "City Zones",
     icon: <FaMapLocationDot color={ICON_COLOR} size={ICON_SIZE} />,
     element: <CityZones />,
     layout: "/owner",
@@ -197,7 +197,7 @@ const dashRoutes = [
   },
   {
     path: "/cancellation-management",
-    name: "Cancellation Management",
+    name: "Cancellations & Refunds",
     icon: <FaBan color={ICON_COLOR} size={ICON_SIZE} />,
     element: <CancellationManagement />,
     layout: "/owner",
@@ -207,7 +207,7 @@ const dashRoutes = [
   },
   {
     path: "/complaints",
-    name: "Complaint Management",
+    name: "Complaints",
     icon: <MdReportProblem color={ICON_COLOR} size={ICON_SIZE} />,
     element: <ComplaintManagement />,
     layout: "/owner",

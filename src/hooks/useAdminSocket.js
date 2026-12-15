@@ -34,6 +34,16 @@ export const ADMIN_COMPLAINT_EVENT = "rt:complaint_event";
 export const ADMIN_RATING_EVENT = "rt:rating_event";
 export const ADMIN_FINANCE_EVENT = "rt:finance_event";
 export const ADMIN_ACCESS_EVENT = "rt:access_updated";
+// Technician requests waiting for staff review (skill additions, bank changes).
+// Kept apart from ADMIN_TECHNICIAN_EVENT so these queues don't reload on every
+// technician location ping.
+export const ADMIN_TECH_REQUEST_EVENT = "rt:technician_request_event";
+
+const TECH_REQUEST_EVENTS = [
+  "skill_request:new",
+  "skill_request:reviewed",
+  "bank_change:new",
+];
 
 const PRODUCT_EVENTS = [
   ["product_quote_request:changed", "quote_request"],
@@ -243,6 +253,7 @@ export const useAdminSocket = () => {
     registerDomainGroup(COMPLAINT_EVENTS, ADMIN_COMPLAINT_EVENT);
     registerDomainGroup(RATING_EVENTS, ADMIN_RATING_EVENT);
     registerDomainGroup(FINANCE_EVENTS, ADMIN_FINANCE_EVENT);
+    registerDomainGroup(TECH_REQUEST_EVENTS, ADMIN_TECH_REQUEST_EVENT);
 
     const handleSessionEnd = (payload) => {
       socket.disconnect();

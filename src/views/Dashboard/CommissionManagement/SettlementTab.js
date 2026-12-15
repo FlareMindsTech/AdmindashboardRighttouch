@@ -34,6 +34,8 @@ import {
   MdTrendingUp,
 } from "react-icons/md";
 import { formatCurrency, formatDate, shortId } from "./normalizers";
+import { useAdminLiveSync } from "hooks/useAdminLiveSync";
+import { ADMIN_FINANCE_EVENT } from "hooks/useAdminSocket";
 
 const STATUS_OPTIONS = [
   { value: "all", label: "All" },
@@ -148,6 +150,12 @@ export default function SettlementTab() {
     dispatch(fetchFinanceSummary({ force: true }));
     dispatch(fetchPaymentsLedger({ ...ledgerParams, force: true }));
   };
+
+  // Settlement figures change with every payment, refund and payout.
+  useAdminLiveSync([ADMIN_FINANCE_EVENT], refresh, {
+    debounceMs: 800,
+    enabled: !dateError,
+  });
 
   const value = (amount) => (isLoadingSummary ? "…" : formatCurrency(amount));
   const revenueValue = (amount) =>

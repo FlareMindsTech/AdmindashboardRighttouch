@@ -37,6 +37,8 @@ import { listSkillRequests, reviewSkillRequest } from "api/skillRequests";
 import { useAppSelector } from "store/hooks";
 import { selectRole, selectUser } from "store/slices/authSlice";
 import { hasActionPermission, isOwnerRole } from "config/accessPolicy";
+import { useAdminLiveSync } from "hooks/useAdminLiveSync";
+import { ADMIN_TECH_REQUEST_EVENT } from "hooks/useAdminSocket";
 
 const BRAND = "#008080";
 
@@ -67,13 +69,16 @@ export default function SkillRequests() {
   const [autoEnable, setAutoEnable] = useState(true);
   const [submitting, setSubmitting] = useState(false);
 
-  const fetchList = useCallback(async () => {
-    setLoading(true);
+  // `silent` = background live refresh: no spinner and no error toast, and a
+  // failed refresh keeps the rows already on screen.
+  const fetchList = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     const params = {};
     if (statusFilter) params.status = statusFilter;
     const { data, error } = await listSkillRequests(params);
-    setLoading(false);
+    if (!silent) setLoading(false);
     if (error) {
+      if (silent) return;
       setLoadError(error);
       toast.error(error, { title: "Failed to load skill requests", duration: 3000, isClosable: true });
       return;
@@ -86,6 +91,12 @@ export default function SkillRequests() {
   useEffect(() => {
     fetchList();
   }, [fetchList]);
+
+  // New or reviewed skill requests (from the app or another admin) appear without a manual refresh.
+  useAdminLiveSync([ADMIN_TECH_REQUEST_EVENT], () => fetchList({ silent: true }), {
+    debounceMs: 600,
+    shouldSync: ({ detail }) => String(detail?.event || "").startsWith("skill_request:"),
+  });
 
   useEffect(() => {
     setPage(1);

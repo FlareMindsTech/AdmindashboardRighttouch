@@ -38,7 +38,9 @@ import FormActionBar from "./components/FormActionBar";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
 import { useRewardPolicy } from "./hooks/useRewardPolicy";
 import { getRewardMetrics } from "../../../api/rewards";
-import { formatKpiNumber } from "./rewardsHelpers";
+import { formatKpiNumber, isRewardAffectingEvent } from "./rewardsHelpers";
+import { useAdminLiveSync } from "../../../hooks/useAdminLiveSync";
+import { ADMIN_BOOKING_EVENT, ADMIN_FINANCE_EVENT } from "../../../hooks/useAdminSocket";
 import { paiseToRupees, bpsToPercent } from "./utils/money";
 
 export default function RewardsManagement() {
@@ -64,23 +66,34 @@ export default function RewardsManagement() {
     reloadPolicy,
   } = useRewardPolicy();
 
-  const loadMetrics = useCallback(async () => {
+  // `silent` = background live refresh: no loading state, and a failed
+  // refresh keeps the figures already on screen.
+  const loadMetrics = useCallback(async ({ silent = false } = {}) => {
     try {
-      setMetricsLoading(true);
-      setMetricsError(null);
+      if (!silent) {
+        setMetricsLoading(true);
+        setMetricsError(null);
+      }
       const res = await getRewardMetrics();
       setMetrics(res?.result || null);
+      setMetricsError(null);
     } catch (err) {
       console.error("[RewardsManagement] metrics error:", err);
-      setMetricsError(err?.message || "Failed to load metrics");
+      if (!silent) setMetricsError(err?.message || "Failed to load metrics");
     } finally {
-      setMetricsLoading(false);
+      if (!silent) setMetricsLoading(false);
     }
   }, []);
 
   useEffect(() => {
     loadMetrics();
   }, [loadMetrics]);
+
+  useAdminLiveSync(
+    [ADMIN_BOOKING_EVENT, ADMIN_FINANCE_EVENT],
+    () => loadMetrics({ silent: true }),
+    { debounceMs: 1200, shouldSync: isRewardAffectingEvent }
+  );
 
   const handleRefreshAll = () => {
     reloadPolicy();

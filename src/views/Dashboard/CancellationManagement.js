@@ -69,6 +69,8 @@ import { useAppToast } from "components/feedback";
 import ManualRefundModal from "components/refunds/ManualRefundModal";
 import { useAppSelector } from "store/hooks";
 import { selectIsOwner } from "store/slices/authSlice";
+import { useAdminLiveSync } from "hooks/useAdminLiveSync";
+import { ADMIN_BOOKING_EVENT, ADMIN_FINANCE_EVENT } from "hooks/useAdminSocket";
 import {
   collectCancellationFee,
   getCancellationDetail,
@@ -515,22 +517,37 @@ function CancellationManagementContent() {
     setLoading(false);
   }, [applyOverview]);
 
+  // `live` = background refresh from a socket event: reload page 1 quietly
+  // (no spinner, no error toast) and merge it into the rows already loaded, so
+  // "Load more" pages and the reader's scroll position are kept.
   const fetchCancellations = useCallback(
-    async ({ page = 1, append = false } = {}) => {
+    async ({ page = 1, append = false, live = false } = {}) => {
       if (append) setListLoadingMore(true);
-      else setListLoading(true);
+      else if (!live) setListLoading(true);
       const { data, error } = await getRecentCancellations({
         page,
         limit: 25,
       });
       if (error) {
-        setListError(error);
-        toast.error(error, { title: "Could not load cancellations" });
+        if (!live) {
+          setListError(error);
+          toast.error(error, { title: "Could not load cancellations" });
+        }
       } else {
         const result = data?.result || {};
         const incoming = result.items || [];
         setListError("");
         setCancellations((prev) => {
+          if (live) {
+            const fresh = new Map(
+              incoming.map((item) => [String(item.bookingId), item])
+            );
+            // Page 1 is the newest; older rows already loaded stay below it.
+            const kept = prev.filter(
+              (item) => !fresh.has(String(item.bookingId))
+            );
+            return [...incoming, ...kept];
+          }
           if (!append) return incoming;
           const seen = new Set(prev.map((item) => String(item.bookingId)));
           return [
@@ -539,12 +556,12 @@ function CancellationManagementContent() {
           ];
         });
         setListSummary(result.summary || null);
-        setListPage(result.page || page);
+        if (!live) setListPage(result.page || page);
         setListTotalPages(result.totalPages || 1);
         setListTotal(result.total || incoming.length);
       }
       if (append) setListLoadingMore(false);
-      else setListLoading(false);
+      else if (!live) setListLoading(false);
     },
     [toast]
   );
@@ -563,6 +580,19 @@ function CancellationManagementContent() {
     if (isOwner) loadPolicies();
     loadCancellations();
   }, [isOwner, loadPolicies, loadCancellations]);
+
+  // New cancellations, and fees/refunds settling on them, show up without a
+  // manual refresh. Only cancel/refund/payment events are relevant here, not
+  // every booking status change (travel, arrival, ...).
+  useAdminLiveSync(
+    [ADMIN_BOOKING_EVENT, ADMIN_FINANCE_EVENT],
+    () => fetchCancellations({ page: 1, live: true }),
+    {
+      debounceMs: 800,
+      shouldSync: ({ detail }) =>
+        /cancel|refund|payment|clawback/i.test(String(detail?.event || "")),
+    }
+  );
 
   const state = policies?.[activeTab] || null;
   const published = state?.published || null;

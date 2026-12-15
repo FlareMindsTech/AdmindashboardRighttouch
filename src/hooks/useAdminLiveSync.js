@@ -6,14 +6,21 @@ import { ADMIN_SOCKET_STATUS_EVENT } from "./useAdminSocket";
  * Subscribe the mounted screen to one or more window-bridged Socket.IO events
  * (and optional socket reconnect catch-up) with trailing debounce so rapid event
  * bursts coalesce into a single quiet UI sync.
+ *
+ * `shouldSync({ type, detail })` (optional) is checked per event BEFORE the
+ * debounce, so a screen can ignore events that don't concern it (e.g. a bank
+ * change queue only cares about technician:changed with a bank_change action).
+ * Reconnect catch-ups always sync.
  */
 export const useAdminLiveSync = (
   events,
   onSync,
-  { debounceMs = 450, enabled = true, syncOnReconnect = true } = {}
+  { debounceMs = 450, enabled = true, syncOnReconnect = true, shouldSync = null } = {}
 ) => {
   const onSyncRef = useRef(onSync);
   onSyncRef.current = onSync;
+  const shouldSyncRef = useRef(shouldSync);
+  shouldSyncRef.current = shouldSync;
 
   const eventKey = Array.isArray(events) ? events.filter(Boolean).join("|") : "";
 
@@ -34,7 +41,18 @@ export const useAdminLiveSync = (
     };
 
     const handleDomainEvent = (event) => {
-      triggerSync({ type: event.type, detail: event.detail });
+      const info = { type: event.type, detail: event.detail };
+      const filter = shouldSyncRef.current;
+      if (typeof filter === "function") {
+        let wanted = true;
+        try {
+          wanted = Boolean(filter(info));
+        } catch (err) {
+          wanted = true;
+        }
+        if (!wanted) return;
+      }
+      triggerSync(info);
     };
 
     const handleSocketStatus = (event) => {

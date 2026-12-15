@@ -95,3 +95,9 @@ export const formatKpiNumber = (val) => {
   const n = Number(val);
   return Number.isFinite(n) ? n.toLocaleString("en-IN") : String(val);
 };
+
+// Live refresh for the rewards screens. Coins are earned when a booking
+// completes, used when a payment goes through, and given back on a refund or
+// clawback, so only those socket events reload the rewards figures.
+export const isRewardAffectingEvent = ({ detail } = {}) =>
+  /complet|payment|refund|clawback/i.test(String(detail?.event || ""));

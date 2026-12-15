@@ -36,6 +36,8 @@ import { listBankChangeRequests, reviewBankChangeRequest } from "api/bankChangeR
 import { useAppSelector } from "store/hooks";
 import { selectRole } from "store/slices/authSlice";
 import { isOwnerRole } from "config/accessPolicy";
+import { useAdminLiveSync } from "hooks/useAdminLiveSync";
+import { ADMIN_TECH_REQUEST_EVENT, ADMIN_TECHNICIAN_EVENT } from "hooks/useAdminSocket";
 
 const statusColor = (s) => {
   const v = String(s || "").toLowerCase();
@@ -75,11 +77,14 @@ export default function BankChangeRequests() {
   const [reason, setReason] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const fetchList = useCallback(async () => {
-    setLoading(true);
+  // `silent` = background live refresh: no spinner and no error toast, and a
+  // failed refresh keeps the rows already on screen.
+  const fetchList = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     const { data, error } = await listBankChangeRequests({ status: statusFilter });
-    setLoading(false);
+    if (!silent) setLoading(false);
     if (error) {
+      if (silent) return;
       setLoadError(error);
       toast.error(error, { title: "Failed to load bank change requests", duration: 3000, isClosable: true });
       return;
@@ -92,6 +97,24 @@ export default function BankChangeRequests() {
   useEffect(() => {
     fetchList();
   }, [fetchList]);
+
+  // New requests arrive as bank_change:new; approvals/rejections (by any admin)
+  // arrive as technician:changed with a bank_change_* action.
+  useAdminLiveSync(
+    [ADMIN_TECH_REQUEST_EVENT, ADMIN_TECHNICIAN_EVENT],
+    () => fetchList({ silent: true }),
+    {
+      debounceMs: 600,
+      shouldSync: ({ detail }) => {
+        const name = String(detail?.event || "");
+        if (name === "bank_change:new") return true;
+        return (
+          name === "technician:changed" &&
+          String(detail?.payload?.action || "").startsWith("bank_change")
+        );
+      },
+    }
+  );
 
   const openReview = (row) => {
     setTarget(row);

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { getAllBookings } from "api/bookingsReports";
+import { useAdminLiveSync } from "hooks/useAdminLiveSync";
+import { ADMIN_BOOKING_EVENT } from "hooks/useAdminSocket";
 
 const PAGE_SIZE = 50;
 
@@ -56,9 +58,36 @@ export default function useBookings() {
     [bookings.length, fetchPage]
   );
 
+  // Background live refresh: fetch the newest page quietly and merge it into
+  // what is loaded (newest first, updated rows replaced), so "Load more" pages
+  // stay and no spinner flashes. A failed refresh keeps the current rows.
+  const refreshLive = useCallback(async () => {
+    const { data, error: apiError } = await getAllBookings({
+      limit: PAGE_SIZE,
+      skip: 0,
+    });
+    if (apiError) return;
+    const result = data?.result || {};
+    const list = Array.isArray(result.bookings)
+      ? result.bookings
+      : Array.isArray(result)
+      ? result
+      : [];
+    const idOf = (b) => String(b?._id || b?.id || "");
+    setBookings((previous) => {
+      const fresh = new Set(list.map(idOf));
+      return [...list, ...previous.filter((b) => !fresh.has(idOf(b)))];
+    });
+    setLastUpdated(new Date());
+  }, []);
+
   useEffect(() => {
     reload();
   }, [reload]);
+
+  // Overrides apply to bookings, so keep the list in step with new bookings
+  // and status changes.
+  useAdminLiveSync([ADMIN_BOOKING_EVENT], refreshLive, { debounceMs: 1500 });
 
   return {
     bookings,

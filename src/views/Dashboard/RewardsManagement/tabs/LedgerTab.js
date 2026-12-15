@@ -26,7 +26,13 @@ import {
 import { FaBook, FaReceipt, FaExchangeAlt } from "react-icons/fa";
 import { getRewardTransactions, getRewardRedemptions } from "../../../../api/rewards";
 import TablePagination from "../../../../components/common/TablePagination";
-import { formatISTDateTime, getTransactionSignAndColor } from "../rewardsHelpers";
+import {
+  formatISTDateTime,
+  getTransactionSignAndColor,
+  isRewardAffectingEvent,
+} from "../rewardsHelpers";
+import { useAdminLiveSync } from "../../../../hooks/useAdminLiveSync";
+import { ADMIN_BOOKING_EVENT, ADMIN_FINANCE_EVENT } from "../../../../hooks/useAdminSocket";
 import { paiseToRupees } from "../utils/money";
 
 export default function LedgerTab() {
@@ -50,10 +56,14 @@ export default function LedgerTab() {
   const [redLoading, setRedLoading] = useState(false);
   const [redError, setRedError] = useState(null);
 
-  const loadTransactions = useCallback(async () => {
+  // `silent` = background live refresh: no loading state, and a failed
+  // refresh keeps the rows already on screen.
+  const loadTransactions = useCallback(async ({ silent = false } = {}) => {
     try {
-      setTxLoading(true);
-      setTxError(null);
+      if (!silent) {
+        setTxLoading(true);
+        setTxError(null);
+      }
       const res = await getRewardTransactions({
         page: txPage,
         limit: txLimit,
@@ -65,16 +75,18 @@ export default function LedgerTab() {
       setTxTotal(total);
     } catch (err) {
       console.error("[LedgerTab] tx load error:", err);
-      setTxError(err?.message || "Failed to load reward transactions");
+      if (!silent) setTxError(err?.message || "Failed to load reward transactions");
     } finally {
-      setTxLoading(false);
+      if (!silent) setTxLoading(false);
     }
   }, [txPage, txLimit, txTypeFilter]);
 
-  const loadRedemptions = useCallback(async () => {
+  const loadRedemptions = useCallback(async ({ silent = false } = {}) => {
     try {
-      setRedLoading(true);
-      setRedError(null);
+      if (!silent) {
+        setRedLoading(true);
+        setRedError(null);
+      }
       const res = await getRewardRedemptions({
         page: redPage,
         limit: redLimit,
@@ -86,9 +98,9 @@ export default function LedgerTab() {
       setRedTotal(total);
     } catch (err) {
       console.error("[LedgerTab] redemptions load error:", err);
-      setRedError(err?.message || "Failed to load reward redemptions");
+      if (!silent) setRedError(err?.message || "Failed to load reward redemptions");
     } finally {
-      setRedLoading(false);
+      if (!silent) setRedLoading(false);
     }
   }, [redPage, redLimit, redStatusFilter]);
 
@@ -96,6 +108,16 @@ export default function LedgerTab() {
     if (subTab === 0) loadTransactions();
     else loadRedemptions();
   }, [subTab, loadTransactions, loadRedemptions]);
+
+  // New earnings, redemptions and reversals appear without a manual refresh.
+  useAdminLiveSync(
+    [ADMIN_BOOKING_EVENT, ADMIN_FINANCE_EVENT],
+    () => {
+      if (subTab === 0) loadTransactions({ silent: true });
+      else loadRedemptions({ silent: true });
+    },
+    { debounceMs: 1200, shouldSync: isRewardAffectingEvent }
+  );
 
   const txTotalPages = Math.ceil(txTotal / txLimit) || 1;
   const redTotalPages = Math.ceil(redTotal / redLimit) || 1;

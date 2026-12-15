@@ -45,6 +45,9 @@ import {
   getTransactionSignAndColor,
 } from "../rewardsHelpers";
 import { paiseToRupees } from "../utils/money";
+import { isRewardAffectingEvent } from "../rewardsHelpers";
+import { useAdminLiveSync } from "../../../../hooks/useAdminLiveSync";
+import { ADMIN_BOOKING_EVENT, ADMIN_FINANCE_EVENT } from "../../../../hooks/useAdminSocket";
 
 function MaskedEmail({ email }) {
   const [revealed, setRevealed] = useState(false);
@@ -117,11 +120,15 @@ export default function WalletsTab() {
     return () => clearTimeout(timer);
   }, [searchInput]);
 
-  const loadWallets = useCallback(async () => {
+  // `silent` = background live refresh: no loading state, and a failed
+  // refresh keeps the rows already on screen.
+  const loadWallets = useCallback(async ({ silent = false } = {}) => {
     const currentReqId = ++reqIdRef.current;
     try {
-      setLoading(true);
-      setError(null);
+      if (!silent) {
+        setLoading(true);
+        setError(null);
+      }
       const res = await getRewardWallets({
         page,
         limit,
@@ -139,7 +146,7 @@ export default function WalletsTab() {
     } catch (err) {
       if (currentReqId === reqIdRef.current) {
         console.error("[WalletsTab] load error:", err);
-        setError(err?.message || "Failed to load customer wallets");
+        if (!silent) setError(err?.message || "Failed to load customer wallets");
       }
     } finally {
       if (currentReqId === reqIdRef.current) {
@@ -151,6 +158,13 @@ export default function WalletsTab() {
   useEffect(() => {
     loadWallets();
   }, [loadWallets]);
+
+  // Balances change as customers earn, spend or get back coins.
+  useAdminLiveSync(
+    [ADMIN_BOOKING_EVENT, ADMIN_FINANCE_EVENT],
+    () => loadWallets({ silent: true }),
+    { debounceMs: 1200, shouldSync: isRewardAffectingEvent }
+  );
 
   // Open customer inspection drawer
   const handleOpenCustomer = async (wallet) => {

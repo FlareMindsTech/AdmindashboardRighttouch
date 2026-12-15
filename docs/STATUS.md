@@ -1,0 +1,40 @@
+# STATUS
+
+Updated: 2026-12-15T13:38:21+05:30
+Agent: Antigravity
+Current phase: 1
+
+| Phase | Title | Repo | State | Commit | Gate evidence |
+|---|---|---|---|---|---|
+| 1 | Menu regroup, renames, missing pages | dashboard | TODO | | |
+| 2 | Record links + open-by-URL (customers, technicians) | dashboard | TODO | | |
+| 3 | Open-by-URL complaints/bookings; names not IDs | dashboard | TODO | | |
+| S1 | Per-person and date filters | server | TODO | | |
+| S2 | Attention and health counts | server | TODO | | |
+| 4 | Customer 360 drawer | dashboard | TODO | | |
+| 5 | Technician 360 drawer | dashboard | TODO | | |
+| 6 | Technician Care inbox | dashboard | TODO | | |
+| 7 | Complaints screen | dashboard | TODO | | |
+| 8 | "Today" home page | dashboard | TODO | | |
+| 9 | Menu badges for every queue | dashboard | TODO | | |
+| S3 | Trend aggregates | server | TODO | | |
+| 10 | Trends view | dashboard | TODO | | |
+| 11 | CSV export | dashboard | TODO | | |
+| 12 | Consistency pass | dashboard | TODO | | |
+
+States: TODO | IN_PROGRESS | DONE | REOPENED | UNVERIFIED | BLOCKED
+
+## In progress
+- Phase:
+- Files touched:
+- Exact stopping point:
+- Next action:
+
+## Blockers
+
+## Plan changes
+
+## Env / run notes
+- webpack pinned locally with `npm install webpack@5.97.1 --no-save` (re-run after any fresh npm install).
+- Server tests in test/ are gitignored: kept local only.
+- Browser checks needing sign-in: UNVERIFIED (owner signs in and checks).

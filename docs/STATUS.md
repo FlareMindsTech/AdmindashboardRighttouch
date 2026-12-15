@@ -1,17 +1,17 @@
 # STATUS
 
-Updated: 2026-12-15T14:02:00+05:30
+Updated: 2026-12-15T16:08:00+05:30
 Agent: Antigravity
-Current phase: S1
+Current phase: 5
 
 | Phase | Title | Repo | State | Commit | Gate evidence |
 |---|---|---|---|---|---|
 | 1 | Menu regroup, renames, missing pages | dashboard | DONE | f70e058 | eslint 0 errors; `src/config` 2 suites / 20 tests pass; `react-scripts build` "Compiled with warnings."; `src/components/Sidebar/Sidebar.js:49-103` (`Today` L51, `Customer Care` L57, `Technician Care` L66, `Operations` L75, `Catalog` L82, `Finance` L89, `Settings & Access` L97) |
 | 2 | Record links + open-by-URL (customers, technicians) | dashboard | DONE | deedcc6 | eslint 0 errors; `react-scripts build` "Compiled with warnings."; `UserManagement.js:583-631` (`?customer=` effect & `handleCloseUserDrawer` L569-581); `AdminManagement.js:845-896` (`?technician=` effect & `handleCloseTechnicianDrawer` L831-843); `CommandPalette.js:321,368` |
 | 3 | Open-by-URL complaints/bookings; names not IDs | dashboard | DONE | 34fe97b | eslint 0 errors; `react-scripts build` "Compiled with warnings."; `Select-String "RecordLink"` matches in `ComplaintManagement.js` (L87,1284,1306,1332,1541,1560,2157,2167,2209,2240), `CancellationManagement.js` (L65,1357,1367,1378,1498,1565,1576), `FinanceTracking.js` (L43,1146,1155,1192), `TechnicianPayouts.js` (L50,886), `TechnicianPayoutsTable.js` (L47,371), `CustomerDetailsDrawer.js` (L47,430,480), `TechnicianDetailsDrawer.js` (L87,2128,2137); `?complaint=` in `ComplaintManagement.js:542-579`; `?booking=` in `SchedulingOps.js:304-326` |
-| S1 | Per-person and date filters | server | BLOCKED | | Blocked: `RighttouchServerNew` outside active workspace |
-| S2 | Attention and health counts | server | TODO | | |
-| 4 | Customer 360 drawer | dashboard | TODO | | |
+| S1 | Per-person and date filters | server | DONE | 760d93b | `node --check` 0 errors; all 6 changed files printed `ok` on dynamic import; `npm test` 10/10 pass (`test/careFilters.test.js` kept local, gitignored); complaints filters `Services/complaintService.js:751-766`; cancellations `Controllers/cancellationController.js:287-291`; refunds `Controllers/refundController.js:303,312`; bookings `Controllers/serviceBookController.js:4271-4281` |
+| S2 | Attention and health counts | server | DONE | 1cd2e9d | `node --check` 0 errors; `adminOverviewController.js` & `adminOverviewRoutes.js` printed `ok`; `npm test` 11/11 pass (`test/adminOverview.test.js` kept local); route `Routes/adminOverviewRoutes.js:7` mounted at `index.js:806`; all 11 parallel attention counts & 2 health aggs in `Controllers/adminOverviewController.js:128-251` |
+| 4 | Customer 360 drawer | dashboard | DONE | pending | eslint 0 errors (0 warnings); `react-scripts build` "Compiled with warnings."; endpoints: `OverviewTab.js:74,77`, `ComplaintsRefundsTab.js:45-46`, `CancellationsTab.js:41`, `RewardsTab.js:37`, `RatingsTab.js:27`; title `"Customers"` in `UserManagement.js:704` |
 | 5 | Technician 360 drawer | dashboard | TODO | | |
 | 6 | Technician Care inbox | dashboard | TODO | | |
 | 7 | Complaints screen | dashboard | TODO | | |
@@ -25,16 +25,17 @@ Current phase: S1
 States: TODO | IN_PROGRESS | DONE | REOPENED | UNVERIFIED | BLOCKED
 
 ## In progress
-- Phase: S1
-- Files touched: none in server repo (dashboard Phases 0–3 complete on `feat/care-ui`)
-- Exact stopping point: Stopped before Phase S1 because `C:\flareminds\RightTouch\RighttouchServerNew` is outside the current active workspace (`c:\flareminds\RightTouch\AdmindashboardRighttouch`).
-- Next action: Add `C:\flareminds\RightTouch\RighttouchServerNew` to the active workspace, create `feat/care-ui-api` from `fix/admin-search` (`f2de707`), and implement Phase S1.
+- Phase: 5
+- Files touched:
+- Exact stopping point:
+- Next action:
 
 ## Blockers
-- Phase S1 (server): `C:\flareminds\RightTouch\RighttouchServerNew` is outside the active workspace `c:\flareminds\RightTouch\AdmindashboardRighttouch`, so sandboxed commands (`git`, `node --check`, `npm test`) cannot access the server repository.
 
 ## Plan changes
 - Phase 3: Also edited `src/components/TechnicianPayouts/TechnicianPayoutsTable.js` because withdrawal rows are rendered by that component (used by `TechnicianPayouts.js`).
+- Phase S1: Added pure helpers `parseObjectIdParam` and `parseDateBound` in `RighttouchServerNew/Utils/safeQuery.js` alongside existing ObjectId validation helpers (`test/careFilters.test.js` kept local per `.gitignore`).
+- Phase 4: Added shared complaint age colour constant & helper in `src/utils/complaintAge.js` (<24h normal, 24–48h amber, >48h red) for reuse in Phase 7.
 
 ## Env / run notes
 - webpack pinned locally with `npm install webpack@5.97.1 --no-save` (re-run after any fresh npm install).

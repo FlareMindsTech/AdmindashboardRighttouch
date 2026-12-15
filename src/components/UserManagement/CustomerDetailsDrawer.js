@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Drawer,
   DrawerOverlay,
@@ -31,20 +32,26 @@ import {
   FaUsers,
   FaPhoneAlt,
   FaEnvelope,
-  FaMapMarkerAlt,
   FaCalendarAlt,
   FaCheck,
   FaCopy,
   FaCalendarCheck,
-  FaWallet,
   FaTools,
-  FaClock,
   FaTrash,
-  FaCheckCircle,
-  FaTimesCircle,
+  FaExclamationTriangle,
+  FaBan,
+  FaGift,
+  FaStar,
 } from "react-icons/fa";
 import StatusBadge from "components/common/StatusBadge";
 import RecordLink from "components/common/RecordLink";
+import { EmptyState } from "components/common";
+import { bookingUrl } from "utils/recordLinks";
+import OverviewTab from "./customer360/OverviewTab";
+import ComplaintsRefundsTab from "./customer360/ComplaintsRefundsTab";
+import CancellationsTab from "./customer360/CancellationsTab";
+import RewardsTab from "./customer360/RewardsTab";
+import RatingsTab from "./customer360/RatingsTab";
 import {
   getUserDisplayName,
   getUserDisplayEmail,
@@ -64,13 +71,19 @@ export default function CustomerDetailsDrawer({
   const [copiedId, setCopiedId] = useState(false);
   const [copiedPhone, setCopiedPhone] = useState(false);
   const [activeTab, setActiveTab] = useState(0);
+  const navigate = useNavigate();
+
+  const userId = selectedUser?._id || selectedUser?.id || "";
+
+  useEffect(() => {
+    setActiveTab(0);
+  }, [userId]);
 
   if (!selectedUser) return null;
 
   const userName = getUserDisplayName(selectedUser);
   const userEmail = getUserDisplayEmail(selectedUser);
   const userPhone = getUserDisplayPhone(selectedUser);
-  const userId = selectedUser._id || selectedUser.id || "";
   const shortId = userId ? String(userId).slice(-8).toUpperCase() : "UNKNOWN";
 
   // Match all bookings for this customer
@@ -105,9 +118,6 @@ export default function CustomerDetailsDrawer({
       setTimeout(() => setCopiedPhone(false), 2000);
     }
   };
-
-  // Addresses
-  const savedAddresses = Array.isArray(selectedUser.addresses) ? selectedUser.addresses : [];
 
   return (
     <Drawer isOpen={isOpen} placement="right" onClose={onClose} size="lg">
@@ -211,157 +221,71 @@ export default function CustomerDetailsDrawer({
           >
             <TabList
               bg="white"
-              px={6}
+              px={4}
               borderBottom="1px solid"
               borderColor="gray.200"
               position="sticky"
               top={0}
               zIndex={5}
+              overflowX="auto"
+              whiteSpace="nowrap"
             >
-              <Tab fontWeight="bold" fontSize="xs" py={3}>
+              <Tab fontWeight="bold" fontSize="xs" py={3} flexShrink={0}>
                 <HStack spacing={1.5}>
-                  <FaUsers size="13px" />
-                  <Text>Profile & Addresses</Text>
+                  <FaUsers size="12px" />
+                  <Text>Overview</Text>
                 </HStack>
               </Tab>
-              <Tab fontWeight="bold" fontSize="xs" py={3}>
+              <Tab fontWeight="bold" fontSize="xs" py={3} flexShrink={0}>
                 <HStack spacing={1.5}>
-                  <FaCalendarCheck size="13px" />
+                  <FaCalendarCheck size="12px" />
                   <Text>Bookings ({userBookings.length})</Text>
                 </HStack>
               </Tab>
-              <Tab fontWeight="bold" fontSize="xs" py={3}>
+              <Tab fontWeight="bold" fontSize="xs" py={3} flexShrink={0}>
                 <HStack spacing={1.5}>
-                  <FaWallet size="13px" />
-                  <Text>Financials & LTV</Text>
+                  <FaExclamationTriangle size="12px" />
+                  <Text>Complaints &amp; refunds</Text>
+                </HStack>
+              </Tab>
+              <Tab fontWeight="bold" fontSize="xs" py={3} flexShrink={0}>
+                <HStack spacing={1.5}>
+                  <FaBan size="12px" />
+                  <Text>Cancellations</Text>
+                </HStack>
+              </Tab>
+              <Tab fontWeight="bold" fontSize="xs" py={3} flexShrink={0}>
+                <HStack spacing={1.5}>
+                  <FaGift size="12px" />
+                  <Text>Rewards</Text>
+                </HStack>
+              </Tab>
+              <Tab fontWeight="bold" fontSize="xs" py={3} flexShrink={0}>
+                <HStack spacing={1.5}>
+                  <FaStar size="12px" />
+                  <Text>Ratings</Text>
                 </HStack>
               </Tab>
             </TabList>
 
             <TabPanels p={5}>
-              {/* ==================== TAB 1: PROFILE & ADDRESSES ==================== */}
+              {/* ==================== TAB 1: OVERVIEW ==================== */}
               <TabPanel p={0}>
-                <VStack spacing={4} align="stretch">
-                  {/* Account Overview Card */}
-                  <Box p={4} bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" shadow="xs">
-                    <Text fontSize="xs" fontWeight="bold" color="gray.700" letterSpacing="wider" textTransform="uppercase" mb={3}>
-                      Customer Account Dossier
-                    </Text>
-                    <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3} fontSize="xs">
-                      <Box p={2.5} bg="gray.50" borderRadius="lg">
-                        <Text color="gray.500" fontSize="2xs">Full Name</Text>
-                        <Text fontWeight="semibold" color="gray.800" fontSize="sm">{userName}</Text>
-                      </Box>
-                      <Box p={2.5} bg="gray.50" borderRadius="lg">
-                        <Text color="gray.500" fontSize="2xs">Mobile Phone</Text>
-                        <Text fontWeight="semibold" color="gray.800" fontSize="sm">{userPhone}</Text>
-                      </Box>
-                      <Box p={2.5} bg="gray.50" borderRadius="lg">
-                        <Text color="gray.500" fontSize="2xs">Email Address</Text>
-                        <Text fontWeight="semibold" color="gray.800" fontSize="sm">{userEmail}</Text>
-                      </Box>
-                      <Box p={2.5} bg="gray.50" borderRadius="lg">
-                        <Text color="gray.500" fontSize="2xs">Gender</Text>
-                        <Text fontWeight="semibold" color="gray.800" fontSize="sm" textTransform="capitalize">
-                          {selectedUser.gender || selectedUser.profile?.gender || "Not specified"}
-                        </Text>
-                      </Box>
-                      <Box p={2.5} bg="gray.50" borderRadius="lg">
-                        <Text color="gray.500" fontSize="2xs">Registration Date</Text>
-                        <HStack spacing={1} color="gray.800" fontWeight="semibold" fontSize="sm" mt={0.5}>
-                          <FaCalendarAlt size="11px" color="#64748B" />
-                          <Text>
-                            {selectedUser.createdAt
-                              ? new Date(selectedUser.createdAt).toLocaleDateString("en-IN", {
-                                  day: "numeric",
-                                  month: "short",
-                                  year: "numeric",
-                                })
-                              : "N/A"}
-                          </Text>
-                        </HStack>
-                      </Box>
-                      <Box p={2.5} bg="gray.50" borderRadius="lg">
-                        <Text color="gray.500" fontSize="2xs">Last Login</Text>
-                        <HStack spacing={1} color="gray.800" fontWeight="semibold" fontSize="sm" mt={0.5}>
-                          <FaClock size="11px" color="#64748B" />
-                          <Text>
-                            {selectedUser.lastLoginAt
-                              ? new Date(selectedUser.lastLoginAt).toLocaleDateString("en-IN", {
-                                  day: "numeric",
-                                  month: "short",
-                                  year: "numeric",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                })
-                              : "No record"}
-                          </Text>
-                        </HStack>
-                      </Box>
-                    </SimpleGrid>
-                  </Box>
-
-                  {/* Customer Addresses Card */}
-                  <Box p={4} bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" shadow="xs">
-                    <Flex justify="space-between" align="center" mb={3}>
-                      <Flex align="center" gap={1.5}>
-                        <FaMapMarkerAlt size="12px" color="#008080" />
-                        <Text fontSize="xs" fontWeight="bold" color="gray.700" letterSpacing="wider" textTransform="uppercase">
-                          Customer Saved Addresses ({savedAddresses.length})
-                        </Text>
-                      </Flex>
-                    </Flex>
-
-                    {savedAddresses.length > 0 ? (
-                      <VStack spacing={2.5} align="stretch">
-                        {savedAddresses.map((addr, idx) => (
-                          <Box
-                            key={addr._id || idx}
-                            p={3}
-                            border="1px solid"
-                            borderColor="gray.200"
-                            borderRadius="lg"
-                            bg="gray.50"
-                          >
-                            <Flex justify="space-between" align="center" mb={1.5}>
-                              <HStack spacing={2}>
-                                <Badge colorScheme="teal" variant="subtle" fontSize="2xs" px={2} py={0.5} borderRadius="md">
-                                  {addr.label || `Address #${idx + 1}`}
-                                </Badge>
-                                {addr.isDefault && (
-                                  <Badge colorScheme="green" fontSize="2xs" px={1.5} py={0.5} borderRadius="md">
-                                    Default
-                                  </Badge>
-                                )}
-                              </HStack>
-                              {(addr.city || addr.state) && (
-                                <Text fontSize="2xs" fontWeight="bold" color="gray.600">
-                                  📍 {addr.city ? `${addr.city}, ` : ""}{addr.state || ""}
-                                </Text>
-                              )}
-                            </Flex>
-                            <Text fontSize="xs" color="gray.700" lineHeight="short">
-                              {addr.addressLine || addr.street || addr.address || "No address line"}
-                            </Text>
-                            <HStack spacing={3} mt={2} fontSize="2xs" color="gray.500">
-                              {addr.pincode && <Text>PIN: {addr.pincode}</Text>}
-                              {addr.phone && <Text>Alt Contact: {addr.phone}</Text>}
-                            </HStack>
-                          </Box>
-                        ))}
-                      </VStack>
-                    ) : (
-                      <Box p={4} bg="gray.50" borderRadius="lg" textAlign="center">
-                        <Text fontSize="xs" color="gray.500">
-                          No saved addresses on file. Address snapshots from service bookings will be used for dispatches.
-                        </Text>
-                      </Box>
-                    )}
-                  </Box>
-                </VStack>
+                <OverviewTab
+                  selectedUser={selectedUser}
+                  userId={userId}
+                  userName={userName}
+                  userPhone={userPhone}
+                  userEmail={userEmail}
+                  userBookings={userBookings}
+                  totalPaidAmount={totalPaidAmount}
+                  copiedPhone={copiedPhone}
+                  onCopyPhone={(phone) => handleCopy(phone, "phone")}
+                  onSelectTab={setActiveTab}
+                />
               </TabPanel>
 
-              {/* ==================== TAB 2: BOOKINGS & DISPATCHES ==================== */}
+              {/* ==================== TAB 2: BOOKINGS ==================== */}
               <TabPanel p={0}>
                 <VStack spacing={4} align="stretch">
                   {/* Summary Metric Ribbon */}
@@ -388,7 +312,8 @@ export default function CustomerDetailsDrawer({
                   {userBookings.length > 0 ? (
                     <VStack spacing={3} align="stretch">
                       {userBookings.map((booking, idx) => {
-                        const bId = booking._id || booking.id || `booking-${idx}`;
+                        const rawBookingId = booking._id || booking.id;
+                        const bId = rawBookingId || `booking-${idx}`;
                         const serviceName =
                           booking.serviceName ||
                           booking.serviceId?.serviceName ||
@@ -398,7 +323,6 @@ export default function CustomerDetailsDrawer({
                         const slot = booking.timeSlot || booking.slot || "Regular Slot";
                         const status = booking.status || "pending";
 
-                        // Technician allocation details
                         const techRecordId =
                           typeof booking.technicianId === "object" && booking.technicianId
                             ? booking.technicianId._id || booking.technicianId.id || ""
@@ -423,13 +347,18 @@ export default function CustomerDetailsDrawer({
                             border="1px solid"
                             borderColor="gray.200"
                             shadow="xs"
+                            cursor={rawBookingId ? "pointer" : "default"}
+                            _hover={rawBookingId ? { borderColor: "teal.400", shadow: "sm" } : undefined}
+                            onClick={() => {
+                              if (rawBookingId) navigate(bookingUrl(rawBookingId));
+                            }}
                           >
                             <Flex justify="space-between" align="flex-start" mb={2}>
                               <Box>
                                 <HStack spacing={2}>
                                   <RecordLink
                                     type="booking"
-                                    id={booking._id || booking.id}
+                                    id={rawBookingId}
                                     label={serviceName}
                                     fontWeight="bold"
                                     fontSize="sm"
@@ -469,7 +398,6 @@ export default function CustomerDetailsDrawer({
 
                             <Divider my={2.5} borderColor="gray.100" />
 
-                            {/* Assigned Technician Subcard */}
                             <Box p={2.5} bg="gray.50" borderRadius="lg" fontSize="xs">
                               <Flex justify="space-between" align="center">
                                 <Flex align="center" gap={2}>
@@ -492,16 +420,15 @@ export default function CustomerDetailsDrawer({
                                 </Flex>
                                 {techPhone && (
                                   <Text fontSize="2xs" color="gray.600" fontFamily="mono">
-                                    📞 {techPhone}
+                                    {techPhone}
                                   </Text>
                                 )}
                               </Flex>
                             </Box>
 
-                            {/* Booking Price & Address Snapshot */}
                             <Flex justify="space-between" align="center" mt={2.5} fontSize="2xs" color="gray.600">
                               <Text isTruncated maxW="280px">
-                                📍 {booking.address?.addressLine || booking.address?.city || "Customer Service Location"}
+                                {booking.address?.addressLine || booking.address?.city || "Customer Service Location"}
                               </Text>
                               <Text fontWeight="bold" fontSize="xs" color="teal.700">
                                 ₹{Number(booking.paidAmount || booking.totalAmount || 0).toLocaleString("en-IN")}
@@ -512,110 +439,33 @@ export default function CustomerDetailsDrawer({
                       })}
                     </VStack>
                   ) : (
-                    <Box p={8} bg="white" borderRadius="xl" textAlign="center" border="1px dashed" borderColor="gray.300">
-                      <Icon as={FaCalendarAlt} color="gray.300" boxSize={8} mb={2} />
-                      <Text fontSize="sm" fontWeight="bold" color="gray.600">No Service Bookings</Text>
-                      <Text fontSize="xs" color="gray.500">This customer has not placed any service orders yet.</Text>
-                    </Box>
+                    <EmptyState
+                      icon={FaCalendarAlt}
+                      title="No Service Bookings"
+                      description="This customer has not placed any service orders yet."
+                    />
                   )}
                 </VStack>
               </TabPanel>
 
-              {/* ==================== TAB 3: FINANCIALS & LTV ==================== */}
+              {/* ==================== TAB 3: COMPLAINTS & REFUNDS ==================== */}
               <TabPanel p={0}>
-                <VStack spacing={4} align="stretch">
-                  {/* Financial KPI Banner */}
-                  <Box p={4} bg="teal.50" borderRadius="xl" border="1px solid" borderColor="teal.200">
-                    <Flex justify="space-between" align="center">
-                      <Box>
-                        <Text fontSize="2xs" fontWeight="bold" color="teal.700" textTransform="uppercase">
-                          Customer Lifetime Value (LTV)
-                        </Text>
-                        <Text fontSize="2xl" fontWeight="black" color="teal.800" mt={0.5}>
-                          ₹{Number(totalPaidAmount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-                        </Text>
-                      </Box>
-                      <Box textAlign="right">
-                        <Text fontSize="2xs" color="teal.600" fontWeight="medium">
-                          {successfulBookings.length} of {userBookings.length} orders paid
-                        </Text>
-                        <Badge colorScheme="teal" fontSize="2xs" px={2} py={0.5} borderRadius="md" mt={1}>
-                          Verified Customer
-                        </Badge>
-                      </Box>
-                    </Flex>
-                  </Box>
+                <ComplaintsRefundsTab customerId={userId} />
+              </TabPanel>
 
-                  {/* Payment History List */}
-                  <Box p={4} bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200" shadow="xs">
-                    <Text fontSize="xs" fontWeight="bold" color="gray.700" letterSpacing="wider" textTransform="uppercase" mb={3}>
-                      Payment & Invoice Records
-                    </Text>
+              {/* ==================== TAB 4: CANCELLATIONS ==================== */}
+              <TabPanel p={0}>
+                <CancellationsTab customerId={userId} />
+              </TabPanel>
 
-                    {userBookings.length > 0 ? (
-                      <VStack spacing={2.5} align="stretch">
-                        {userBookings.map((b, idx) => {
-                          const isPaid = b.paymentStatus === "paid" || b.paymentStatus === "success";
-                          const bId = b._id || b.id || idx;
-                          const amount = b.paidAmount || b.totalAmount || 0;
-                          const method = b.paymentMethod || b.paymentMode || "Online / UPI";
+              {/* ==================== TAB 5: REWARDS ==================== */}
+              <TabPanel p={0}>
+                <RewardsTab customerId={userId} />
+              </TabPanel>
 
-                          return (
-                            <Flex
-                              key={bId}
-                              p={3}
-                              justify="space-between"
-                              align="center"
-                              border="1px solid"
-                              borderColor="gray.200"
-                              borderRadius="lg"
-                              bg="gray.50"
-                            >
-                              <Box>
-                                <HStack spacing={2}>
-                                  <Text fontWeight="bold" fontSize="xs" color="gray.800">
-                                    {b.serviceName || b.serviceId?.serviceName || "Service Payment"}
-                                  </Text>
-                                  <Badge fontFamily="mono" fontSize="3xs" px={1.5} py={0.5} borderRadius="md">
-                                    #{String(bId).slice(-6).toUpperCase()}
-                                  </Badge>
-                                </HStack>
-                                <HStack spacing={2} fontSize="2xs" color="gray.500" mt={1}>
-                                  <Text>Mode: {method}</Text>
-                                  <Text>•</Text>
-                                  <Text>
-                                    {b.createdAt
-                                      ? new Date(b.createdAt).toLocaleDateString("en-IN", {
-                                          day: "numeric",
-                                          month: "short",
-                                          year: "numeric",
-                                        })
-                                      : "Date unavailable"}
-                                  </Text>
-                                </HStack>
-                              </Box>
-
-                              <Box textAlign="right">
-                                <Text fontWeight="extrabold" fontSize="sm" color={isPaid ? "green.600" : "orange.500"}>
-                                  ₹{Number(amount).toLocaleString("en-IN")}
-                                </Text>
-                                <StatusBadge
-                                  colorScheme={isPaid ? "green" : "orange"}
-                                  label={isPaid ? "Paid" : b.paymentStatus || "Pending"}
-                                  variant="subtle"
-                                />
-                              </Box>
-                            </Flex>
-                          );
-                        })}
-                      </VStack>
-                    ) : (
-                      <Box p={6} bg="gray.50" borderRadius="lg" textAlign="center">
-                        <Text fontSize="xs" color="gray.500">No payment transactions recorded for this customer.</Text>
-                      </Box>
-                    )}
-                  </Box>
-                </VStack>
+              {/* ==================== TAB 6: RATINGS ==================== */}
+              <TabPanel p={0}>
+                <RatingsTab customerId={userId} />
               </TabPanel>
             </TabPanels>
           </Tabs>

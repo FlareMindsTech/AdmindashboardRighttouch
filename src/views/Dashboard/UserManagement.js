@@ -32,7 +32,7 @@ import { setCustomerAccountStatus } from "views/utils/axiosInstance";
 import { getErrorMessage } from "errors/normalizeError";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
-import { TableSkeleton } from "components/common";
+import { PageHeader, TableSkeleton } from "components/common";
 import {
   DeleteUserModal,
   UserStatsCards,
@@ -721,6 +721,11 @@ export default function UserManagement() {
         pt={{ base: 1, md: 2 }}
         pb={{ base: 2, md: 3 }}
       >
+        <PageHeader
+          title="Customers"
+          subtitle="Customer profiles, bookings, complaints, cancellations, rewards, and ratings."
+          mb={3}
+        />
         <UserStatsCards
           stats={stats}
           isLoading={isLoading}

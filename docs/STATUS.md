@@ -1,8 +1,8 @@
 # STATUS
 
-Updated: 2026-12-15T11:10:00Z
+Updated: 2026-12-15T11:13:30Z
 Agent: Antigravity
-Current phase: 8
+Current phase: 9
 
 | Phase | Title | Repo | State | Commit | Gate evidence |
 |---|---|---|---|---|---|
@@ -14,8 +14,8 @@ Current phase: 8
 | 4 | Customer 360 drawer | dashboard | DONE | 2a960e5 | eslint 0 errors (0 warnings); `react-scripts build` "Compiled with warnings."; endpoints: `OverviewTab.js:74,77`, `ComplaintsRefundsTab.js:45-46`, `CancellationsTab.js:41`, `RewardsTab.js:37`, `RatingsTab.js:27`; title `"Customers"` in `UserManagement.js:704` |
 | 5 | Technician 360 drawer | dashboard | DONE | 593e8c3 | eslint 0 errors; `react-scripts build` "Compiled with warnings."; endpoints: `JobsTab.js:30`, `ReviewsTab.js:29`, `ComplaintsTab.js:36`, `PenaltiesTab.js:33`, `WalletPayoutsTab.js:42`, `RequestsTab.js:71,73`; permissions: `RequestsTab.js:39-45,231,275` (`hasActionPermission("technicians","manage_skills")` & `isOwnerRole`) |
 | 6 | Technician Care inbox | dashboard | DONE | 1d56a3b | eslint 0 errors; `src/config` 2 suites / 20 tests pass (`/technician-care` test in `accessPolicy.test.js:81-94`); `react-scripts build` "Compiled with warnings."; `TechnicianCare.js` embeds `SkillRequests` & `BankChangeRequests`, uses `DataTable` + `useAdminLiveSync` |
-| 7 | Complaints screen | dashboard | DONE | pending | eslint 0 errors (`ComplaintMetaBadges.js`, `ComplaintFiltersBar.js` 0 warnings; `ComplaintManagement.js` 0 new warnings); `react-scripts build` "Compiled with warnings."; `listComplaints` params (`assignedAdminId`, `from`, `to`, `districtId`, `overdue`, `category`, `status`, `search`) at `ComplaintManagement.js:327-347` |
-| 8 | "Today" home page | dashboard | TODO | | |
+| 7 | Complaints screen | dashboard | DONE | 50f23ba | eslint 0 errors (`ComplaintMetaBadges.js`, `ComplaintFiltersBar.js` 0 warnings; `ComplaintManagement.js` 0 new warnings); `react-scripts build` "Compiled with warnings."; `listComplaints` params (`assignedAdminId`, `from`, `to`, `districtId`, `overdue`, `category`, `status`, `search`) at `ComplaintManagement.js:327-347` |
+| 8 | "Today" home page | dashboard | DONE | pending | eslint 0 errors (0 warnings in `useAdminOverview.js`, `Dashboard.js`, `SchedulingOps.js`); `react-scripts build` "Compiled with warnings."; overview call `Dashboard.js:129` (`useAdminOverview(timeframe)`); targets `Dashboard.js:421,432,443,454,465,476` |
 | 9 | Menu badges for every queue | dashboard | TODO | | |
 | S3 | Trend aggregates | server | TODO | | |
 | 10 | Trends view | dashboard | TODO | | |
@@ -25,7 +25,7 @@ Current phase: 8
 States: TODO | IN_PROGRESS | DONE | REOPENED | UNVERIFIED | BLOCKED
 
 ## In progress
-- Phase: 8
+- Phase: 9
 - Files touched:
 - Exact stopping point:
 - Next action:
@@ -37,6 +37,7 @@ States: TODO | IN_PROGRESS | DONE | REOPENED | UNVERIFIED | BLOCKED
 - Phase S1: Added pure helpers `parseObjectIdParam` and `parseDateBound` in `RighttouchServerNew/Utils/safeQuery.js` alongside existing ObjectId validation helpers (`test/careFilters.test.js` kept local per `.gitignore`).
 - Phase 4: Added shared complaint age colour constant & helper in `src/utils/complaintAge.js` (<24h normal, 24–48h amber, >48h red) for reuse in Phase 7.
 - Phase 6: Created `src/api/overview.js` (`getAdminOverview`) in Phase 6 so `TechnicianCare.js` can read `attention` counts (reused in Phases 8–9); added `?kyc=` / `?workStatus=` support to `AdminManagement.js` and `?status=` support to `TechnicianPayouts.js` for "Open full list" links.
+- Phase 8: Added `?assignment=unassigned` and `?hasNoShow=true` URL query-param handling in `src/views/Dashboard/SchedulingOps.js` so Today attention cards open the matching filtered queue directly.
 
 ## Env / run notes
 - webpack pinned locally with `npm install webpack@5.97.1 --no-save` (re-run after any fresh npm install).

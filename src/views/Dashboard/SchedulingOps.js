@@ -310,6 +310,15 @@ export default function SchedulingOps() {
       setBookingSearch(decodeURIComponent(q));
       setBookingPage(1);
     }
+    const assignmentParam = params.get("assignment");
+    if (assignmentParam === "unassigned") {
+      setBookingScope("needs_action");
+      setBookingStatusFilter("UNASSIGNED");
+      setBookingPage(1);
+    } else if (params.get("hasNoShow") === "true") {
+      setBookingStatusFilter("NOSHOW");
+      setBookingPage(1);
+    }
     const bookingParam = params.get("booking");
     if (bookingParam) {
       lastUrlBookingRef.current = bookingParam;

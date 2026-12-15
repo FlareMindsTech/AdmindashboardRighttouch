@@ -1,5 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
+  Alert,
+  AlertIcon,
   Box,
   Flex,
   Heading,
@@ -11,11 +14,19 @@ import {
   Badge,
 } from "@chakra-ui/react";
 import {
+  FaBan,
   FaBoxOpen,
   FaCalendarCheck,
   FaCheckCircle,
+  FaExclamationTriangle,
+  FaIdCard,
   FaRupeeSign,
+  FaStar,
+  FaTimesCircle,
   FaTools,
+  FaUndoAlt,
+  FaUserClock,
+  FaWallet,
 } from "react-icons/fa";
 import { useAppDispatch, useAppSelector } from "store/hooks";
 import {
@@ -23,7 +34,9 @@ import {
   selectAssignedDistrictIds,
   selectAssignedDistricts,
   selectRole,
+  selectUser,
 } from "store/slices/authSlice";
+import { canAccessPath } from "config/accessPolicy";
 import {
   fetchCategories,
   fetchProducts,
@@ -41,7 +54,7 @@ import {
 } from "store/slices/bookingsSlice";
 import LoadingState from "components/common/LoadingState";
 import RefreshButton from "components/common/RefreshButton";
-import KpiTile from "components/Dashboard/KpiTile";
+import { KpiCard, PageHeader } from "components/common";
 import RevenueTrendCard from "components/Dashboard/RevenueTrendCard";
 import RevenueMixCard from "components/Dashboard/RevenueMixCard";
 import CategoryPerformancePanel from "components/Dashboard/CategoryPerformancePanel";
@@ -49,7 +62,6 @@ import RecentBookingsCard from "components/Dashboard/RecentBookingsCard";
 import {
   buildDomainAnalytics,
   buildMonthlyTrend,
-  formatCompactCurrency,
   formatCurrency,
   isActiveCatalogItem,
   percentChange,
@@ -65,11 +77,21 @@ import {
   ADMIN_TECHNICIAN_EVENT,
 } from "hooks/useAdminSocket";
 import { useAdminLiveSync } from "hooks/useAdminLiveSync";
+import useAdminOverview from "hooks/useAdminOverview";
+
+const TIMEFRAME_OPTIONS = [
+  { label: "Today", value: "today" },
+  { label: "7D", value: "7d" },
+  { label: "30D", value: "30d" },
+];
 
 
 export default function Dashboard() {
+  const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const userRole = useAppSelector(selectRole);
+  const authUser = useAppSelector(selectUser);
+  const subject = authUser || userRole;
   const isOwner = isOwnerRole(userRole);
   const assignedDistricts = useAppSelector(selectAssignedDistricts);
   const assignedDistrictIds = useAppSelector(selectAssignedDistrictIds);
@@ -96,15 +118,15 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(!hasExistingData);
   const [insights, setInsights] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [timeframe, setTimeframe] = useState("all");
+  const [timeframe, setTimeframe] = useState("today");
 
-  const TIMEFRAME_OPTIONS = [
-    { label: "Today", value: "today" },
-    { label: "7D", value: "7d" },
-    { label: "30D", value: "30d" },
-    { label: "90D", value: "90d" },
-    { label: "All", value: "all" },
-  ];
+  const {
+    attention,
+    health,
+    loading: overviewLoading,
+    error: overviewError,
+    refresh: refreshOverview,
+  } = useAdminOverview(timeframe);
 
   const handleRefresh = async () => {
     setIsRefreshing(true);
@@ -112,6 +134,7 @@ export default function Dashboard() {
       const [, insightData] = await Promise.all([
         dispatchDashboardData(true),
         isOwner ? fetchDashboardInsights(true) : Promise.resolve(null),
+        refreshOverview(),
       ]);
       setInsights(insightData);
     } catch (err) {
@@ -381,8 +404,135 @@ export default function Dashboard() {
       .slice(0, 8);
   }, [serviceBookings, productBookings, isOwner]);
 
-  if (loading) {
-    return <LoadingState label="Loading Dashboard..." />;
+  const attentionCards = useMemo(() => {
+    const overdueCount = attention?.overdueComplaints ?? 0;
+    const cards = [
+      {
+        key: "openComplaints",
+        title: "Open complaints",
+        value: (attention?.openComplaints ?? 0).toLocaleString("en-IN"),
+        delta: overdueCount > 0 ? `${overdueCount} overdue` : undefined,
+        deltaType: overdueCount > 0 ? "decrease" : "neutral",
+        footnote: overdueCount > 0 ? "Needs review" : "0 overdue",
+        icon: FaExclamationTriangle,
+        iconBg: overdueCount > 0 ? "red.50" : "orange.50",
+        iconColor: overdueCount > 0 ? "red.600" : "orange.600",
+        permissionPath: "/complaints",
+        to: "/owner/complaints?status=open",
+      },
+      {
+        key: "bookingsWaitingForTechnician",
+        title: "Bookings waiting for a technician",
+        value: (attention?.bookingsWaitingForTechnician ?? 0).toLocaleString("en-IN"),
+        footnote: "Unassigned dispatch queue",
+        icon: FaUserClock,
+        iconBg: "yellow.50",
+        iconColor: "yellow.700",
+        permissionPath: "/scheduling-ops",
+        to: "/owner/scheduling-ops?assignment=unassigned",
+      },
+      {
+        key: "failedOrNoShowToday",
+        title: "Failed / no-show today",
+        value: (attention?.failedOrNoShowToday ?? 0).toLocaleString("en-IN"),
+        footnote: "Expired or no-show claims",
+        icon: FaBan,
+        iconBg: "red.50",
+        iconColor: "red.600",
+        permissionPath: "/scheduling-ops",
+        to: "/owner/scheduling-ops?hasNoShow=true",
+      },
+      {
+        key: "pendingKyc",
+        title: "Pending KYC",
+        value: (attention?.pendingKyc ?? 0).toLocaleString("en-IN"),
+        footnote: "Technician verifications",
+        icon: FaIdCard,
+        iconBg: "blue.50",
+        iconColor: "blue.600",
+        permissionPath: "/admin-management",
+        to: "/owner/admin-management?kyc=pending",
+      },
+      {
+        key: "pendingWithdrawals",
+        title: "Pending withdrawals",
+        value: (attention?.pendingWithdrawals ?? 0).toLocaleString("en-IN"),
+        footnote: "Awaiting payout review",
+        icon: FaWallet,
+        iconBg: "purple.50",
+        iconColor: "purple.600",
+        permissionPath: "/technician-payouts",
+        to: "/owner/technician-payouts?status=requested",
+      },
+      {
+        key: "refundsToApprove",
+        title: "Refunds to approve",
+        value: (attention?.refundsToApprove ?? 0).toLocaleString("en-IN"),
+        footnote: "Pending approval queue",
+        icon: FaUndoAlt,
+        iconBg: "teal.50",
+        iconColor: "teal.700",
+        permissionPath: "/complaints",
+        to: "/owner/complaints?tab=refunds",
+      },
+    ];
+    return cards.filter((card) => canAccessPath(subject, card.permissionPath));
+  }, [attention, subject]);
+
+  const healthCards = useMemo(() => {
+    const bookingsCount = health?.bookings ?? 0;
+    const completedCount = health?.completed ?? 0;
+    const cancelledCount = health?.cancelled ?? 0;
+    const ratingCount = health?.ratingCount ?? 0;
+    const rangeLabel =
+      timeframe === "today" ? "Today" : timeframe === "7d" ? "Last 7 days" : "Last 30 days";
+    return [
+      {
+        key: "bookings",
+        title: "Bookings",
+        value: bookingsCount.toLocaleString("en-IN"),
+        footnote: `${completedCount.toLocaleString("en-IN")} completed (${rangeLabel})`,
+        icon: FaCalendarCheck,
+      },
+      {
+        key: "completionRate",
+        title: "Completion rate",
+        value: `${Number(health?.completionRate ?? 0).toFixed(1)}%`,
+        footnote: `${completedCount} of ${bookingsCount} bookings`,
+        icon: FaCheckCircle,
+        iconBg: "green.50",
+        iconColor: "green.600",
+      },
+      {
+        key: "averageRating",
+        title: "Average rating",
+        value: ratingCount > 0 ? Number(health?.averageRating ?? 0).toFixed(2) : "—",
+        footnote: `${ratingCount.toLocaleString("en-IN")} reviews`,
+        icon: FaStar,
+        iconBg: "yellow.50",
+        iconColor: "yellow.600",
+      },
+      {
+        key: "cancellationRate",
+        title: "Cancellation rate",
+        value: `${Number(health?.cancellationRate ?? 0).toFixed(1)}%`,
+        footnote: `${cancelledCount.toLocaleString("en-IN")} cancelled`,
+        icon: FaTimesCircle,
+        iconBg: "red.50",
+        iconColor: "red.600",
+      },
+      {
+        key: "revenue",
+        title: "Revenue",
+        value: formatCurrency((health?.revenuePaise || 0) / 100),
+        footnote: rangeLabel,
+        icon: FaRupeeSign,
+      },
+    ];
+  }, [health, timeframe]);
+
+  if (loading && overviewLoading) {
+    return <LoadingState label="Loading Today..." />;
   }
 
   return (
@@ -392,11 +542,7 @@ export default function Dashboard() {
       px={0}
     >
       <Stack spacing={{ base: 5, md: 6 }} maxW="1600px" mx="auto">
-        <Flex
-          justify="space-between"
-          align={{ base: "flex-start", md: "center" }}
-          direction={{ base: "column", md: "row" }}
-          gap={3}
+        <Box
           position={{ base: "static", md: "sticky" }}
           top={{ base: "0", md: "64px" }}
           zIndex="900"
@@ -404,142 +550,159 @@ export default function Dashboard() {
           pt={{ base: 1, md: 2 }}
           pb={{ base: 2, md: 3 }}
         >
-          <Box>
-            <HStack spacing={2.5} align="center">
-              <Heading size="md" color={textColor} fontWeight="800" letterSpacing="-0.02em">
-                {isOwner ? "Dashboard Overview" : "Operations Overview"}
-              </Heading>
-              <HStack
-                spacing={1.5}
-                px={2}
-                py={0.5}
-                borderRadius="full"
-                bg="teal.50"
-                border="1px solid"
-                borderColor="teal.200"
-              >
-                <Box boxSize="6px" borderRadius="full" bg="#10B981" />
-                <Text fontSize="2xs" fontWeight="700" color="#0F766E">
-                  Live
-                </Text>
-              </HStack>
-              {!isOwner && assignedDistricts.length > 0 && (
-                <Badge colorScheme="teal" borderRadius="full" px={2.5} py={0.5} fontSize="2xs">
-                  {assignedDistricts.map((d) => d.name).join(", ")}
-                </Badge>
-              )}
-            </HStack>
-            <Text fontSize="xs" color={subTextColor} mt={0.5}>
-              Live dispatch metrics, real-time demand, and revenue health
-            </Text>
-          </Box>
-
-          <HStack spacing={2.5} align="center" wrap="wrap">
-            {/* Timeframe Segmented Control (Wider, Spacious, Modern) */}
-            <HStack
-              bg="gray.100"
-              p={1}
-              borderRadius="10px"
-              spacing={1}
-              border="1px solid"
-              borderColor="gray.200"
-              boxShadow="xs"
-            >
-              {TIMEFRAME_OPTIONS.map((opt) => (
-                <Button
-                  key={opt.value}
-                  size="xs"
-                  h="30px"
-                  px={{ base: 3, md: 4 }}
-                  minW={{ base: "48px", md: "52px" }}
-                  borderRadius="8px"
-                  variant="unstyled"
-                  display="flex"
-                  alignItems="center"
-                  justifyContent="center"
-                  bg={timeframe === opt.value ? "white" : "transparent"}
-                  color={timeframe === opt.value ? "#0F766E" : "gray.600"}
-                  fontWeight={timeframe === opt.value ? "800" : "600"}
-                  fontSize="xs"
-                  boxShadow={timeframe === opt.value ? "0 2px 6px rgba(0, 0, 0, 0.08)" : "none"}
-                  onClick={() => setTimeframe(opt.value)}
-                  _hover={{
-                    color: timeframe === opt.value ? "#0F766E" : "gray.900",
-                    bg: timeframe === opt.value ? "white" : "whiteAlpha.600",
-                  }}
-                  transition="all 0.15s ease"
+          <PageHeader
+            title="Today"
+            subtitle="Live attention queue, operational health, and revenue trends"
+            mb={0}
+            badge={
+              <HStack spacing={2}>
+                <HStack
+                  spacing={1.5}
+                  px={2}
+                  py={0.5}
+                  borderRadius="full"
+                  bg="teal.50"
+                  border="1px solid"
+                  borderColor="teal.200"
                 >
-                  {opt.label}
-                </Button>
+                  <Box boxSize="6px" borderRadius="full" bg="#10B981" />
+                  <Text fontSize="2xs" fontWeight="700" color="#0F766E">
+                    Live
+                  </Text>
+                </HStack>
+                {!isOwner && assignedDistricts.length > 0 && (
+                  <Badge colorScheme="teal" borderRadius="full" px={2.5} py={0.5} fontSize="2xs">
+                    {assignedDistricts.map((d) => d.name).join(", ")}
+                  </Badge>
+                )}
+              </HStack>
+            }
+            actions={
+              <HStack spacing={2.5} align="center" wrap="wrap">
+                <HStack
+                  bg="gray.100"
+                  p={1}
+                  borderRadius="10px"
+                  spacing={1}
+                  border="1px solid"
+                  borderColor="gray.200"
+                  boxShadow="xs"
+                >
+                  {TIMEFRAME_OPTIONS.map((opt) => (
+                    <Button
+                      key={opt.value}
+                      size="xs"
+                      h="30px"
+                      px={{ base: 3, md: 4 }}
+                      minW={{ base: "48px", md: "52px" }}
+                      borderRadius="8px"
+                      variant="unstyled"
+                      display="flex"
+                      alignItems="center"
+                      justifyContent="center"
+                      bg={timeframe === opt.value ? "white" : "transparent"}
+                      color={timeframe === opt.value ? "#0F766E" : "gray.600"}
+                      fontWeight={timeframe === opt.value ? "800" : "600"}
+                      fontSize="xs"
+                      boxShadow={timeframe === opt.value ? "0 2px 6px rgba(0, 0, 0, 0.08)" : "none"}
+                      onClick={() => setTimeframe(opt.value)}
+                      _hover={{
+                        color: timeframe === opt.value ? "#0F766E" : "gray.900",
+                        bg: timeframe === opt.value ? "white" : "whiteAlpha.600",
+                      }}
+                      transition="all 0.15s ease"
+                    >
+                      {opt.label}
+                    </Button>
+                  ))}
+                </HStack>
+
+                <RefreshButton
+                  isLoading={isRefreshing}
+                  onClick={handleRefresh}
+                  label="Refresh"
+                  aria-label="Refresh dashboard"
+                />
+              </HStack>
+            }
+          />
+        </Box>
+
+        {overviewError && (
+          <Alert status="warning" borderRadius="12px" variant="left-accent">
+            <AlertIcon />
+            <Text fontSize="sm">{overviewError}</Text>
+          </Alert>
+        )}
+
+        {attentionCards.length > 0 && (
+          <Box>
+            <Heading
+              size="sm"
+              fontSize={{ base: "md", md: "lg" }}
+              fontWeight="800"
+              color={textColor}
+              letterSpacing="-0.02em"
+              mb={3}
+            >
+              Needs attention
+            </Heading>
+            <SimpleGrid
+              columns={{ base: 1, sm: 2, lg: 3, xl: 6 }}
+              spacing={{ base: 3, md: 4 }}
+            >
+              {attentionCards.map((card) => (
+                <KpiCard
+                  key={card.key}
+                  as="button"
+                  type="button"
+                  textAlign="left"
+                  w="100%"
+                  cursor="pointer"
+                  onClick={() => navigate(card.to)}
+                  _hover={{ borderColor: "teal.400", boxShadow: "sm" }}
+                  title={card.title}
+                  value={overviewLoading && !attention ? "—" : card.value}
+                  delta={card.delta}
+                  deltaType={card.deltaType}
+                  footnote={card.footnote}
+                  icon={card.icon}
+                  iconBg={card.iconBg}
+                  iconColor={card.iconColor}
+                />
               ))}
-            </HStack>
+            </SimpleGrid>
+          </Box>
+        )}
 
-            <RefreshButton
-              isLoading={isRefreshing}
-              onClick={handleRefresh}
-              label="Refresh"
-              aria-label="Refresh dashboard"
-            />
-          </HStack>
-        </Flex>
-
-        {isOwner ? (
+        <Box>
+          <Heading
+            size="sm"
+            fontSize={{ base: "md", md: "lg" }}
+            fontWeight="800"
+            color={textColor}
+            letterSpacing="-0.02em"
+            mb={3}
+          >
+            Health
+          </Heading>
           <SimpleGrid
             columns={{ base: 1, sm: 2, lg: 3, xl: 5 }}
             spacing={{ base: 3, md: 4 }}
           >
-            <KpiTile
-              label="Total Revenue"
-              value={formatCurrency(kpiData.totalRevenue)}
-              icon={FaRupeeSign}
-              subValue={`Svc ${formatCompactCurrency(
-                kpiData.serviceRevenue
-              )} · Prod ${formatCompactCurrency(kpiData.productRevenue)}`}
-              trend={kpiData.revenueTrend}
-            />
-            <KpiTile
-              label="Total Bookings"
-              value={kpiData.totalBookings.toLocaleString("en-IN")}
-              icon={FaCalendarCheck}
-              subValue={`${kpiData.serviceBookings} services · ${kpiData.productBookings} products`}
-              trend={kpiData.bookingsTrend}
-            />
-            <KpiTile
-              label="Paid Bookings"
-              value={kpiData.successPayments.toLocaleString("en-IN")}
-              icon={FaCheckCircle}
-              subValue={`${kpiData.successRate.toFixed(1)}% of all bookings paid`}
-              trend={kpiData.successTrend}
-            />
-            <KpiTile
-              label="Service Categories"
-              value={kpiData.serviceCategories.toLocaleString("en-IN")}
-              icon={FaTools}
-              subValue={`${kpiData.serviceBookings} service bookings`}
-            />
-            <KpiTile
-              label="Active Products"
-              value={kpiData.activeProducts.toLocaleString("en-IN")}
-              icon={FaBoxOpen}
-              subValue={`${catalog.total} total in catalogue`}
-            />
+            {healthCards.map((card) => (
+              <KpiCard
+                key={card.key}
+                title={card.title}
+                value={overviewLoading && !health ? "—" : card.value}
+                footnote={card.footnote}
+                icon={card.icon}
+                iconBg={card.iconBg}
+                iconColor={card.iconColor}
+              />
+            ))}
           </SimpleGrid>
-        ) : (
-          <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={{ base: 3, md: 4 }}>
-            <KpiTile
-              label="Service Bookings"
-              value={kpiData.serviceBookings.toLocaleString("en-IN")}
-              icon={FaCalendarCheck}
-              subValue={`${kpiData.serviceCategories} service categories`}
-            />
-            <KpiTile
-              label="Recent Activity"
-              value={recentActivity.length.toLocaleString("en-IN")}
-              icon={FaTools}
-              subValue="Latest service operations"
-            />
-          </SimpleGrid>
-        )}
+        </Box>
 
         {isOwner && (
           <>

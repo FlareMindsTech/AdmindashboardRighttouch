@@ -62,6 +62,7 @@ import {
   EmptyState,
   KpiCard,
   PageHeader,
+  RecordLink,
   SectionCard,
   SegmentedTabs,
 } from "components/common";
@@ -1367,12 +1368,37 @@ function CancellationManagementContent() {
                     onClick={() => openDetail(item)}
                   >
                     <Td py={3.5}>
-                      <Text fontWeight="800" fontSize="sm" color="teal.700">
-                        #{item.bookingCode}
-                      </Text>
-                      <Text fontSize="xs" color="gray.500" noOfLines={1} maxW="220px">
-                        {item.customerName}
-                      </Text>
+                      <RecordLink
+                        type="customer"
+                        id={item.customerId?._id || item.customerId}
+                        label={item.customerName || "Customer"}
+                        fontWeight="700"
+                        fontSize="sm"
+                        noOfLines={1}
+                        maxW="220px"
+                      />
+                      <Box>
+                        <RecordLink
+                          type="booking"
+                          id={item.bookingId}
+                          label={`#${item.bookingCode}`}
+                          fontSize="xs"
+                          fontFamily="mono"
+                          color="gray.500"
+                        />
+                      </Box>
+                      {item.technicianName && (
+                        <Box>
+                          <RecordLink
+                            type="technician"
+                            id={item.technicianId?._id || item.technicianId}
+                            label={item.technicianName}
+                            fontSize="2xs"
+                            color="gray.500"
+                            noOfLines={1}
+                          />
+                        </Box>
+                      )}
                     </Td>
 
                     <Td py={3.5}>
@@ -1483,9 +1509,13 @@ function CancellationManagementContent() {
                 <Text fontSize="2xs" color="gray.500" fontWeight="700">
                   Cancellation
                 </Text>
-                <Text fontSize="lg" fontWeight="900" color="gray.900">
-                  #{detail?.bookingCode || "—"}
-                </Text>
+                <RecordLink
+                  type="booking"
+                  id={detail?.bookingId}
+                  label={`#${detail?.bookingCode || "—"}`}
+                  fontSize="lg"
+                  fontWeight="900"
+                />
               </Box>
               {detailRefundMeta ? (
                 <Badge
@@ -1543,7 +1573,28 @@ function CancellationManagementContent() {
                   <Text fontSize="xs" fontWeight="800" color="gray.500" textTransform="uppercase" mb={2}>
                     Customer & service
                   </Text>
-                  <DetailRow label="Customer" value={detail.customerName} />
+                  <DetailRow
+                    label="Customer"
+                    value={
+                      <RecordLink
+                        type="customer"
+                        id={detail.customerId?._id || detail.customerId}
+                        label={detail.customerName}
+                      />
+                    }
+                  />
+                  {detail.technicianName && (
+                    <DetailRow
+                      label="Technician"
+                      value={
+                        <RecordLink
+                          type="technician"
+                          id={detail.technicianId?._id || detail.technicianId}
+                          label={detail.technicianName}
+                        />
+                      }
+                    />
+                  )}
                   <DetailRow label="Mobile" value={detail.customerMobile} />
                   <DetailRow label="Service" value={detail.serviceName} />
                   <DetailRow label="Scheduled" value={formatDate(detail.scheduledAt)} />

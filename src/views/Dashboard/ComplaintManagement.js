@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Box,
   Flex,
@@ -83,7 +84,7 @@ import { useAppToast, ErrorState } from "components/feedback";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
 import Card from "components/Card/Card.js";
-import { TableSkeleton, KpiCard, PageHeader } from "components/common";
+import { TableSkeleton, KpiCard, PageHeader, RecordLink } from "components/common";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
 import TablePagination from "components/common/TablePagination";
 import {
@@ -217,6 +218,11 @@ export default function ComplaintManagement() {
   });
   const [tabSummary, setTabSummary] = useState(null);
   const [copiedKey, setCopiedKey] = useState("");
+
+  const location = useLocation();
+  const navigate = useNavigate();
+  const lastUrlComplaintRef = useRef(null);
+  const openComplaintDrawerRef = useRef(null);
 
   // Drawer detail state
   const [selectedComplaint, setSelectedComplaint] = useState(null);
@@ -564,6 +570,44 @@ export default function ComplaintManagement() {
       setIsLoadingDetail(false);
     }
   };
+  openComplaintDrawerRef.current = openComplaintDrawer;
+
+  const handleCloseComplaintDrawer = useCallback(() => {
+    setIsDrawerOpen(false);
+    const params = new URLSearchParams(location.search);
+    if (params.has("complaint")) {
+      params.delete("complaint");
+      lastUrlComplaintRef.current = null;
+      const nextSearch = params.toString();
+      navigate(
+        { pathname: location.pathname, search: nextSearch ? `?${nextSearch}` : "" },
+        { replace: true }
+      );
+    }
+  }, [location.pathname, location.search, navigate]);
+
+  useEffect(() => {
+    const complaintId = new URLSearchParams(location.search).get("complaint");
+    if (!complaintId) {
+      if (lastUrlComplaintRef.current) {
+        lastUrlComplaintRef.current = null;
+        setIsDrawerOpen(false);
+      }
+      return;
+    }
+
+    if (
+      lastUrlComplaintRef.current === complaintId &&
+      isDrawerOpen &&
+      String(selectedComplaint?._id || "") === String(complaintId)
+    ) {
+      return;
+    }
+
+    lastUrlComplaintRef.current = complaintId;
+    const existing = complaints.find((c) => String(c._id || c.id) === String(complaintId));
+    openComplaintDrawerRef.current?.(existing || { _id: complaintId });
+  }, [location.search, complaints, isDrawerOpen, selectedComplaint]);
 
   // Reversal Recommendation (Admin / Owner)
   const handleRecommendReversal = async () => {
@@ -1265,9 +1309,14 @@ export default function ComplaintManagement() {
                       <HStack spacing={2}>
                         <Avatar size="2xs" name={custName} bg="teal.700" color="white" />
                         <VStack align="flex-start" spacing={0} minW={0}>
-                          <Text fontSize="xs" fontWeight="700" noOfLines={1}>
-                            {custName}
-                          </Text>
+                          <RecordLink
+                            type="customer"
+                            id={cust?._id || cust?.id || (typeof c.customerId === "string" ? c.customerId : "")}
+                            label={custName}
+                            fontSize="xs"
+                            fontWeight="700"
+                            noOfLines={1}
+                          />
                           {cust?.mobileNumber && (
                             <Text fontSize="3xs" color="gray.500" fontFamily="mono">
                               {cust.mobileNumber}
@@ -1282,9 +1331,14 @@ export default function ComplaintManagement() {
                       <HStack spacing={2}>
                         <Avatar size="2xs" name={techName} bg="orange.700" color="white" />
                         <VStack align="flex-start" spacing={0} minW={0}>
-                          <Text fontSize="xs" fontWeight="700" noOfLines={1}>
-                            {techName}
-                          </Text>
+                          <RecordLink
+                            type="technician"
+                            id={c.technicianId?._id || c.technicianId?.id || (typeof c.technicianId === "string" ? c.technicianId : "")}
+                            label={techName}
+                            fontSize="xs"
+                            fontWeight="700"
+                            noOfLines={1}
+                          />
                           {tech?.mobileNumber && (
                             <Text fontSize="3xs" color="gray.500" fontFamily="mono">
                               {tech.mobileNumber}
@@ -1303,9 +1357,14 @@ export default function ComplaintManagement() {
                             boxSize={2.5}
                             color={item.type === "PRODUCT" ? "purple.500" : "teal.500"}
                           />
-                          <Text fontSize="xs" fontWeight="700" noOfLines={1}>
-                            {item.name}
-                          </Text>
+                          <RecordLink
+                            type="booking"
+                            id={c.booking?._id || c.bookingId?._id || (typeof c.bookingId === "string" ? c.bookingId : "")}
+                            label={item.name}
+                            fontSize="xs"
+                            fontWeight="700"
+                            noOfLines={1}
+                          />
                         </HStack>
                         <Text fontSize="3xs" color="gray.500" fontFamily="mono">
                           Ref: #{String(item.ref).slice(-8)}
@@ -1503,9 +1562,18 @@ export default function ComplaintManagement() {
                       <Badge colorScheme="purple" fontSize="2xs" fontFamily="mono">
                         #{String(rId).slice(-8)}
                       </Badge>
-                      <Text fontSize="3xs" color="gray.500" fontFamily="mono">
-                        Booking: #{String(bookingId).slice(-8)}
-                      </Text>
+                      <HStack spacing={1}>
+                        <Text fontSize="3xs" color="gray.500" fontFamily="mono">
+                          Booking:
+                        </Text>
+                        <RecordLink
+                          type="booking"
+                          id={bookingId !== "—" ? bookingId : ""}
+                          label={`#${String(bookingId).slice(-8)}`}
+                          fontSize="3xs"
+                          fontFamily="mono"
+                        />
+                      </HStack>
                       <Badge
                         colorScheme={isManual ? "teal" : "blue"}
                         variant="subtle"
@@ -1517,9 +1585,13 @@ export default function ComplaintManagement() {
                   </Td>
 
                   <Td py={3.5}>
-                    <Text fontSize="xs" fontWeight="700">
-                      {customerName}
-                    </Text>
+                    <RecordLink
+                      type="customer"
+                      id={customer?._id || customer?.id || (typeof r.customerId === "string" ? r.customerId : "")}
+                      label={customerName}
+                      fontSize="xs"
+                      fontWeight="700"
+                    />
                     <Text fontSize="3xs" color="gray.500">
                       {customer?.mobileNumber || r.customerPhone || ""}
                     </Text>
@@ -1980,7 +2052,7 @@ export default function ComplaintManagement() {
         isOpen={isDrawerOpen}
         placement="right"
         size="lg"
-        onClose={() => setIsDrawerOpen(false)}
+        onClose={handleCloseComplaintDrawer}
       >
         <DrawerOverlay />
         <DrawerContent bg={isDark ? "gray.900" : "white"}>
@@ -2144,12 +2216,23 @@ export default function ComplaintManagement() {
                       <SimpleGrid columns={2} spacing={2} fontSize="xs">
                         <Box>
                           <Text color="gray.500">Item Name:</Text>
-                          <Text fontWeight="700">{item.name}</Text>
+                          <RecordLink
+                            type="booking"
+                            id={selectedComplaint.booking?._id || selectedComplaint.bookingId?._id || (typeof selectedComplaint.bookingId === "string" ? selectedComplaint.bookingId : "")}
+                            label={item.name}
+                            fontWeight="700"
+                          />
                         </Box>
                         <Box>
                           <Text color="gray.500">Booking / Order Ref:</Text>
                           <HStack spacing={1}>
-                            <Text fontFamily="mono" fontWeight="700">#{item.ref}</Text>
+                            <RecordLink
+                              type="booking"
+                              id={selectedComplaint.booking?._id || selectedComplaint.bookingId?._id || (typeof selectedComplaint.bookingId === "string" ? selectedComplaint.bookingId : "")}
+                              label={`#${item.ref}`}
+                              fontFamily="mono"
+                              fontWeight="700"
+                            />
                             {item.ref !== "—" && (
                               <IconButton
                                 size="2xs"
@@ -2185,11 +2268,19 @@ export default function ComplaintManagement() {
                           Customer
                         </Text>
                       </HStack>
-                      <Text fontSize="sm" fontWeight="700">
-                        {selectedComplaint.customerId
-                          ? `${selectedComplaint.customerId.fname || ""} ${selectedComplaint.customerId.lname || ""}`.trim()
-                          : selectedComplaint.reportedBy || "Customer"}
-                      </Text>
+                      <RecordLink
+                        type="customer"
+                        id={selectedComplaint.customerId?._id || selectedComplaint.customerId?.id || (typeof selectedComplaint.customerId === "string" ? selectedComplaint.customerId : "")}
+                        label={
+                          selectedComplaint.customerId
+                            ? `${selectedComplaint.customerId.fname || ""} ${selectedComplaint.customerId.lname || ""}`.trim() ||
+                              selectedComplaint.customerId.mobileNumber ||
+                              "Customer"
+                            : selectedComplaint.reportedBy || "Customer"
+                        }
+                        fontSize="sm"
+                        fontWeight="700"
+                      />
                       <Text fontSize="xs" color="gray.500">
                         {selectedComplaint.customerId?.mobileNumber || selectedComplaint.customerId?.phone || "No phone"}
                       </Text>
@@ -2208,11 +2299,19 @@ export default function ComplaintManagement() {
                           Assigned Technician
                         </Text>
                       </HStack>
-                      <Text fontSize="sm" fontWeight="700">
-                        {selectedComplaint.technicianId?.userId
-                          ? `${selectedComplaint.technicianId.userId.fname || ""} ${selectedComplaint.technicianId.userId.lname || ""}`.trim()
-                          : selectedComplaint.technicianName || "Unassigned"}
-                      </Text>
+                      <RecordLink
+                        type="technician"
+                        id={selectedComplaint.technicianId?._id || selectedComplaint.technicianId?.id || (typeof selectedComplaint.technicianId === "string" ? selectedComplaint.technicianId : "")}
+                        label={
+                          selectedComplaint.technicianId?.userId
+                            ? `${selectedComplaint.technicianId.userId.fname || ""} ${selectedComplaint.technicianId.userId.lname || ""}`.trim() ||
+                              selectedComplaint.technicianId.userId.mobileNumber ||
+                              "Technician"
+                            : selectedComplaint.technicianName || "Unassigned"
+                        }
+                        fontSize="sm"
+                        fontWeight="700"
+                      />
                       <Text fontSize="xs" color="gray.500">
                         {selectedComplaint.technicianId?.userId?.mobileNumber || "No phone"}
                       </Text>

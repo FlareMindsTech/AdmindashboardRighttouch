@@ -44,6 +44,7 @@ import {
   FaShieldAlt,
 } from "react-icons/fa";
 import StatusBadge from "components/common/StatusBadge";
+import RecordLink from "components/common/RecordLink";
 import PayoutStatusBadge from "./PayoutStatusBadge";
 import { formatInr } from "./FinancialBreakdown";
 import { normalizeWithdrawal } from "./withdrawalNormalize";
@@ -367,19 +368,14 @@ export default function TechnicianPayoutsTable({
                         />
                         <Box>
                           <HStack spacing={1.5}>
-                            <Text
-                              as="button"
-                              type="button"
-                              textAlign="left"
-                              aria-label={`Open wallet for ${techName}`}
+                            <RecordLink
+                              type="technician"
+                              id={resolvedTechId}
+                              label={techName}
                               fontSize="xs"
                               fontWeight="700"
-                              color={isDark ? "white" : "teal.700"}
                               noOfLines={1}
-                              _hover={{ textDecoration: "underline" }}
-                            >
-                              {techName}
-                            </Text>
+                            />
                             {techObj.payoutBlocked && (
                               <StatusBadge
                                 colorScheme="red"

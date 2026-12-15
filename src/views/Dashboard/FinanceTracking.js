@@ -40,7 +40,7 @@ import { useAppToast } from "components/feedback";
 import ErrorState from "components/feedback/ErrorState";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
-import { TableSkeleton } from "components/common";
+import { TableSkeleton, RecordLink } from "components/common";
 import TransactionDetailDrawer from "components/Finance/TransactionDetailDrawer";
 import { resolveLedgerPenaltyRupees } from "components/TechnicianPayouts/payoutPenalty";
 import { ADMIN_BOOKING_EVENT, ADMIN_FINANCE_EVENT } from "hooks/useAdminSocket";
@@ -1145,9 +1145,24 @@ export default function FinanceTracking() {
 
                                 <Td maxW="220px">
                                   <VStack align="flex-start" spacing={0.5}>
-                                    <Text fontSize="xs" fontWeight="700" color={isDark ? "white" : "gray.800"} noOfLines={1}>
-                                      {item.service || item.serviceName || "Service"}
-                                    </Text>
+                                    <RecordLink
+                                      type="booking"
+                                      id={bId}
+                                      label={item.service || item.serviceName || "Service"}
+                                      fontSize="xs"
+                                      fontWeight="700"
+                                      noOfLines={1}
+                                    />
+                                    {(item.customerName || item.customer) && (
+                                      <RecordLink
+                                        type="customer"
+                                        id={item.customerId?._id || item.customerId}
+                                        label={item.customerName || item.customer}
+                                        fontSize="3xs"
+                                        color="gray.600"
+                                        noOfLines={1}
+                                      />
+                                    )}
                                     {bId && (
                                       <HStack spacing={1}>
                                         <Text fontSize="3xs" color="gray.500" fontFamily="mono">
@@ -1176,9 +1191,14 @@ export default function FinanceTracking() {
                                 <Td maxW="160px">
                                   <HStack spacing={1.5}>
                                     <Icon as={FaUserTie} boxSize={3} color="gray.500" />
-                                    <Text fontSize="xs" fontWeight="600" color={isDark ? "gray.200" : "gray.700"} noOfLines={1}>
-                                      {item.technician || "Unassigned"}
-                                    </Text>
+                                    <RecordLink
+                                      type="technician"
+                                      id={item.technicianId?._id || item.technicianId}
+                                      label={item.technician || "Unassigned"}
+                                      fontSize="xs"
+                                      fontWeight="600"
+                                      noOfLines={1}
+                                    />
                                   </HStack>
                                 </Td>
 

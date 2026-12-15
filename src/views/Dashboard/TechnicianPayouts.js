@@ -47,6 +47,7 @@ import {
 import { MdFileDownload, MdArrowDropDown } from "react-icons/md";
 
 import RefreshButton from "components/common/RefreshButton";
+import RecordLink from "components/common/RecordLink";
 
 // Reusable TechnicianPayouts Components
 import {
@@ -900,7 +901,14 @@ export default function TechnicianPayouts() {
                         )}
                         {selectedTechFilter && (
                           <Tag size="sm" borderRadius="full" variant="subtle" colorScheme="blue">
-                            <TagLabel>Technician: {selectedTechDisplayName}</TagLabel>
+                            <TagLabel>
+                              Technician:{" "}
+                              <RecordLink
+                                type="technician"
+                                id={selectedTechFilter}
+                                label={selectedTechDisplayName}
+                              />
+                            </TagLabel>
                             <TagCloseButton onClick={() => setSelectedTechFilter("")} />
                           </Tag>
                         )}

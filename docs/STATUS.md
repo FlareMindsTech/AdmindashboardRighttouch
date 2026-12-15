@@ -1,14 +1,14 @@
 # STATUS
 
-Updated: 2026-12-15T13:56:00+05:30
+Updated: 2026-12-15T14:02:00+05:30
 Agent: Antigravity
-Current phase: 3
+Current phase: S1
 
 | Phase | Title | Repo | State | Commit | Gate evidence |
 |---|---|---|---|---|---|
 | 1 | Menu regroup, renames, missing pages | dashboard | DONE | f70e058 | eslint 0 errors; `src/config` 2 suites / 20 tests pass; `react-scripts build` "Compiled with warnings."; `src/components/Sidebar/Sidebar.js:49-103` (`Today` L51, `Customer Care` L57, `Technician Care` L66, `Operations` L75, `Catalog` L82, `Finance` L89, `Settings & Access` L97) |
-| 2 | Record links + open-by-URL (customers, technicians) | dashboard | DONE | pending | eslint 0 errors; `react-scripts build` "Compiled with warnings."; `UserManagement.js:583-631` (`?customer=` effect & `handleCloseUserDrawer` L569-581); `AdminManagement.js:845-896` (`?technician=` effect & `handleCloseTechnicianDrawer` L831-843); `CommandPalette.js:321,368` |
-| 3 | Open-by-URL complaints/bookings; names not IDs | dashboard | TODO | | |
+| 2 | Record links + open-by-URL (customers, technicians) | dashboard | DONE | deedcc6 | eslint 0 errors; `react-scripts build` "Compiled with warnings."; `UserManagement.js:583-631` (`?customer=` effect & `handleCloseUserDrawer` L569-581); `AdminManagement.js:845-896` (`?technician=` effect & `handleCloseTechnicianDrawer` L831-843); `CommandPalette.js:321,368` |
+| 3 | Open-by-URL complaints/bookings; names not IDs | dashboard | DONE | pending | eslint 0 errors; `react-scripts build` "Compiled with warnings."; `Select-String "RecordLink"` matches in `ComplaintManagement.js` (L87,1284,1306,1332,1541,1560,2157,2167,2209,2240), `CancellationManagement.js` (L65,1357,1367,1378,1498,1565,1576), `FinanceTracking.js` (L43,1146,1155,1192), `TechnicianPayouts.js` (L50,886), `TechnicianPayoutsTable.js` (L47,371), `CustomerDetailsDrawer.js` (L47,430,480), `TechnicianDetailsDrawer.js` (L87,2128,2137); `?complaint=` in `ComplaintManagement.js:542-579`; `?booking=` in `SchedulingOps.js:304-326` |
 | S1 | Per-person and date filters | server | TODO | | |
 | S2 | Attention and health counts | server | TODO | | |
 | 4 | Customer 360 drawer | dashboard | TODO | | |
@@ -33,6 +33,7 @@ States: TODO | IN_PROGRESS | DONE | REOPENED | UNVERIFIED | BLOCKED
 ## Blockers
 
 ## Plan changes
+- Phase 3: Also edited `src/components/TechnicianPayouts/TechnicianPayoutsTable.js` because withdrawal rows are rendered by that component (used by `TechnicianPayouts.js`).
 
 ## Env / run notes
 - webpack pinned locally with `npm install webpack@5.97.1 --no-save` (re-run after any fresh npm install).

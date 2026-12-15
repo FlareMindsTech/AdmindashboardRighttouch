@@ -44,6 +44,7 @@ import {
   FaTimesCircle,
 } from "react-icons/fa";
 import StatusBadge from "components/common/StatusBadge";
+import RecordLink from "components/common/RecordLink";
 import {
   getUserDisplayName,
   getUserDisplayEmail,
@@ -398,6 +399,12 @@ export default function CustomerDetailsDrawer({
                         const status = booking.status || "pending";
 
                         // Technician allocation details
+                        const techRecordId =
+                          typeof booking.technicianId === "object" && booking.technicianId
+                            ? booking.technicianId._id || booking.technicianId.id || ""
+                            : typeof booking.technicianId === "string"
+                            ? booking.technicianId
+                            : "";
                         const techObj =
                           typeof booking.technicianId === "object" && booking.technicianId
                             ? booking.technicianId.userId || booking.technicianId
@@ -420,9 +427,13 @@ export default function CustomerDetailsDrawer({
                             <Flex justify="space-between" align="flex-start" mb={2}>
                               <Box>
                                 <HStack spacing={2}>
-                                  <Text fontWeight="bold" fontSize="sm" color="gray.800">
-                                    {serviceName}
-                                  </Text>
+                                  <RecordLink
+                                    type="booking"
+                                    id={booking._id || booking.id}
+                                    label={serviceName}
+                                    fontWeight="bold"
+                                    fontSize="sm"
+                                  />
                                   <Badge fontFamily="mono" fontSize="3xs" px={1.5} py={0.5} borderRadius="md" colorScheme="gray">
                                     #{String(bId).slice(-6).toUpperCase()}
                                   </Badge>
@@ -463,9 +474,21 @@ export default function CustomerDetailsDrawer({
                               <Flex justify="space-between" align="center">
                                 <Flex align="center" gap={2}>
                                   <Icon as={FaTools} color={techName ? "teal.500" : "gray.400"} boxSize={3} />
-                                  <Text fontWeight="semibold" color={techName ? "gray.800" : "gray.500"}>
-                                    {techName ? `Tech: ${techName}` : "Technician: Unassigned / Pool"}
-                                  </Text>
+                                  {techName ? (
+                                    <Text fontWeight="semibold" color="gray.800">
+                                      Tech:{" "}
+                                      <RecordLink
+                                        type="technician"
+                                        id={techRecordId}
+                                        label={techName}
+                                        fontWeight="semibold"
+                                      />
+                                    </Text>
+                                  ) : (
+                                    <Text fontWeight="semibold" color="gray.500">
+                                      Technician: Unassigned / Pool
+                                    </Text>
+                                  )}
                                 </Flex>
                                 {techPhone && (
                                   <Text fontSize="2xs" color="gray.600" fontFamily="mono">

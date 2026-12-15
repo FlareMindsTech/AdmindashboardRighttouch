@@ -84,6 +84,7 @@ import {
 } from "store/slices/techniciansSlice";
 import { getKYCFullPII } from "views/utils/axiosInstance";
 import WorkStatusPrerequisitesModal, { evaluateWorkStatusEligibility } from "./WorkStatusPrerequisitesModal";
+import RecordLink from "components/common/RecordLink";
 
 import { getErrorMessage } from "errors/normalizeError";
 // Defense-in-depth masking for banking identifiers. The backend already masks
@@ -2109,6 +2110,11 @@ export default function TechnicianDetailsDrawer({
                         <VStack spacing={1} align="stretch">
                           {walletOverview.recentTransactions.slice(0, 5).map((txn) => {
                             const isCredit = txn.type === "credit";
+                            const txnBookingId =
+                              txn.bookingId?._id ||
+                              txn.bookingId ||
+                              (txn.referenceType === "booking" ? txn.referenceId : "");
+                            const txnCustomerId = txn.customerId?._id || txn.customerId || "";
                             return (
                               <Flex key={txn._id} justify="space-between" align="center" py={1} px={2} bg="gray.50" borderRadius="6px" fontSize="2xs">
                                 <HStack spacing={1.5}>
@@ -2118,6 +2124,23 @@ export default function TechnicianDetailsDrawer({
                                   <Text color="gray.700" fontWeight="medium">
                                     {txn.source ? txn.source.toUpperCase() : "TRANSACTION"}
                                   </Text>
+                                  {txnBookingId && (
+                                    <RecordLink
+                                      type="booking"
+                                      id={txnBookingId}
+                                      label={txn.bookingCode ? `#${txn.bookingCode}` : `#${String(txnBookingId).slice(-6).toUpperCase()}`}
+                                      fontSize="3xs"
+                                      fontFamily="mono"
+                                    />
+                                  )}
+                                  {(txnCustomerId || txn.customerName) && (
+                                    <RecordLink
+                                      type="customer"
+                                      id={txnCustomerId}
+                                      label={txn.customerName || "Customer"}
+                                      fontSize="3xs"
+                                    />
+                                  )}
                                 </HStack>
                                 <HStack spacing={2}>
                                   <Text fontWeight="bold" color={isCredit ? "green.600" : "red.600"}>

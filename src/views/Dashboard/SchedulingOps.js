@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   Portal,
   Alert,
@@ -296,16 +296,29 @@ export default function SchedulingOps() {
   const [bookingsLoading, setBookingsLoading] = useState(true);
   const [bookingsError, setBookingsError] = useState("");
   const location = useLocation();
+  const navigate = useNavigate();
+  const lastUrlBookingRef = useRef(null);
   const [bookingSearch, setBookingSearch] = useState(() => {
     const q = new URLSearchParams(location.search).get("search");
     return q ? decodeURIComponent(q) : "";
   });
 
   useEffect(() => {
-    const q = new URLSearchParams(location.search).get("search");
+    const params = new URLSearchParams(location.search);
+    const q = params.get("search");
     if (q !== null && q !== undefined) {
       setBookingSearch(decodeURIComponent(q));
       setBookingPage(1);
+    }
+    const bookingParam = params.get("booking");
+    if (bookingParam) {
+      lastUrlBookingRef.current = bookingParam;
+      setSelectedDrawerBookingId(String(bookingParam));
+      setIsDrawerOpen(true);
+    } else if (lastUrlBookingRef.current) {
+      lastUrlBookingRef.current = null;
+      setIsDrawerOpen(false);
+      setSelectedDrawerBookingId("");
     }
   }, [location.search]);
   const [bookingScope, setBookingScope] = useState("needs_action"); // 'needs_action' | 'history'
@@ -2390,6 +2403,16 @@ export default function SchedulingOps() {
         onClose={() => {
           setIsDrawerOpen(false);
           setSelectedDrawerBookingId("");
+          const params = new URLSearchParams(location.search);
+          if (params.has("booking")) {
+            params.delete("booking");
+            lastUrlBookingRef.current = null;
+            const nextSearch = params.toString();
+            navigate(
+              { pathname: location.pathname, search: nextSearch ? `?${nextSearch}` : "" },
+              { replace: true }
+            );
+          }
         }}
         bookingId={selectedDrawerBookingId}
         initialBooking={

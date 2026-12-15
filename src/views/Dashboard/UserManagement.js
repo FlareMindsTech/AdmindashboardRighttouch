@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { getUserByRoleAndId } from "api/users";
 import { useAppToast } from "components/feedback";
 import {
   Box,
@@ -251,6 +252,8 @@ export default function UserManagement() {
   const [isLoading, setIsLoading] = useState(false);
 
   const location = useLocation();
+  const navigate = useNavigate();
+  const lastUrlCustomerRef = useRef(null);
   // Granular Filter States
   const [searchTerm, setSearchTerm] = useState(() => {
     const q = new URLSearchParams(location.search).get("search");
@@ -583,6 +586,70 @@ export default function UserManagement() {
     setSelectedUser(user);
     setIsDrawerOpen(true);
   };
+
+  const handleCloseUserDrawer = useCallback(() => {
+    setIsDrawerOpen(false);
+    const params = new URLSearchParams(location.search);
+    if (params.has("customer")) {
+      params.delete("customer");
+      lastUrlCustomerRef.current = null;
+      const nextSearch = params.toString();
+      navigate(
+        { pathname: location.pathname, search: nextSearch ? `?${nextSearch}` : "" },
+        { replace: true }
+      );
+    }
+  }, [location.pathname, location.search, navigate]);
+
+  useEffect(() => {
+    const customerId = new URLSearchParams(location.search).get("customer");
+    if (!customerId) {
+      if (lastUrlCustomerRef.current) {
+        lastUrlCustomerRef.current = null;
+        setIsDrawerOpen(false);
+      }
+      return;
+    }
+
+    lastUrlCustomerRef.current = customerId;
+    const matched = userData.find(
+      (u) => String(u._id || u.id) === String(customerId)
+    );
+    if (matched) {
+      setSelectedUser(matched);
+      setIsDrawerOpen(true);
+      return;
+    }
+
+    if (!currentUser) return;
+
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await getUserByRoleAndId("Customer", customerId);
+      if (cancelled) return;
+      const resolved =
+        data?.result ||
+        data?.user ||
+        data?.data ||
+        (data?._id || data?.id ? data : null);
+      if (!error && resolved && (resolved._id || resolved.id)) {
+        setSelectedUser(resolved);
+        setIsDrawerOpen(true);
+      } else {
+        toast({
+          title: "Customer not found",
+          description: error || `No customer record found for ID ${customerId}.`,
+          status: "warning",
+          duration: 3000,
+          isClosable: true,
+        });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [location.search, userData, currentUser, toast]);
 
   const handleDeleteClick = (user) => {
     if (!isOwner) return;
@@ -1103,7 +1170,7 @@ export default function UserManagement() {
       {/* Unified Customer 360° Dossier Slide-Over Drawer */}
       <CustomerDetailsDrawer
         isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
+        onClose={handleCloseUserDrawer}
         selectedUser={selectedUser}
         allBookings={allBookings}
         isOwner={isOwner}

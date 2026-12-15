@@ -45,4 +45,5 @@ export { default as useUnsavedChangesGuard } from "./useUnsavedChangesGuard";
 export { default as TagInput } from "./TagInput";
 export { default as InlineStatusSwitch } from "./InlineStatusSwitch";
 export { default as MediaUploader } from "./MediaUploader";
+export { default as RecordLink } from "./RecordLink";
 

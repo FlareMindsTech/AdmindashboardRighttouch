@@ -67,6 +67,7 @@ import {
   selectServiceBookings,
 } from "store/slices/bookingsSlice";
 import { getAllTechnicians } from "api/technicians";
+import { customerUrl, technicianUrl } from "utils/recordLinks";
 
 const NAVIGATION_ITEMS = [
   { label: "Today", category: "Today", path: "/owner/dashboard", icon: MdDashboard },
@@ -309,15 +310,18 @@ export default function CommandPalette({ isOpen, onClose }) {
           .filter(Boolean)
           .join(" • ");
 
+        const techId = tech._id || tech.id;
         return {
-          id: `tech-${tech._id || name}`,
+          id: `tech-${techId || name}`,
           title: name,
           subtitle: details || "Technician Profile",
           category: "Technicians",
           badge: "Technician",
           badgeColor: "teal",
           icon: MdEngineering,
-          path: `/owner/admin-management?search=${encodeURIComponent(name || phone)}`,
+          path: techId
+            ? technicianUrl(techId)
+            : `/owner/admin-management?search=${encodeURIComponent(name || phone)}`,
         };
       });
 
@@ -354,15 +358,18 @@ export default function CommandPalette({ isOpen, onClose }) {
           .filter(Boolean)
           .join(" • ");
 
+        const custId = cust._id || cust.id;
         return {
-          id: `cust-${cust._id || name}`,
+          id: `cust-${custId || name}`,
           title: name,
           subtitle: details || "Customer Account",
           category: "Customers",
           badge: "Customer",
           badgeColor: "blue",
           icon: MdPeople,
-          path: `/owner/user-management?search=${encodeURIComponent(name || phone)}`,
+          path: custId
+            ? customerUrl(custId)
+            : `/owner/user-management?search=${encodeURIComponent(name || phone)}`,
         };
       });
 

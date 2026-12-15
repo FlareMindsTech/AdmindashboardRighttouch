@@ -44,7 +44,7 @@ import {
   WorkStatusPrerequisitesModal,
   evaluateWorkStatusEligibility,
 } from "components/AdminManagement";
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   FaSearch,
   FaEye,
@@ -62,6 +62,7 @@ import {
   FaChevronDown,
 } from "react-icons/fa";
 import { freezeTechnicianPayout } from "api/wallet";
+import { getTechnicianById } from "api/technicians";
 import DataTable from "components/common/DataTable";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
@@ -819,12 +820,80 @@ function AdminManagement() {
   const [isDetailsModalOpen, setIsDetailsModalOpen] = useState(false);
   const [selectedTechnician, setSelectedTechnician] = useState(null);
   const [drawerInitialTab, setDrawerInitialTab] = useState(0);
+  const lastUrlTechnicianRef = useRef(null);
 
   const handleOpenTechnicianDrawer = (tech, tab = 0) => {
     setSelectedTechnician(tech);
     setDrawerInitialTab(tab);
     setIsDetailsModalOpen(true);
   };
+
+  const handleCloseTechnicianDrawer = useCallback(() => {
+    setIsDetailsModalOpen(false);
+    const params = new URLSearchParams(location.search);
+    if (params.has("technician")) {
+      params.delete("technician");
+      lastUrlTechnicianRef.current = null;
+      const nextSearch = params.toString();
+      navigate(
+        { pathname: location.pathname, search: nextSearch ? `?${nextSearch}` : "" },
+        { replace: true }
+      );
+    }
+  }, [location.pathname, location.search, navigate]);
+
+  useEffect(() => {
+    const technicianId = new URLSearchParams(location.search).get("technician");
+    if (!technicianId) {
+      if (lastUrlTechnicianRef.current) {
+        lastUrlTechnicianRef.current = null;
+        setIsDetailsModalOpen(false);
+      }
+      return;
+    }
+
+    lastUrlTechnicianRef.current = technicianId;
+    const matched = adminData.find(
+      (t) => String(t._id || t.id) === String(technicianId)
+    );
+    if (matched) {
+      setSelectedTechnician(matched);
+      setDrawerInitialTab(0);
+      setIsDetailsModalOpen(true);
+      return;
+    }
+
+    if (!currentUser) return;
+
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await getTechnicianById(technicianId);
+      if (cancelled) return;
+      const resolved =
+        data?.result ||
+        data?.technician ||
+        data?.admin ||
+        data?.data ||
+        (data?._id || data?.id ? data : null);
+      if (!error && resolved && (resolved._id || resolved.id)) {
+        setSelectedTechnician(resolved);
+        setDrawerInitialTab(0);
+        setIsDetailsModalOpen(true);
+      } else {
+        toast({
+          title: "Technician not found",
+          description: error || `No technician record found for ID ${technicianId}.`,
+          status: "warning",
+          duration: 3000,
+          isClosable: true,
+        });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [location.search, adminData, currentUser, toast]);
 
   // Work Status Prerequisites Modal
   const [isWorkStatusPrereqModalOpen, setIsWorkStatusPrereqModalOpen] = useState(false);
@@ -2706,7 +2775,7 @@ function AdminManagement() {
       {/* TECHNICIAN 360° PROFILE & ALL-IN-ONE VERIFICATION SLIDE-OVER DRAWER */}
       <TechnicianDetailsDrawer
         isOpen={isDetailsModalOpen}
-        onClose={() => setIsDetailsModalOpen(false)}
+        onClose={handleCloseTechnicianDrawer}
         selectedTechnician={selectedTechnician}
         setSelectedTechnician={setSelectedTechnician}
         initialTab={drawerInitialTab}

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { useAppToast } from "components/feedback";
 import {
   Box,
@@ -133,8 +134,19 @@ export default function TechnicianPayouts() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadError, setLoadError] = useState(null);
 
+  const location = useLocation();
   // Selected Technician filter
-  const [selectedTechFilter, setSelectedTechFilter] = useState("");
+  const [selectedTechFilter, setSelectedTechFilter] = useState(
+    () => new URLSearchParams(location.search).get("technician") || ""
+  );
+
+  useEffect(() => {
+    const techParam = new URLSearchParams(location.search).get("technician");
+    if (techParam !== null) {
+      setSelectedTechFilter(techParam);
+      setPage(1);
+    }
+  }, [location.search]);
 
   // Tab & Filters State
   const [activeTabId, setActiveTabId] = useState("all");

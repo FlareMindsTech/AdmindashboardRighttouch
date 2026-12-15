@@ -67,6 +67,7 @@ import {
   FaChevronDown,
   FaWallet,
   FaMoneyBillWave,
+  FaGavel,
 } from "react-icons/fa";
 import { getTechnicianWalletOverview, freezeTechnicianPayout } from "api/wallet";
 import { MdOutlinePending, MdOutlineVerifiedUser, MdOutlineAccountBalance } from "react-icons/md";
@@ -85,6 +86,12 @@ import {
 import { getKYCFullPII } from "views/utils/axiosInstance";
 import WorkStatusPrerequisitesModal, { evaluateWorkStatusEligibility } from "./WorkStatusPrerequisitesModal";
 import RecordLink from "components/common/RecordLink";
+import JobsTab from "./technician360/JobsTab";
+import ReviewsTab from "./technician360/ReviewsTab";
+import ComplaintsTab from "./technician360/ComplaintsTab";
+import PenaltiesTab from "./technician360/PenaltiesTab";
+import WalletPayoutsTab from "./technician360/WalletPayoutsTab";
+import RequestsTab from "./technician360/RequestsTab";
 
 import { getErrorMessage } from "errors/normalizeError";
 // Defense-in-depth masking for banking identifiers. The backend already masks
@@ -1131,15 +1138,29 @@ export default function TechnicianDetailsDrawer({
             </Box>
 
             {/* STRUCTURED DETAILS & INLINE VERIFICATION TABS */}
-            <Tabs isLazy lazyBehavior="keepMounted" index={activeTab} onChange={(idx) => setActiveTab(idx)} variant="enclosed" colorScheme="teal" size="sm">
-              <TabList borderBottom="2px solid" borderColor="gray.100">
-                <Tab fontWeight="semibold">
+            <Tabs
+              key={selectedTechnician?._id}
+              isLazy
+              lazyBehavior="keepMounted"
+              index={activeTab}
+              onChange={(idx) => setActiveTab(idx)}
+              variant="enclosed"
+              colorScheme="teal"
+              size="sm"
+            >
+              <TabList
+                borderBottom="2px solid"
+                borderColor="gray.100"
+                overflowX="auto"
+                whiteSpace="nowrap"
+              >
+                <Tab fontWeight="semibold" flexShrink={0}>
                   <HStack spacing={1.5}>
                     <FaBriefcase size="12px" />
                     <Text>Skills & Operations</Text>
                   </HStack>
                 </Tab>
-                <Tab fontWeight="semibold">
+                <Tab fontWeight="semibold" flexShrink={0}>
                   <HStack spacing={1.5}>
                     <MdOutlineVerifiedUser size="14px" />
                     <Text>Gate 2: KYC Identity</Text>
@@ -1150,7 +1171,7 @@ export default function TechnicianDetailsDrawer({
                     )}
                   </HStack>
                 </Tab>
-                <Tab fontWeight="semibold">
+                <Tab fontWeight="semibold" flexShrink={0}>
                   <HStack spacing={1.5}>
                     <MdOutlineAccountBalance size="14px" />
                     <Text>Gate 3: Bank & Payouts</Text>
@@ -1159,6 +1180,42 @@ export default function TechnicianDetailsDrawer({
                         Action
                       </Badge>
                     )}
+                  </HStack>
+                </Tab>
+                <Tab fontWeight="semibold" flexShrink={0}>
+                  <HStack spacing={1.5}>
+                    <FaBriefcase size="12px" />
+                    <Text>Jobs</Text>
+                  </HStack>
+                </Tab>
+                <Tab fontWeight="semibold" flexShrink={0}>
+                  <HStack spacing={1.5}>
+                    <FaStar size="12px" />
+                    <Text>Reviews</Text>
+                  </HStack>
+                </Tab>
+                <Tab fontWeight="semibold" flexShrink={0}>
+                  <HStack spacing={1.5}>
+                    <FaExclamationTriangle size="12px" />
+                    <Text>Complaints</Text>
+                  </HStack>
+                </Tab>
+                <Tab fontWeight="semibold" flexShrink={0}>
+                  <HStack spacing={1.5}>
+                    <FaGavel size="12px" />
+                    <Text>Penalties</Text>
+                  </HStack>
+                </Tab>
+                <Tab fontWeight="semibold" flexShrink={0}>
+                  <HStack spacing={1.5}>
+                    <FaMoneyBillWave size="12px" />
+                    <Text>Wallet &amp; payouts</Text>
+                  </HStack>
+                </Tab>
+                <Tab fontWeight="semibold" flexShrink={0}>
+                  <HStack spacing={1.5}>
+                    <FaClipboardList size="12px" />
+                    <Text>Requests</Text>
                   </HStack>
                 </Tab>
               </TabList>
@@ -2436,6 +2493,39 @@ export default function TechnicianDetailsDrawer({
                       ) : null}
                     </Box>
                   </Box>
+                </TabPanel>
+
+                {/* ==================== TAB 4: JOBS ==================== */}
+                <TabPanel px={0} pt={3}>
+                  <JobsTab technicianId={selectedTechnician._id} />
+                </TabPanel>
+
+                {/* ==================== TAB 5: REVIEWS ==================== */}
+                <TabPanel px={0} pt={3}>
+                  <ReviewsTab technicianId={selectedTechnician._id} />
+                </TabPanel>
+
+                {/* ==================== TAB 6: COMPLAINTS ==================== */}
+                <TabPanel px={0} pt={3}>
+                  <ComplaintsTab technicianId={selectedTechnician._id} />
+                </TabPanel>
+
+                {/* ==================== TAB 7: PENALTIES ==================== */}
+                <TabPanel px={0} pt={3}>
+                  <PenaltiesTab technicianId={selectedTechnician._id} />
+                </TabPanel>
+
+                {/* ==================== TAB 8: WALLET & PAYOUTS ==================== */}
+                <TabPanel px={0} pt={3}>
+                  <WalletPayoutsTab technicianId={selectedTechnician._id} />
+                </TabPanel>
+
+                {/* ==================== TAB 9: REQUESTS ==================== */}
+                <TabPanel px={0} pt={3}>
+                  <RequestsTab
+                    technicianId={selectedTechnician._id}
+                    onDataChanged={onDataChanged}
+                  />
                 </TabPanel>
               </TabPanels>
             </Tabs>

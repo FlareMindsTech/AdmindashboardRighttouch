@@ -1,8 +1,8 @@
 # STATUS
 
-Updated: 2026-12-15T16:08:00+05:30
+Updated: 2026-12-15T16:18:00+05:30
 Agent: Antigravity
-Current phase: 5
+Current phase: 6
 
 | Phase | Title | Repo | State | Commit | Gate evidence |
 |---|---|---|---|---|---|
@@ -11,8 +11,8 @@ Current phase: 5
 | 3 | Open-by-URL complaints/bookings; names not IDs | dashboard | DONE | 34fe97b | eslint 0 errors; `react-scripts build` "Compiled with warnings."; `Select-String "RecordLink"` matches in `ComplaintManagement.js` (L87,1284,1306,1332,1541,1560,2157,2167,2209,2240), `CancellationManagement.js` (L65,1357,1367,1378,1498,1565,1576), `FinanceTracking.js` (L43,1146,1155,1192), `TechnicianPayouts.js` (L50,886), `TechnicianPayoutsTable.js` (L47,371), `CustomerDetailsDrawer.js` (L47,430,480), `TechnicianDetailsDrawer.js` (L87,2128,2137); `?complaint=` in `ComplaintManagement.js:542-579`; `?booking=` in `SchedulingOps.js:304-326` |
 | S1 | Per-person and date filters | server | DONE | 760d93b | `node --check` 0 errors; all 6 changed files printed `ok` on dynamic import; `npm test` 10/10 pass (`test/careFilters.test.js` kept local, gitignored); complaints filters `Services/complaintService.js:751-766`; cancellations `Controllers/cancellationController.js:287-291`; refunds `Controllers/refundController.js:303,312`; bookings `Controllers/serviceBookController.js:4271-4281` |
 | S2 | Attention and health counts | server | DONE | 1cd2e9d | `node --check` 0 errors; `adminOverviewController.js` & `adminOverviewRoutes.js` printed `ok`; `npm test` 11/11 pass (`test/adminOverview.test.js` kept local); route `Routes/adminOverviewRoutes.js:7` mounted at `index.js:806`; all 11 parallel attention counts & 2 health aggs in `Controllers/adminOverviewController.js:128-251` |
-| 4 | Customer 360 drawer | dashboard | DONE | pending | eslint 0 errors (0 warnings); `react-scripts build` "Compiled with warnings."; endpoints: `OverviewTab.js:74,77`, `ComplaintsRefundsTab.js:45-46`, `CancellationsTab.js:41`, `RewardsTab.js:37`, `RatingsTab.js:27`; title `"Customers"` in `UserManagement.js:704` |
-| 5 | Technician 360 drawer | dashboard | TODO | | |
+| 4 | Customer 360 drawer | dashboard | DONE | 6d5d18f | eslint 0 errors (0 warnings); `react-scripts build` "Compiled with warnings."; endpoints: `OverviewTab.js:74,77`, `ComplaintsRefundsTab.js:45-46`, `CancellationsTab.js:41`, `RewardsTab.js:37`, `RatingsTab.js:27`; title `"Customers"` in `UserManagement.js:704` |
+| 5 | Technician 360 drawer | dashboard | DONE | pending | eslint 0 errors; `react-scripts build` "Compiled with warnings."; endpoints: `JobsTab.js:30`, `ReviewsTab.js:29`, `ComplaintsTab.js:36`, `PenaltiesTab.js:33`, `WalletPayoutsTab.js:42`, `RequestsTab.js:71,73`; permissions: `RequestsTab.js:39-45,231,275` (`hasActionPermission("technicians","manage_skills")` & `isOwnerRole`) |
 | 6 | Technician Care inbox | dashboard | TODO | | |
 | 7 | Complaints screen | dashboard | TODO | | |
 | 8 | "Today" home page | dashboard | TODO | | |
@@ -25,7 +25,7 @@ Current phase: 5
 States: TODO | IN_PROGRESS | DONE | REOPENED | UNVERIFIED | BLOCKED
 
 ## In progress
-- Phase: 5
+- Phase: 6
 - Files touched:
 - Exact stopping point:
 - Next action:

@@ -1,8 +1,8 @@
 # STATUS
 
-Updated: 2026-12-15T16:35:00+05:30
+Updated: 2026-12-15T11:10:00Z
 Agent: Antigravity
-Current phase: 7
+Current phase: 8
 
 | Phase | Title | Repo | State | Commit | Gate evidence |
 |---|---|---|---|---|---|
@@ -13,8 +13,8 @@ Current phase: 7
 | S2 | Attention and health counts | server | DONE | 1cd2e9d | `node --check` 0 errors; `adminOverviewController.js` & `adminOverviewRoutes.js` printed `ok`; `npm test` 11/11 pass (`test/adminOverview.test.js` kept local); route `Routes/adminOverviewRoutes.js:7` mounted at `index.js:806`; all 11 parallel attention counts & 2 health aggs in `Controllers/adminOverviewController.js:128-251` |
 | 4 | Customer 360 drawer | dashboard | DONE | 2a960e5 | eslint 0 errors (0 warnings); `react-scripts build` "Compiled with warnings."; endpoints: `OverviewTab.js:74,77`, `ComplaintsRefundsTab.js:45-46`, `CancellationsTab.js:41`, `RewardsTab.js:37`, `RatingsTab.js:27`; title `"Customers"` in `UserManagement.js:704` |
 | 5 | Technician 360 drawer | dashboard | DONE | 593e8c3 | eslint 0 errors; `react-scripts build` "Compiled with warnings."; endpoints: `JobsTab.js:30`, `ReviewsTab.js:29`, `ComplaintsTab.js:36`, `PenaltiesTab.js:33`, `WalletPayoutsTab.js:42`, `RequestsTab.js:71,73`; permissions: `RequestsTab.js:39-45,231,275` (`hasActionPermission("technicians","manage_skills")` & `isOwnerRole`) |
-| 6 | Technician Care inbox | dashboard | DONE | pending | eslint 0 errors; `src/config` 2 suites / 20 tests pass (`/technician-care` test in `accessPolicy.test.js:81-94`); `react-scripts build` "Compiled with warnings."; `TechnicianCare.js` embeds `SkillRequests` & `BankChangeRequests`, uses `DataTable` + `useAdminLiveSync` |
-| 7 | Complaints screen | dashboard | TODO | | |
+| 6 | Technician Care inbox | dashboard | DONE | 1d56a3b | eslint 0 errors; `src/config` 2 suites / 20 tests pass (`/technician-care` test in `accessPolicy.test.js:81-94`); `react-scripts build` "Compiled with warnings."; `TechnicianCare.js` embeds `SkillRequests` & `BankChangeRequests`, uses `DataTable` + `useAdminLiveSync` |
+| 7 | Complaints screen | dashboard | DONE | pending | eslint 0 errors (`ComplaintMetaBadges.js`, `ComplaintFiltersBar.js` 0 warnings; `ComplaintManagement.js` 0 new warnings); `react-scripts build` "Compiled with warnings."; `listComplaints` params (`assignedAdminId`, `from`, `to`, `districtId`, `overdue`, `category`, `status`, `search`) at `ComplaintManagement.js:327-347` |
 | 8 | "Today" home page | dashboard | TODO | | |
 | 9 | Menu badges for every queue | dashboard | TODO | | |
 | S3 | Trend aggregates | server | TODO | | |
@@ -25,7 +25,7 @@ Current phase: 7
 States: TODO | IN_PROGRESS | DONE | REOPENED | UNVERIFIED | BLOCKED
 
 ## In progress
-- Phase: 7
+- Phase: 8
 - Files touched:
 - Exact stopping point:
 - Next action:

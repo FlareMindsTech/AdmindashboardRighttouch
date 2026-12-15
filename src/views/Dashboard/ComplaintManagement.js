@@ -14,9 +14,6 @@ import {
   Badge,
   IconButton,
   Input,
-  InputGroup,
-  InputLeftElement,
-  InputRightElement,
   Select,
   SimpleGrid,
   Heading,
@@ -55,7 +52,6 @@ import {
   Divider,
 } from "@chakra-ui/react";
 import {
-  FaSearch,
   FaUser,
   FaUserTie,
   FaShieldAlt,
@@ -114,6 +110,14 @@ import {
   assignComplaint,
 } from "api/refundsComplaints";
 import { listPrivilegedUsers } from "api/adminUsers";
+import { listDistricts } from "api/districts";
+import { getAdminAssignedDistrictIds } from "config/accessPolicy";
+import ComplaintFiltersBar from "components/complaints/ComplaintFiltersBar";
+import {
+  ComplaintAgeBadge,
+  ComplaintSeverityBadge,
+  ComplaintAssigneeCell,
+} from "components/complaints/ComplaintMetaBadges";
 import { useAppSelector } from "store/hooks";
 import { ADMIN_COMPLAINT_EVENT, ADMIN_FINANCE_EVENT } from "hooks/useAdminSocket";
 import { useAdminLiveSync } from "hooks/useAdminLiveSync";
@@ -208,6 +212,11 @@ export default function ComplaintManagement() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [overdueOnly, setOverdueOnly] = useState(false);
+  const [assignedFilter, setAssignedFilter] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [districtFilter, setDistrictFilter] = useState("");
+  const [districts, setDistricts] = useState([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(15);
   const [pagination, setPagination] = useState({
@@ -309,11 +318,21 @@ export default function ComplaintManagement() {
     try {
       if (!quiet) setIsLoading(true);
       setComplaintsError(null);
+      const assignedAdminParam =
+        assignedFilter === "mine"
+          ? user?._id || undefined
+          : assignedFilter === "unassigned"
+          ? "unassigned"
+          : undefined;
       const baseParams = {
         status: statusFilter === "all" ? "all" : statusFilter,
         search: debouncedSearch || undefined,
         category: categoryFilter || undefined,
         overdue: overdueOnly ? "true" : undefined,
+        assignedAdminId: assignedAdminParam,
+        from: fromDate || undefined,
+        to: toDate || undefined,
+        districtId: districtFilter || undefined,
       };
       const requests = [];
 
@@ -377,6 +396,11 @@ export default function ComplaintManagement() {
     statusFilter,
     categoryFilter,
     overdueOnly,
+    assignedFilter,
+    user?._id,
+    fromDate,
+    toDate,
+    districtFilter,
     toast,
   ]);
 
@@ -409,6 +433,60 @@ export default function ComplaintManagement() {
   useEffect(() => {
     loadAllData();
   }, [loadAllData]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const urlStatus = params.get("status");
+    const urlOverdue = params.get("overdue");
+    const urlAssigned = params.get("assignedAdminId");
+    const urlTab = params.get("tab");
+
+    if (urlStatus) {
+      setStatusFilter(urlStatus);
+      setCurrentPage(1);
+    }
+    if (urlOverdue === "true") {
+      setOverdueOnly(true);
+      setCurrentPage(1);
+    }
+    if (urlAssigned === "unassigned") {
+      setAssignedFilter("unassigned");
+      setCurrentPage(1);
+    } else if (urlAssigned && user?._id && String(urlAssigned) === String(user._id)) {
+      setAssignedFilter("mine");
+      setCurrentPage(1);
+    }
+    if (urlTab === "refunds") {
+      setActiveTab(5);
+    }
+  }, [location.search, user?._id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await listDistricts({ page: 1, limit: 200 });
+        const payload = apiData(res) || {};
+        const items =
+          payload.result?.districts ||
+          payload.districts ||
+          payload.result?.items ||
+          payload.items ||
+          (Array.isArray(payload.result) ? payload.result : []);
+        const assignedIds = getAdminAssignedDistrictIds(user);
+        const scoped =
+          !isOwner && assignedIds.length > 0
+            ? items.filter((d) => assignedIds.includes(String(d._id || d.id)))
+            : items;
+        if (!cancelled) setDistricts(scoped);
+      } catch {
+        if (!cancelled) setDistricts([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOwner, user]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1192,7 +1270,7 @@ export default function ComplaintManagement() {
 
   // Helper render for complaint table
   const renderComplaintTable = (list, entityTypeLabel) => {
-    if (isLoading) return <TableSkeleton rows={8} columns={7} />;
+    if (isLoading) return <TableSkeleton rows={8} columns={11} />;
     if (complaintsError) {
       return (
         <Box py={8}>
@@ -1239,6 +1317,9 @@ export default function ComplaintManagement() {
                 <Th py={3.5} fontSize="2xs">TECHNICIAN</Th>
                 <Th py={3.5} fontSize="2xs">RELATED ITEM / REF</Th>
                 <Th py={3.5} fontSize="2xs">CATEGORY</Th>
+                <Th py={3.5} fontSize="2xs">PRIORITY</Th>
+                <Th py={3.5} fontSize="2xs">AGE</Th>
+                <Th py={3.5} fontSize="2xs">ASSIGNEE</Th>
                 <Th py={3.5} fontSize="2xs">STATUS</Th>
                 <Th py={3.5} fontSize="2xs">PENALTY STATUS</Th>
                 <Th py={3.5} fontSize="2xs" textAlign="right">ACTION</Th>
@@ -1385,6 +1466,21 @@ export default function ComplaintManagement() {
                       >
                         {(c.category || c.reason || "general").replace(/_/g, " ")}
                       </Badge>
+                    </Td>
+
+                    {/* Priority */}
+                    <Td py={3.5}>
+                      <ComplaintSeverityBadge severity={c.slaSeverity || c.severity} />
+                    </Td>
+
+                    {/* Age */}
+                    <Td py={3.5}>
+                      <ComplaintAgeBadge createdAt={c.createdAt} />
+                    </Td>
+
+                    {/* Assignee */}
+                    <Td py={3.5} maxW="140px">
+                      <ComplaintAssigneeCell assignedAdmin={c.assignedAdminId} />
                     </Td>
 
                     {/* Status */}
@@ -1798,109 +1894,52 @@ export default function ComplaintManagement() {
         </SimpleGrid>
 
         {/* Filter Controls Bar */}
-        <Box
-          p={3.5}
-          mb={4}
-          borderRadius="12px"
-          bg={isDark ? "gray.800" : "gray.50"}
-          border="1px solid"
-          borderColor={isDark ? "gray.700" : "gray.200"}
-        >
-          <Flex
-            direction={{ base: "column", md: "row" }}
-            gap={3}
-            align={{ base: "stretch", md: "center" }}
-            justify="space-between"
-          >
-            <HStack spacing={2.5} flex="1" flexWrap="wrap">
-              <InputGroup size="sm" minW={{ base: "100%", md: "300px" }} flex="1">
-                <InputLeftElement pointerEvents="none">
-                  <Icon as={FaSearch} color="gray.500" />
-                </InputLeftElement>
-                <Input
-                  placeholder="Search text, #ID, booking, customer or technician..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  borderRadius="8px"
-                  bg={isDark ? "gray.900" : "white"}
-                />
-                {searchTerm && (
-                  <InputRightElement>
-                    <IconButton
-                      size="xs"
-                      icon={<FaTimes size={10} />}
-                      variant="ghost"
-                      onClick={() => setSearchTerm("")}
-                      aria-label="Clear search"
-                    />
-                  </InputRightElement>
-                )}
-              </InputGroup>
-
-              <Select aria-label="Status"
-                size="sm"
-                w={{ base: "100%", sm: "auto" }}
-                minW="180px"
-                value={statusFilter}
-                onChange={(e) => {
-                  setStatusFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                borderRadius="8px"
-                bg={isDark ? "gray.900" : "white"}
-              >
-                <option value="all">All Statuses</option>
-                <option value="open">Open (Action Needed)</option>
-                <option value="under_review">Under Review</option>
-                <option value="resolved_refunded">Resolved (Refunded)</option>
-                <option value="resolved_no_refund">Resolved (No Refund)</option>
-                <option value="withdrawn">Withdrawn</option>
-              </Select>
-
-              <Select aria-label="Category"
-                size="sm"
-                w={{ base: "100%", sm: "auto" }}
-                minW="180px"
-                value={categoryFilter}
-                onChange={(e) => {
-                  setCategoryFilter(e.target.value);
-                  setCurrentPage(1);
-                }}
-                borderRadius="8px"
-                bg={isDark ? "gray.900" : "white"}
-              >
-                <option value="">All Categories</option>
-                {COMPLAINT_CATEGORY_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </Select>
-
-              <Button
-                size="sm"
-                borderRadius="8px"
-                variant={overdueOnly ? "solid" : "outline"}
-                colorScheme={overdueOnly ? "red" : "gray"}
-                aria-pressed={overdueOnly}
-                onClick={() => {
-                  setOverdueOnly((v) => !v);
-                  setCurrentPage(1);
-                }}
-              >
-                Overdue only
-              </Button>
-            </HStack>
-
-            <HStack spacing={2}>
-              <Badge colorScheme="teal" variant="subtle" borderRadius="full" px={2.5} py={1} fontSize="xs">
-                {activeTab === 5
-                  ? `${refunds.length} Total Refunds`
-                  : `${pagination.total} Total Complaints`}
-              </Badge>
-            </HStack>
-          </Flex>
-        </Box>
+        <ComplaintFiltersBar
+          isDark={isDark}
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+          statusFilter={statusFilter}
+          onStatusChange={(val) => {
+            setStatusFilter(val);
+            setCurrentPage(1);
+          }}
+          categoryFilter={categoryFilter}
+          onCategoryChange={(val) => {
+            setCategoryFilter(val);
+            setCurrentPage(1);
+          }}
+          categoryOptions={COMPLAINT_CATEGORY_OPTIONS}
+          districtFilter={districtFilter}
+          onDistrictChange={(val) => {
+            setDistrictFilter(val);
+            setCurrentPage(1);
+          }}
+          districts={districts}
+          fromDate={fromDate}
+          onFromDateChange={(val) => {
+            setFromDate(val);
+            setCurrentPage(1);
+          }}
+          toDate={toDate}
+          onToDateChange={(val) => {
+            setToDate(val);
+            setCurrentPage(1);
+          }}
+          overdueOnly={overdueOnly}
+          onToggleOverdue={() => {
+            setOverdueOnly((v) => !v);
+            setCurrentPage(1);
+          }}
+          assignedFilter={assignedFilter}
+          onToggleAssignedFilter={(key) => {
+            setAssignedFilter((prev) => (prev === key ? "" : key));
+            setCurrentPage(1);
+          }}
+          canUseMine={Boolean(user?._id)}
+          activeTab={activeTab}
+          refundsCount={refunds.length}
+          complaintsTotal={pagination.total}
+        />
 
         {/* Tabbed Navigation Across Consolidated Entities */}
         <Card
@@ -1961,7 +2000,7 @@ export default function ComplaintManagement() {
               <Tab fontWeight="700" fontSize="sm" py={3.5} whiteSpace="nowrap">
                 <HStack spacing={2}>
                   <Icon as={FaUserTie} boxSize={3.5} />
-                  <Text>Technicians</Text>
+                  <Text>Technician at fault</Text>
                   <Badge colorScheme="orange" borderRadius="full" fontSize="2xs">
                     {tabCounts.technicians}
                   </Badge>
@@ -1971,7 +2010,7 @@ export default function ComplaintManagement() {
               <Tab fontWeight="700" fontSize="sm" py={3.5} whiteSpace="nowrap">
                 <HStack spacing={2}>
                   <Icon as={FaUser} boxSize={3.5} />
-                  <Text>Customers</Text>
+                  <Text>Customer at fault</Text>
                   <Badge colorScheme="cyan" borderRadius="full" fontSize="2xs">
                     {tabCounts.customers}
                   </Badge>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Alert,
@@ -451,6 +451,11 @@ function CancellationManagementContent() {
   const [listTotal, setListTotal] = useState(0);
   const [listFilter, setListFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  // Sent to the server 400 ms after typing stops, so search covers every
+  // cancellation, not just the pages already loaded.
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  // Only the newest list request may update the table.
+  const listReqRef = useRef(0);
   const [confirm, setConfirm] = useState(null);
   const [actionBusy, setActionBusy] = useState(false);
   const [noteModal, setNoteModal] = useState(null);
@@ -522,12 +527,19 @@ function CancellationManagementContent() {
   // "Load more" pages and the reader's scroll position are kept.
   const fetchCancellations = useCallback(
     async ({ page = 1, append = false, live = false } = {}) => {
+      const reqId = ++listReqRef.current;
       if (append) setListLoadingMore(true);
       else if (!live) setListLoading(true);
-      const { data, error } = await getRecentCancellations({
-        page,
-        limit: 25,
-      });
+      const params = { page, limit: 25 };
+      if (debouncedQuery) params.search = debouncedQuery;
+      if (listFilter === "needs_action") params.needsAction = "true";
+      if (listFilter === "refunds") params.hasRefund = "true";
+      const { data, error } = await getRecentCancellations(params);
+      if (reqId !== listReqRef.current) {
+        // A newer request (filter or search changed) owns the table now.
+        if (append) setListLoadingMore(false);
+        return;
+      }
       if (error) {
         if (!live) {
           setListError(error);
@@ -561,10 +573,17 @@ function CancellationManagementContent() {
         setListTotal(result.total || incoming.length);
       }
       if (append) setListLoadingMore(false);
-      else if (!live) setListLoading(false);
+      else setListLoading(false);
     },
-    [toast]
+    [toast, debouncedQuery, listFilter]
   );
+
+  useEffect(() => {
+    const next = searchQuery.trim();
+    if (next === debouncedQuery) return undefined;
+    const timer = setTimeout(() => setDebouncedQuery(next), 400);
+    return () => clearTimeout(timer);
+  }, [searchQuery, debouncedQuery]);
 
   const loadCancellations = useCallback(
     () => fetchCancellations({ page: 1 }),
@@ -578,8 +597,12 @@ function CancellationManagementContent() {
 
   useEffect(() => {
     if (isOwner) loadPolicies();
+  }, [isOwner, loadPolicies]);
+
+  // First load, and again whenever the tab filter or search changes.
+  useEffect(() => {
     loadCancellations();
-  }, [isOwner, loadPolicies, loadCancellations]);
+  }, [loadCancellations]);
 
   // New cancellations, and fees/refunds settling on them, show up without a
   // manual refresh. Only cancel/refund/payment events are relevant here, not
@@ -754,63 +777,23 @@ function CancellationManagementContent() {
     [detailOpen, fetchCancellations, fetchDetail, refundTarget, toast]
   );
 
-  const filteredCancellations = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase();
-    return cancellations.filter((item) => {
-      if (
-        listFilter === "needs_action" &&
-        !isFeeActionable(item) &&
-        !isRefundAttention(item)
-      ) {
-        return false;
-      }
-      if (
-        listFilter === "refunds" &&
-        (!item.refundStatus || item.refundStatus === "not_required")
-      ) {
-        return false;
-      }
-      if (!query) return true;
-      return [
-        item.bookingCode,
-        item.customerName,
-        item.serviceName,
-        item.cancelledBy,
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLowerCase()
-        .includes(query);
-    });
-  }, [cancellations, listFilter, searchQuery]);
+  // The server applies the tab filter and the search, so every loaded row
+  // already matches.
+  const filteredCancellations = cancellations;
 
+  // The total is only known for the tab being shown; the other tabs show none
+  // rather than a count of just the rows loaded so far.
   const listFilterTabs = useMemo(
-    () => [
-      {
-        id: "all",
-        label: "All",
-        icon: FaUndoAlt,
-        count: cancellations.length,
-      },
-      {
-        id: "needs_action",
-        label: "Needs action",
-        icon: FaExclamationCircle,
-        count: cancellations.filter(
-          (item) => isFeeActionable(item) || isRefundAttention(item)
-        ).length,
-      },
-      {
-        id: "refunds",
-        label: "Refunds",
-        icon: FaWallet,
-        count: cancellations.filter(
-          (item) =>
-            item.refundStatus && item.refundStatus !== "not_required"
-        ).length,
-      },
-    ],
-    [cancellations]
+    () =>
+      [
+        { id: "all", label: "All", icon: FaUndoAlt },
+        { id: "needs_action", label: "Needs action", icon: FaExclamationCircle },
+        { id: "refunds", label: "Refunds", icon: FaWallet },
+      ].map((tab) => ({
+        ...tab,
+        count: tab.id === listFilter && !listLoading ? listTotal : undefined,
+      })),
+    [listFilter, listLoading, listTotal]
   );
 
   const hasListFilters = listFilter !== "all" || searchQuery.trim().length > 0;
@@ -888,6 +871,7 @@ function CancellationManagementContent() {
   const clearListFilters = () => {
     setListFilter("all");
     setSearchQuery("");
+    setDebouncedQuery("");
   };
 
   return (
@@ -1288,7 +1272,7 @@ function CancellationManagementContent() {
               <Icon as={FaSearch} color="gray.500" />
             </InputLeftElement>
             <Input
-              placeholder="Search booking, customer, service"
+              placeholder="Search booking, customer, technician, service"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               borderRadius="10px"

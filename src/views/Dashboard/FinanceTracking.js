@@ -133,6 +133,7 @@ export default function FinanceTracking() {
     technicianId: "",
     from: "",
     to: "",
+    search: "",
   });
 
   // Payments ledger tab state
@@ -143,6 +144,7 @@ export default function FinanceTracking() {
     status: "",
     from: "",
     to: "",
+    search: "",
   });
 
   // Technicians tab state
@@ -200,29 +202,28 @@ export default function FinanceTracking() {
     ? { technician: selectedTech, data: selectedTechData }
     : null;
 
-  // Filter breakdown client-side for instant search if typed
-  const breakdown = useMemo(() => {
-    if (!breakdownSearch.trim()) return rawBreakdown;
-    const q = breakdownSearch.toLowerCase().trim();
-    return rawBreakdown.filter((item) => {
-      const sName = String(item.service || item.serviceName || "").toLowerCase();
-      const tName = String(item.technician || item.technicianName || "").toLowerCase();
-      const bId = String(item.bookingId || item._id || "").toLowerCase();
-      return sName.includes(q) || tName.includes(q) || bId.includes(q);
-    });
-  }, [rawBreakdown, breakdownSearch]);
+  // Search runs on the server across all records (sent as filters.search,
+  // 400 ms after typing stops), so the rows here are already the matches.
+  const breakdown = rawBreakdown;
+  const payments = rawPayments;
 
-  // Filter payments client-side for search if typed
-  const payments = useMemo(() => {
-    if (!paymentsSearch.trim()) return rawPayments;
-    const q = paymentsSearch.toLowerCase().trim();
-    return rawPayments.filter((p) => {
-      const oId = String(p.providerOrderId || "").toLowerCase();
-      const pId = String(p.paymentId || p._id || "").toLowerCase();
-      const iType = String(p.itemType || "").toLowerCase();
-      return oId.includes(q) || pId.includes(q) || iType.includes(q);
-    });
-  }, [rawPayments, paymentsSearch]);
+  useEffect(() => {
+    const next = breakdownSearch.trim();
+    if (next === (breakdownFilters.search || "")) return undefined;
+    const timer = setTimeout(() => {
+      setBreakdownFilters((prev) => ({ ...prev, search: next }));
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [breakdownSearch, breakdownFilters.search]);
+
+  useEffect(() => {
+    const next = paymentsSearch.trim();
+    if (next === (paymentsFilters.search || "")) return undefined;
+    const timer = setTimeout(() => {
+      setPaymentsFilters((prev) => ({ ...prev, search: next }));
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [paymentsSearch, paymentsFilters.search]);
 
   // Filter technicians by search
   const filteredTechnicians = useMemo(() => {
@@ -358,11 +359,12 @@ export default function FinanceTracking() {
     breakdownFilters.technicianId,
     breakdownFilters.from,
     breakdownFilters.to,
+    breakdownFilters.search,
   ]);
 
   useEffect(() => {
     setPaymentsPage(1);
-  }, [paymentsFilters.status, paymentsFilters.from, paymentsFilters.to]);
+  }, [paymentsFilters.status, paymentsFilters.from, paymentsFilters.to, paymentsFilters.search]);
 
   const handleViewTechnicianDetail = async (technician) => {
     const techId = technician._id || technician.userId || technician.id;
@@ -967,7 +969,7 @@ export default function FinanceTracking() {
                         <Input
                           size="sm"
                           borderRadius="8px"
-                          placeholder="Search service, technician, ID..."
+                          placeholder="Search booking ID, customer, technician, service..."
                           value={breakdownSearch}
                           onChange={(e) => setBreakdownSearch(e.target.value)}
                           bg={isDark ? "gray.900" : "white"}
@@ -1019,7 +1021,6 @@ export default function FinanceTracking() {
                         <option value="">Payment: All</option>
                         <option value="paid">Paid</option>
                         <option value="pending">Pending</option>
-                        <option value="failed">Failed</option>
                         <option value="refunded">Refunded</option>
                       </Select>
 
@@ -1080,6 +1081,7 @@ export default function FinanceTracking() {
                           technicianId: "",
                           from: "",
                           to: "",
+                          search: "",
                         });
                       }}
                     >
@@ -1290,7 +1292,7 @@ export default function FinanceTracking() {
                         <Input
                           size="sm"
                           borderRadius="8px"
-                          placeholder="Search order ID or payment ID..."
+                          placeholder="Search payment, booking, order or gateway ID..."
                           value={paymentsSearch}
                           onChange={(e) => setPaymentsSearch(e.target.value)}
                           bg={isDark ? "gray.900" : "white"}
@@ -1321,6 +1323,8 @@ export default function FinanceTracking() {
                         <option value="success">Success</option>
                         <option value="pending">Pending</option>
                         <option value="failed">Failed</option>
+                        <option value="refunded">Refunded</option>
+                        <option value="manual_review">Needs review</option>
                       </Select>
 
                       <HStack spacing={2}>
@@ -1355,7 +1359,7 @@ export default function FinanceTracking() {
                       _hover={{ color: "red.600" }}
                       onClick={() => {
                         setPaymentsSearch("");
-                        setPaymentsFilters({ status: "", from: "", to: "" });
+                        setPaymentsFilters({ status: "", from: "", to: "", search: "" });
                       }}
                     >
                       Reset

@@ -2084,6 +2084,9 @@ export const getAllRatings = async (page = 1, limit = 20) => {
       method: "GET",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     });
+    // The server answers 404 when there are no ratings (yet, or after the last
+    // one is deleted). That is an empty list, not an error.
+    if (response.status === 404) return { success: true, result: [] };
     if (!response.ok) throw new Error(`Error: ${response.status}`);
     return await response.json();
   } catch (error) {

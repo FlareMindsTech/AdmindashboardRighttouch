@@ -99,7 +99,7 @@ import {
   approvePenalty,
   rejectPenalty,
   waivePenalty,
-  listRefunds,
+  listAllRefunds,
   verifyRefund,
   approveRefund,
   rejectRefund,
@@ -153,6 +153,28 @@ const apiData = (res) => {
   return res?.data;
 };
 
+// Complaint categories as the server stores them (Report.category).
+const COMPLAINT_CATEGORY_OPTIONS = [
+  ["quality_dispute", "Quality dispute"],
+  ["damage", "Damage"],
+  ["incomplete_work", "Incomplete work"],
+  ["technician_misconduct", "Technician misconduct"],
+  ["technician_no_show", "Technician no-show"],
+  ["technician_cancelled_late", "Technician cancelled late"],
+  ["overcharge", "Overcharge"],
+  ["duplicate_payment", "Duplicate payment"],
+  ["product_issue", "Product issue"],
+  ["post_completion_cancellation", "Cancelled after completion"],
+  ["customer_no_show", "Customer no-show"],
+  ["customer_late_cancellation", "Customer late cancellation"],
+  ["customer_misconduct", "Customer misconduct"],
+  ["unsafe_site", "Unsafe site"],
+  ["customer_payment_dispute", "Customer payment dispute"],
+  ["false_complaint_flag", "False complaint"],
+  ["goodwill", "Goodwill"],
+  ["other", "Other"],
+].map(([value, label]) => ({ value, label }));
+
 export default function ComplaintManagement() {
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
@@ -183,6 +205,8 @@ export default function ComplaintManagement() {
   const [searchTerm, setSearchTerm] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [overdueOnly, setOverdueOnly] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage, setItemsPerPage] = useState(15);
   const [pagination, setPagination] = useState({
@@ -282,6 +306,8 @@ export default function ComplaintManagement() {
       const baseParams = {
         status: statusFilter === "all" ? "all" : statusFilter,
         search: debouncedSearch || undefined,
+        category: categoryFilter || undefined,
+        overdue: overdueOnly ? "true" : undefined,
       };
       const requests = [];
 
@@ -343,6 +369,8 @@ export default function ComplaintManagement() {
     debouncedSearch,
     itemsPerPage,
     statusFilter,
+    categoryFilter,
+    overdueOnly,
     toast,
   ]);
 
@@ -351,7 +379,7 @@ export default function ComplaintManagement() {
     try {
       if (!quiet) setIsLoading(true);
       setRefundsError(null);
-      const res = await listRefunds();
+      const res = await listAllRefunds();
       const data = apiData(res) || {};
       const list =
         data.result?.refunds ||
@@ -1718,7 +1746,7 @@ export default function ComplaintManagement() {
                   <Icon as={FaSearch} color="gray.500" />
                 </InputLeftElement>
                 <Input
-                  placeholder="Search complaint text..."
+                  placeholder="Search text, #ID, booking, customer or technician..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   borderRadius="8px"
@@ -1756,6 +1784,40 @@ export default function ComplaintManagement() {
                 <option value="resolved_no_refund">Resolved (No Refund)</option>
                 <option value="withdrawn">Withdrawn</option>
               </Select>
+
+              <Select aria-label="Category"
+                size="sm"
+                w={{ base: "100%", sm: "auto" }}
+                minW="180px"
+                value={categoryFilter}
+                onChange={(e) => {
+                  setCategoryFilter(e.target.value);
+                  setCurrentPage(1);
+                }}
+                borderRadius="8px"
+                bg={isDark ? "gray.900" : "white"}
+              >
+                <option value="">All Categories</option>
+                {COMPLAINT_CATEGORY_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </Select>
+
+              <Button
+                size="sm"
+                borderRadius="8px"
+                variant={overdueOnly ? "solid" : "outline"}
+                colorScheme={overdueOnly ? "red" : "gray"}
+                aria-pressed={overdueOnly}
+                onClick={() => {
+                  setOverdueOnly((v) => !v);
+                  setCurrentPage(1);
+                }}
+              >
+                Overdue only
+              </Button>
             </HStack>
 
             <HStack spacing={2}>

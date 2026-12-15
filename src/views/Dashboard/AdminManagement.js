@@ -1167,10 +1167,14 @@ function AdminManagement() {
         if (bankFilter === "rejected") {
           const kycMatch = findKYCRecord(a, allKycRecords);
           const b = kycMatch?.bankDetails || a.bankDetails || a.profile?.bankDetails || a.bankAccount;
-          return (
-            b?.verificationStatus?.toLowerCase() === "rejected" ||
-            b?.status?.toLowerCase() === "rejected"
-          );
+          // The server keeps this on the KYC record as bankVerificationStatus;
+          // the nested fields are older shapes.
+          return [
+            kycMatch?.bankVerificationStatus,
+            a.bankVerificationStatus,
+            b?.verificationStatus,
+            b?.status,
+          ].some((s) => String(s || "").toLowerCase() === "rejected");
         }
         return true;
       });
@@ -1204,6 +1208,8 @@ function AdminManagement() {
         const w = (a.workStatus || "pending").toLowerCase();
         if (workStatusFilter === "approved") return w === "approved";
         if (workStatusFilter === "pending") return w === "pending";
+        // Training finished, waiting for an admin to approve them for work.
+        if (workStatusFilter === "trained") return w === "trained";
         if (workStatusFilter === "suspended") return w === "suspended" || a.status === "Inactive";
         return true;
       });
@@ -1968,6 +1974,7 @@ function AdminManagement() {
                   <option value="all">⚡ Work: All</option>
                   <option value="approved">✅ Approved</option>
                   <option value="pending">⏳ Pending</option>
+                  <option value="trained">🎓 Trained (awaiting approval)</option>
                   <option value="suspended">🚫 Suspended</option>
                 </Select>
 

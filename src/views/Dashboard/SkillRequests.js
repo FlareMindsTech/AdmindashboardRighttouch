@@ -1,7 +1,7 @@
 // src/views/Dashboard/SkillRequests.js — Technician Skill Requests (Admin)
 // Covers Postman folder 8: GET /admin/technician-skill-requests,
 // PUT /admin/technician-skill-requests/:requestId/review
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useAppToast } from "components/feedback";
 import AppModal from "components/common/AppModal";
 import RefreshButton from "components/common/RefreshButton";
@@ -61,6 +61,8 @@ export default function SkillRequests() {
   const [loadError, setLoadError] = useState(null);
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const listReqRef = useRef(0);
   const perPage = 10;
 
   const [reviewTarget, setReviewTarget] = useState(null);
@@ -72,11 +74,16 @@ export default function SkillRequests() {
   // `silent` = background live refresh: no spinner and no error toast, and a
   // failed refresh keeps the rows already on screen.
   const fetchList = useCallback(async ({ silent = false } = {}) => {
+    const reqId = ++listReqRef.current;
     if (!silent) setLoading(true);
-    const params = {};
+    // The server pages the list (it returns at most 50 rows unasked), so ask
+    // for the page on screen and use its total for the pager.
+    const params = { page, limit: perPage };
     if (statusFilter) params.status = statusFilter;
     const { data, error } = await listSkillRequests(params);
-    if (!silent) setLoading(false);
+    // A newer request (page or filter changed) owns the table now.
+    if (reqId !== listReqRef.current) return;
+    setLoading(false);
     if (error) {
       if (silent) return;
       setLoadError(error);
@@ -85,8 +92,10 @@ export default function SkillRequests() {
     }
     setLoadError(null);
     const list = data?.result ?? data?.data ?? data ?? [];
-    setRows(Array.isArray(list) ? list : list?.requests ?? []);
-  }, [statusFilter, toast]);
+    const nextRows = Array.isArray(list) ? list : list?.requests ?? [];
+    setRows(nextRows);
+    setTotal(Number.isFinite(Number(data?.total)) ? Number(data.total) : nextRows.length);
+  }, [statusFilter, page, toast]);
 
   useEffect(() => {
     fetchList();
@@ -102,8 +111,13 @@ export default function SkillRequests() {
     setPage(1);
   }, [statusFilter]);
 
-  const totalPages = Math.max(1, Math.ceil(rows.length / perPage));
-  const pageRows = rows.slice((page - 1) * perPage, page * perPage);
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
+  const pageRows = rows;
+
+  // Reviewing the last request on the last page leaves that page empty.
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
 
   const openReview = (row) => {
     setReviewTarget(row);
@@ -226,7 +240,7 @@ export default function SkillRequests() {
                 ))}
               </Box>
               <Flex justify="space-between" align="center" mt={4}>
-                <Text fontSize="sm" color="gray.500">Page {page} of {totalPages} ({rows.length})</Text>
+                <Text fontSize="sm" color="gray.500">Page {page} of {totalPages} ({total})</Text>
                 <HStack>
                   <Button size="sm" isDisabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Prev</Button>
                   <Button size="sm" isDisabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>

@@ -57,6 +57,39 @@ export const listRefunds = (params) => {
   return handle(apiClient.get("/admin/refunds", { params: options }));
 };
 
+const REFUND_PAGE_SIZE = 200; // the server's largest page
+const REFUND_MAX_PAGES = 50; // safety stop: 10,000 refunds
+
+/**
+ * Every refund, newest first, read page by page. Pages that list refunds
+ * work out their tabs, totals and search from the whole list, and the server
+ * sends only 100 unless asked for more pages.
+ *
+ * Same shape as listRefunds: { data: { result: { refunds } }, error }.
+ * If a later page fails, the refunds read so far are returned along with
+ * `error` and `partial: true`.
+ */
+export const listAllRefunds = async (params = {}) => {
+  const base = typeof params === "string" ? { status: params } : params || {};
+  const refunds = [];
+  for (let page = 1; page <= REFUND_MAX_PAGES; page += 1) {
+    const res = await listRefunds({ ...base, page, limit: REFUND_PAGE_SIZE });
+    if (res.error) {
+      if (refunds.length === 0) return res;
+      return { data: { result: { refunds } }, error: res.error, partial: true };
+    }
+    const result = res.data?.result ?? res.data?.data ?? res.data ?? {};
+    const list = Array.isArray(result) ? result : result?.refunds ?? [];
+    refunds.push(...list);
+    const totalPages = Number(res.data?.pagination?.totalPages);
+    const morePages = Number.isFinite(totalPages)
+      ? page < totalPages
+      : list.length === REFUND_PAGE_SIZE;
+    if (!morePages) break;
+  }
+  return { data: { result: { refunds } }, error: null };
+};
+
 export const listComplaints = (params) => {
   const options = typeof params === "string" ? { status: params } : params;
   return handle(apiClient.get("/admin/complaints", { params: options }));

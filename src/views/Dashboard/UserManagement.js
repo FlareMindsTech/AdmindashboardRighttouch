@@ -135,6 +135,20 @@ export const maskPhone = (phone) => {
   return `${digits.slice(0, 2)}${"•".repeat(digits.length - 5)}${digits.slice(-3)}`;
 };
 
+// Booking statuses that mean the job is still open, as the server's
+// ServiceBooking.status enum spells them (legacy SEARCHING/ACCEPTED/requested
+// included for older rows).
+export const ACTIVE_BOOKING_STATUSES = new Set([
+  "pending",
+  "broadcasted",
+  "accepted",
+  "on_the_way",
+  "reached",
+  "in_progress",
+  "searching",
+  "requested",
+]);
+
 export const getUserDisplayPhone = (user) => {
   if (!user) return "-";
   return (
@@ -335,6 +349,8 @@ export default function UserManagement() {
       list = list.filter((user) => user.status?.toLowerCase() === "active");
     } else if (statusFilter === "inactive") {
       list = list.filter((user) => user.status?.toLowerCase() !== "active");
+    } else if (statusFilter === "blocked") {
+      list = list.filter((user) => user.status?.toLowerCase() === "blocked");
     }
 
     // Activity Filter
@@ -362,10 +378,14 @@ export default function UserManagement() {
     // Omni-Search
     if (searchTerm.trim()) {
       const term = searchTerm.toLowerCase().trim();
+      // Phones match on digits only, so "70123 45050", "+91 7012345050" and
+      // "7012345050" all find the same customer.
+      const termDigits = term.replace(/\D/g, "").replace(/^91(?=\d{10}$)/, "");
       list = list.filter((user) => {
         const userName = getUserDisplayName(user).toLowerCase();
         const userEmail = getUserDisplayEmail(user).toLowerCase();
         const userPhone = getUserDisplayPhone(user).toLowerCase();
+        const phoneDigits = userPhone.replace(/\D/g, "");
         const rawId = String(user._id || user.id || "").toLowerCase();
         const shortId = rawId.slice(-6);
         const city = (user.primaryCity || "").toLowerCase();
@@ -374,6 +394,7 @@ export default function UserManagement() {
           userName.includes(term) ||
           userEmail.includes(term) ||
           userPhone.includes(term) ||
+          (termDigits.length >= 3 && phoneDigits.includes(termDigits)) ||
           rawId.includes(term) ||
           shortId.includes(term) ||
           city.includes(term)
@@ -489,7 +510,7 @@ export default function UserManagement() {
           if (b.paymentStatus === "paid" || b.paymentStatus === "success") {
             totalSpent += (parseFloat(b.paidAmount || b.totalAmount) || 0);
           }
-          if (b.status === "pending" || b.status === "confirmed" || b.status === "in-progress") {
+          if (ACTIVE_BOOKING_STATUSES.has(String(b.status || "").toLowerCase())) {
             hasActiveJob = true;
           }
           if (b.status === "completed") {
@@ -756,6 +777,7 @@ export default function UserManagement() {
                 <option value="all">⚡ Status: All</option>
                 <option value="active">✅ Active Accounts</option>
                 <option value="inactive">🚫 Inactive / Suspended</option>
+                <option value="blocked">⛔ Blocked</option>
               </Select>
 
               {/* 3. Service Activity */}

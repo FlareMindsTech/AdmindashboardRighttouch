@@ -74,7 +74,7 @@ import {
   approveRefund,
   customerPayoutRefund,
   getRefundDetail,
-  listRefunds,
+  listAllRefunds,
   recordCustomerPayoutRefund,
   retryRefund,
   verifyRefund,
@@ -267,13 +267,15 @@ export default function AdminPayments() {
   });
   const [payoutSaving, setPayoutSaving] = useState(false);
 
+  // The tabs, totals and search below work on the whole list, so load every
+  // refund, not just the server's first page of 100.
   const loadRefunds = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
-    const { data, error } = await listRefunds();
+    const { data, error, partial } = await listAllRefunds();
     setLoading(false);
 
-    if (error) {
+    if (error && !partial) {
       setLoadError(new Error(error));
       toast.error(error, {
         title: "Could not load refunds",
@@ -282,9 +284,15 @@ export default function AdminPayments() {
       });
       return;
     }
-
-    const result = data?.result ?? data?.data ?? data ?? {};
-    const list = Array.isArray(result) ? result : result?.refunds ?? [];
+    const list = data?.result?.refunds ?? [];
+    if (partial) {
+      toast.error(error, {
+        title: "Some refunds could not be loaded",
+        description: `Showing the newest ${list.length}.`,
+        duration: 4000,
+        isClosable: true,
+      });
+    }
     setRefunds(list);
   }, [toast]);
 

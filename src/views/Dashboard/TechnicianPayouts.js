@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useAppToast } from "components/feedback";
 import {
   Box,
@@ -138,6 +138,11 @@ export default function TechnicianPayouts() {
   // Tab & Filters State
   const [activeTabId, setActiveTabId] = useState("all");
   const [searchTerm, setSearchTerm] = useState("");
+  // The server is queried with this, 400 ms after typing stops, not on every key.
+  const [debouncedSearch, setDebouncedSearch] = useState("");
+  // Only the newest withdrawals request may update the table; an older, slower
+  // reply must not overwrite newer results.
+  const withdrawalsReqRef = useRef(0);
   const [originFilter, setOriginFilter] = useState("");
   const [datePreset, setDatePreset] = useState("");
   const [minAmount, setMinAmount] = useState("");
@@ -199,6 +204,7 @@ export default function TechnicianPayouts() {
 
   // 4. Fetch Withdrawals with Active Filters & Server-Side Pagination
   const fetchWithdrawalsList = useCallback(async () => {
+    const reqId = ++withdrawalsReqRef.current;
     setLoading(true);
     setLoadError(null);
     try {
@@ -226,8 +232,8 @@ export default function TechnicianPayouts() {
       if (maxAmount !== "" && Number.isFinite(Number(maxAmount))) {
         params.maxAmount = Number(maxAmount);
       }
-      if (searchTerm.trim()) {
-        const term = searchTerm.trim();
+      if (debouncedSearch) {
+        const term = debouncedSearch;
         params.search = term;
         if (term.length === 24 && /^[0-9a-fA-F]{24}$/.test(term)) {
           params.withdrawalId = term;
@@ -239,6 +245,7 @@ export default function TechnicianPayouts() {
       }
 
       const { data, error } = await getWithdrawals(params);
+      if (reqId !== withdrawalsReqRef.current) return;
 
       if (error) {
         setLoadError(error);
@@ -264,14 +271,26 @@ export default function TechnicianPayouts() {
         setTotalPages(data?.totalPages != null ? data.totalPages : calculatedPages);
       }
     } catch (err) {
+      if (reqId !== withdrawalsReqRef.current) return;
       console.error("fetchWithdrawalsList error:", err);
       setLoadError(err);
       toast.error(err, { title: "Error Loading Withdrawals", duration: 4000, isClosable: true });
       setWithdrawals([]);
     } finally {
-      setLoading(false);
+      if (reqId === withdrawalsReqRef.current) setLoading(false);
     }
-  }, [activeTabId, selectedTechFilter, originFilter, datePreset, minAmount, maxAmount, searchTerm, page, limit, toast]);
+  }, [activeTabId, selectedTechFilter, originFilter, datePreset, minAmount, maxAmount, debouncedSearch, page, limit, toast]);
+
+  // Search: wait for typing to pause, then go back to page 1 with the new term.
+  useEffect(() => {
+    const next = searchTerm.trim();
+    if (next === debouncedSearch) return undefined;
+    const timer = setTimeout(() => {
+      setDebouncedSearch(next);
+      setPage(1);
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [searchTerm, debouncedSearch]);
 
   // Initial and reactive load
   useEffect(() => {
@@ -301,6 +320,7 @@ export default function TechnicianPayouts() {
   // Reset Filters
   const handleResetFilters = () => {
     setSearchTerm("");
+    setDebouncedSearch("");
     setSelectedTechFilter("");
     setOriginFilter("");
     setDatePreset("");

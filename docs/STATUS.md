@@ -1,8 +1,8 @@
 # STATUS
 
-Updated: 2026-12-15T11:13:30Z
+Updated: 2026-12-15T11:31:00Z
 Agent: Antigravity
-Current phase: 9
+Current phase: S3
 
 | Phase | Title | Repo | State | Commit | Gate evidence |
 |---|---|---|---|---|---|
@@ -15,8 +15,8 @@ Current phase: 9
 | 5 | Technician 360 drawer | dashboard | DONE | 593e8c3 | eslint 0 errors; `react-scripts build` "Compiled with warnings."; endpoints: `JobsTab.js:30`, `ReviewsTab.js:29`, `ComplaintsTab.js:36`, `PenaltiesTab.js:33`, `WalletPayoutsTab.js:42`, `RequestsTab.js:71,73`; permissions: `RequestsTab.js:39-45,231,275` (`hasActionPermission("technicians","manage_skills")` & `isOwnerRole`) |
 | 6 | Technician Care inbox | dashboard | DONE | 1d56a3b | eslint 0 errors; `src/config` 2 suites / 20 tests pass (`/technician-care` test in `accessPolicy.test.js:81-94`); `react-scripts build` "Compiled with warnings."; `TechnicianCare.js` embeds `SkillRequests` & `BankChangeRequests`, uses `DataTable` + `useAdminLiveSync` |
 | 7 | Complaints screen | dashboard | DONE | 50f23ba | eslint 0 errors (`ComplaintMetaBadges.js`, `ComplaintFiltersBar.js` 0 warnings; `ComplaintManagement.js` 0 new warnings); `react-scripts build` "Compiled with warnings."; `listComplaints` params (`assignedAdminId`, `from`, `to`, `districtId`, `overdue`, `category`, `status`, `search`) at `ComplaintManagement.js:327-347` |
-| 8 | "Today" home page | dashboard | DONE | pending | eslint 0 errors (0 warnings in `useAdminOverview.js`, `Dashboard.js`, `SchedulingOps.js`); `react-scripts build` "Compiled with warnings."; overview call `Dashboard.js:129` (`useAdminOverview(timeframe)`); targets `Dashboard.js:421,432,443,454,465,476` |
-| 9 | Menu badges for every queue | dashboard | TODO | | |
+| 8 | "Today" home page | dashboard | DONE | e190385 | eslint 0 errors (0 warnings in `useAdminOverview.js`, `Dashboard.js`, `SchedulingOps.js`); `react-scripts build` "Compiled with warnings."; overview call `Dashboard.js:129` (`useAdminOverview(timeframe)`); targets `Dashboard.js:421,432,443,454,465,476` |
+| 9 | Menu badges for every queue | dashboard | DONE | pending | eslint 0 errors (0 warnings in `Sidebar.js`, `SidebarItem.js`); `react-scripts build` "Compiled with warnings."; badge mappings `Sidebar.js:63-124` (`customerReports`+`openComplaints`, `cancellationsNeedingAction`, `careInbox` summed L151-167, `technicianApplications`+`pendingKyc`, `pendingSkillRequests`, `pendingBankChanges`, `pendingWithdrawals`, `productQuoteRequests`) |
 | S3 | Trend aggregates | server | TODO | | |
 | 10 | Trends view | dashboard | TODO | | |
 | 11 | CSV export | dashboard | TODO | | |
@@ -25,7 +25,7 @@ Current phase: 9
 States: TODO | IN_PROGRESS | DONE | REOPENED | UNVERIFIED | BLOCKED
 
 ## In progress
-- Phase: 9
+- Phase: S3
 - Files touched:
 - Exact stopping point:
 - Next action:

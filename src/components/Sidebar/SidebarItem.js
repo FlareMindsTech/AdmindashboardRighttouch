@@ -1,9 +1,10 @@
 import React from "react";
 import PropTypes from "prop-types";
-import { Badge, Box, Flex, Icon, Text } from "@chakra-ui/react";
+import { Badge, Box, Flex, HStack, Icon, Text } from "@chakra-ui/react";
 import { Link } from "react-router-dom";
 
-function ItemFace({ item, isActive, isCollapsed, badgeCount }) {
+function ItemFace({ item, isActive, isCollapsed, badgeCount, queueCount }) {
+  const hasAnyBadge = badgeCount > 0 || queueCount > 0;
   return (
     <>
       <Flex
@@ -19,7 +20,7 @@ function ItemFace({ item, isActive, isCollapsed, badgeCount }) {
       >
         <Icon as={item.icon} boxSize={4} />
 
-        {isCollapsed && badgeCount > 0 && (
+        {isCollapsed && hasAnyBadge && (
           <Box
             position="absolute"
             top="-2px"
@@ -53,25 +54,44 @@ function ItemFace({ item, isActive, isCollapsed, badgeCount }) {
       </Box>
 
       <Box
-        maxW={isCollapsed ? "0px" : "60px"}
+        maxW={isCollapsed ? "0px" : "92px"}
         opacity={isCollapsed ? 0 : 1}
         transform={isCollapsed ? "translateX(-6px)" : "translateX(0)"}
         overflow="hidden"
         transition="opacity 0.2s ease, transform 0.24s ease, max-width 0.24s ease"
         pointerEvents={isCollapsed ? "none" : "auto"}
         willChange="opacity, transform"
+        flexShrink={0}
       >
-        {badgeCount > 0 && (
-          <Badge
-            bg={isActive ? "whiteAlpha.300" : "teal.500"}
-            color="white"
-            borderRadius="full"
-            px={1.5}
-            fontSize="2xs"
-            fontWeight="700"
-          >
-            {badgeCount}
-          </Badge>
+        {hasAnyBadge && (
+          <HStack spacing={1}>
+            {badgeCount > 0 && (
+              <Badge
+                bg={isActive ? "whiteAlpha.300" : "teal.500"}
+                color="white"
+                borderRadius="full"
+                px={1.5}
+                fontSize="2xs"
+                fontWeight="700"
+                title="Unread notifications"
+              >
+                {badgeCount}
+              </Badge>
+            )}
+            {queueCount > 0 && (
+              <Badge
+                bg={isActive ? "whiteAlpha.400" : "orange.100"}
+                color={isActive ? "white" : "orange.800"}
+                borderRadius="full"
+                px={1.5}
+                fontSize="2xs"
+                fontWeight="700"
+                title="Open queue count"
+              >
+                {queueCount}
+              </Badge>
+            )}
+          </HStack>
         )}
       </Box>
     </>
@@ -79,7 +99,15 @@ function ItemFace({ item, isActive, isCollapsed, badgeCount }) {
 }
 
 const SidebarItem = React.forwardRef(function SidebarItem(
-  { item, isActive = false, isCollapsed = false, badgeCount = 0, onClick, ...rest },
+  {
+    item,
+    isActive = false,
+    isCollapsed = false,
+    badgeCount = 0,
+    queueCount = 0,
+    onClick,
+    ...rest
+  },
   forwardedRef
 ) {
   const justify = isCollapsed ? "center" : "flex-start";
@@ -102,7 +130,13 @@ const SidebarItem = React.forwardRef(function SidebarItem(
       onClick={onClick}
       {...rest}
     >
-      <ItemFace item={item} isActive={isActive} isCollapsed={isCollapsed} badgeCount={badgeCount} />
+      <ItemFace
+        item={item}
+        isActive={isActive}
+        isCollapsed={isCollapsed}
+        badgeCount={badgeCount}
+        queueCount={queueCount}
+      />
     </Flex>
   );
 });
@@ -117,9 +151,11 @@ SidebarItem.propTypes = {
     path: PropTypes.string.isRequired,
     icon: PropTypes.elementType.isRequired,
     badgeKey: PropTypes.string,
+    queueKey: PropTypes.string,
   }).isRequired,
   isActive: PropTypes.bool,
   isCollapsed: PropTypes.bool,
   badgeCount: PropTypes.number,
+  queueCount: PropTypes.number,
   onClick: PropTypes.func,
 };

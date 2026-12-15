@@ -42,6 +42,7 @@ import {
 import FlareLogo from "assets/img/Right_Touch.png";
 import { canAccessPath } from "config/accessPolicy";
 import { useAdminNotificationCounts } from "hooks/useAdminNotificationCounts";
+import useAdminOverview from "hooks/useAdminOverview";
 import { useAppSelector } from "store/hooks";
 import { selectRole, selectUser } from "store/slices/authSlice";
 import SidebarItem from "./SidebarItem";
@@ -58,19 +59,56 @@ const SIDEBAR_GROUPS = [
     title: "Customer Care",
     items: [
       { name: "Customers", path: "/owner/user-management", icon: MdPeople },
-      { name: "Complaints", path: "/owner/complaints", icon: MdReportProblem, badgeKey: "customerReports" },
-      { name: "Cancellations & Refunds", path: "/owner/cancellation-management", icon: MdCancel },
+      {
+        name: "Complaints",
+        path: "/owner/complaints",
+        icon: MdReportProblem,
+        badgeKey: "customerReports",
+        queueKey: "openComplaints",
+      },
+      {
+        name: "Cancellations & Refunds",
+        path: "/owner/cancellation-management",
+        icon: MdCancel,
+        queueKey: "cancellationsNeedingAction",
+      },
       { name: "Ratings & Reviews", path: "/owner/reports-ratings", icon: MdStar },
     ],
   },
   {
     title: "Technician Care",
     items: [
-      { name: "Care Inbox", path: "/owner/technician-care", icon: MdInbox },
-      { name: "Technicians", path: "/owner/admin-management", icon: MdEngineering, badgeKey: "technicianApplications" },
-      { name: "Skill Requests", path: "/owner/skill-requests", icon: MdBuild },
-      { name: "Bank Change Requests", path: "/owner/bank-change-requests", icon: MdAccountBalance },
-      { name: "Pay to Technician", path: "/owner/technician-payouts", icon: MdPayments },
+      {
+        name: "Care Inbox",
+        path: "/owner/technician-care",
+        icon: MdInbox,
+        queueKey: "careInbox",
+      },
+      {
+        name: "Technicians",
+        path: "/owner/admin-management",
+        icon: MdEngineering,
+        badgeKey: "technicianApplications",
+        queueKey: "pendingKyc",
+      },
+      {
+        name: "Skill Requests",
+        path: "/owner/skill-requests",
+        icon: MdBuild,
+        queueKey: "pendingSkillRequests",
+      },
+      {
+        name: "Bank Change Requests",
+        path: "/owner/bank-change-requests",
+        icon: MdAccountBalance,
+        queueKey: "pendingBankChanges",
+      },
+      {
+        name: "Pay to Technician",
+        path: "/owner/technician-payouts",
+        icon: MdPayments,
+        queueKey: "pendingWithdrawals",
+      },
     ],
   },
   {
@@ -110,12 +148,31 @@ const getVisibleSidebarGroups = (subject) =>
     items: group.items.filter((item) => canAccessPath(subject, item.path)),
   })).filter((group) => group.items.length > 0);
 
+const getQueueCount = (item, attention, subject) => {
+  if (!item?.queueKey || !attention) return 0;
+  if (item.queueKey === "careInbox") {
+    let total = Number(attention.pendingKyc || 0);
+    if (canAccessPath(subject, "/owner/skill-requests")) {
+      total += Number(attention.pendingSkillRequests || 0);
+    }
+    if (canAccessPath(subject, "/owner/bank-change-requests")) {
+      total += Number(attention.pendingBankChanges || 0);
+    }
+    if (canAccessPath(subject, "/owner/technician-payouts")) {
+      total += Number(attention.pendingWithdrawals || 0);
+    }
+    return total;
+  }
+  return Number(attention[item.queueKey] || 0);
+};
+
 export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
   const location = useLocation();
   const { counts } = useAdminNotificationCounts();
   const role = useAppSelector(selectRole);
   const authUser = useAppSelector(selectUser);
   const subject = authUser || role;
+  const { attention } = useAdminOverview("today", { enabled: Boolean(subject) });
   const visibleGroups = useMemo(
     () => getVisibleSidebarGroups(subject),
     [subject]
@@ -162,6 +219,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
             location.pathname === item.path ||
             (item.path !== "/owner/dashboard" && location.pathname.startsWith(item.path));
           const badgeCount = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
+          const queueCount = getQueueCount(item, attention, subject);
 
           const content = (
             <SidebarItem
@@ -169,11 +227,13 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
               isActive={isActive}
               isCollapsed={isCollapsed}
               badgeCount={badgeCount}
+              queueCount={queueCount}
             />
           );
 
           if (isCollapsed) {
-            const tooltipLabel = badgeCount > 0 ? `${item.name} (${badgeCount} new)` : item.name;
+            const totalBadge = badgeCount + queueCount;
+            const tooltipLabel = totalBadge > 0 ? `${item.name} (${totalBadge})` : item.name;
             return (
               <Tooltip
                 key={item.path}
@@ -445,6 +505,7 @@ export function SidebarResponsive({ isOpen = false, onClose = () => {} }) {
   const role = useAppSelector(selectRole);
   const authUser = useAppSelector(selectUser);
   const subject = authUser || role;
+  const { attention } = useAdminOverview("today", { enabled: Boolean(isOpen && subject) });
   const visibleGroups = useMemo(
     () => getVisibleSidebarGroups(subject),
     [subject]
@@ -487,6 +548,7 @@ export function SidebarResponsive({ isOpen = false, onClose = () => {} }) {
                     location.pathname === item.path ||
                     (item.path !== "/owner/dashboard" && location.pathname.startsWith(item.path));
                   const badgeCount = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
+                  const queueCount = getQueueCount(item, attention, subject);
 
                   return (
                     <SidebarItem
@@ -494,6 +556,7 @@ export function SidebarResponsive({ isOpen = false, onClose = () => {} }) {
                       item={item}
                       isActive={isActive}
                       badgeCount={badgeCount}
+                      queueCount={queueCount}
                       onClick={onClose}
                     />
                   );

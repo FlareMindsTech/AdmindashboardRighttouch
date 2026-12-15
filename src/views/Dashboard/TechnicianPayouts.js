@@ -141,9 +141,15 @@ export default function TechnicianPayouts() {
   );
 
   useEffect(() => {
-    const techParam = new URLSearchParams(location.search).get("technician");
+    const params = new URLSearchParams(location.search);
+    const techParam = params.get("technician");
     if (techParam !== null) {
       setSelectedTechFilter(techParam);
+      setPage(1);
+    }
+    const statusParam = params.get("status");
+    if (statusParam && STATUS_TABS.some((t) => t.id === statusParam)) {
+      setActiveTabId(statusParam);
       setPage(1);
     }
   }, [location.search]);

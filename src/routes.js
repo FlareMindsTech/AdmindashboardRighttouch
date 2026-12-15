@@ -10,6 +10,7 @@ import {
   MdPayments,
   MdInsights,
   MdReportProblem,
+  MdInbox,
 } from "react-icons/md";
 import {
   FaUserGear,
@@ -38,6 +39,7 @@ const Dashboard = lazy(() => import("views/Dashboard/Dashboard.js"));
 const Profile = lazy(() => import("views/Dashboard/Profile.js"));
 const SignIn = lazy(() => import("views/Pages/SignIn.js"));
 const AdminManagement = lazy(() => import("views/Dashboard/AdminManagement.js"));
+const TechnicianCare = lazy(() => import("views/Dashboard/TechnicianCare.js"));
 const SkillRequests = lazy(() => import("views/Dashboard/SkillRequests.js"));
 const BankChangeRequests = lazy(() => import("views/Dashboard/BankChangeRequests.js"));
 const UserManagement = lazy(() => import("views/Dashboard/UserManagement.js"));
@@ -110,6 +112,16 @@ const dashRoutes = [
     element: <ServiceManagement />,
     layout: "/owner",
     roles: ["owner"],
+  },
+  {
+    path: "/technician-care",
+    name: "Care Inbox",
+    icon: <MdInbox color={ICON_COLOR} size={ICON_SIZE} />,
+    element: <TechnicianCare />,
+    layout: "/owner",
+    roles: ["owner", "admin"],
+    moduleKey: "technicians",
+    requiredAction: "view",
   },
   {
     path: "/admin-management",

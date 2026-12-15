@@ -753,9 +753,20 @@ function AdminManagement() {
   });
 
   useEffect(() => {
-    const q = new URLSearchParams(location.search).get("search");
+    const params = new URLSearchParams(location.search);
+    const q = params.get("search");
     if (q !== null && q !== undefined) {
       setSearchTerm(decodeURIComponent(q));
+      setCurrentPage(1);
+    }
+    const kycParam = params.get("kyc");
+    if (kycParam && ["all", "verified", "pending", "rejected"].includes(kycParam)) {
+      setKycFilter(kycParam);
+      setCurrentPage(1);
+    }
+    const workParam = params.get("workStatus");
+    if (workParam && ["all", "approved", "pending", "suspended"].includes(workParam)) {
+      setWorkStatusFilter(workParam);
       setCurrentPage(1);
     }
   }, [location.search]);

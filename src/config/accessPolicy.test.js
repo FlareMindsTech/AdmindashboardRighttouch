@@ -78,7 +78,20 @@ describe("accessPolicy", () => {
     expect(canAccessPath(dispatchLead, "/owner/user-management")).toBe(true);
     expect(canAccessPath(dispatchLead, "/owner/complaints")).toBe(false);
     expect(canAccessPath(dispatchLead, "/owner/admin-management")).toBe(false);
+    expect(canAccessPath(dispatchLead, "/owner/technician-care")).toBe(false);
     expect(canAccessPath(dispatchLead, "/owner/profile")).toBe(true);
+
+    const techCareAdmin = {
+      role: "Admin",
+      assignedDistricts: [{ _id: "d1", name: "Coimbatore" }],
+      adminPermissions: {
+        technicians: { enabled: true, actions: ["view"] },
+      },
+    };
+    expect(canAccessPath(techCareAdmin, "/technician-care")).toBe(true);
+    expect(canAccessPath(techCareAdmin, "/owner/technician-care")).toBe(true);
+    expect(canAccessPath("owner", "/owner/technician-care")).toBe(true);
+    expect(canAccessPath("admin", "/owner/technician-care")).toBe(true);
 
     expect(hasActionPermission(dispatchLead, "scheduling", "assign_dispatch")).toBe(true);
     expect(hasActionPermission(dispatchLead, "technicians", "manage_work_status")).toBe(false);

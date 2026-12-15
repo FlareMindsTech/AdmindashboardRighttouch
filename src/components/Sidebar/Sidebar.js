@@ -26,6 +26,7 @@ import {
   MdEngineering,
   MdBuild,
   MdAccountBalance,
+  MdInbox,
   MdLocationCity,
   MdCalendarMonth,
   MdAccountBalanceWallet,
@@ -65,6 +66,7 @@ const SIDEBAR_GROUPS = [
   {
     title: "Technician Care",
     items: [
+      { name: "Care Inbox", path: "/owner/technician-care", icon: MdInbox },
       { name: "Technicians", path: "/owner/admin-management", icon: MdEngineering, badgeKey: "technicianApplications" },
       { name: "Skill Requests", path: "/owner/skill-requests", icon: MdBuild },
       { name: "Bank Change Requests", path: "/owner/bank-change-requests", icon: MdAccountBalance },

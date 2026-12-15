@@ -63,7 +63,7 @@ function BankBox({ title, bank }) {
   );
 }
 
-export default function BankChangeRequests() {
+export default function BankChangeRequests({ embedded = false }) {
   const toast = useAppToast();
   const userRole = useAppSelector(selectRole);
   const canReview = isOwnerRole(userRole);
@@ -146,14 +146,8 @@ export default function BankChangeRequests() {
   return (
     <Box pt={0}>
       <Card>
-        <CardHeader>
-          <Flex justify="space-between" align="center" w="100%" wrap="wrap" gap={3}>
-            <Box>
-              <Heading size="md">Bank Change Requests</Heading>
-              <Text fontSize="sm" color="gray.500">
-                Payouts stay on the current verified account until a change is approved.
-              </Text>
-            </Box>
+        {embedded ? (
+          <Flex justify="flex-end" px={4} pt={4}>
             <HStack>
               <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm">
                 <option value="pending">Pending</option>
@@ -163,7 +157,26 @@ export default function BankChangeRequests() {
               <RefreshButton isLoading={loading} onClick={fetchList} aria-label="Refresh bank change requests" />
             </HStack>
           </Flex>
-        </CardHeader>
+        ) : (
+          <CardHeader>
+            <Flex justify="space-between" align="center" w="100%" wrap="wrap" gap={3}>
+              <Box>
+                <Heading size="md">Bank Change Requests</Heading>
+                <Text fontSize="sm" color="gray.500">
+                  Payouts stay on the current verified account until a change is approved.
+                </Text>
+              </Box>
+              <HStack>
+                <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm">
+                  <option value="pending">Pending</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                </Select>
+                <RefreshButton isLoading={loading} onClick={fetchList} aria-label="Refresh bank change requests" />
+              </HStack>
+            </Flex>
+          </CardHeader>
+        )}
         <CardBody>
           {loadError ? (
             <ErrorState compact error={loadError} title="Could not load bank change requests" onRetry={fetchList} />

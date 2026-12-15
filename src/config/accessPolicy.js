@@ -44,7 +44,7 @@ export const ADMIN_PERMISSION_MODULES = Object.freeze([
     label: "Technician Management",
     description:
       "Manage technicians, KYC/bank verification, training, base location, district coverage, and work status inside assigned districts.",
-    paths: ["/admin-management", "/skill-requests"],
+    paths: ["/admin-management", "/technician-care", "/skill-requests"],
     actions: [
       {
         key: "view",

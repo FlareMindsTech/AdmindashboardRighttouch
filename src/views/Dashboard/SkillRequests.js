@@ -49,7 +49,7 @@ const statusColor = (s) => {
   return "yellow";
 };
 
-export default function SkillRequests() {
+export default function SkillRequests({ embedded = false }) {
   const toast = useAppToast();
   const authUser = useAppSelector(selectUser);
   const userRole = useAppSelector(selectRole);
@@ -158,11 +158,8 @@ export default function SkillRequests() {
   return (
     <Box pt={0}>
       <Card>
-        <CardHeader>
-          <Flex justify="space-between" align="center" w="100%" wrap="wrap" gap={3}>
-            <Box>
-              <Heading size="md">Skill Requests</Heading>
-            </Box>
+        {embedded ? (
+          <Flex justify="flex-end" px={4} pt={4}>
             <HStack>
               <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm" placeholder="All statuses">
                 <option value="pending">Pending</option>
@@ -176,7 +173,27 @@ export default function SkillRequests() {
               />
             </HStack>
           </Flex>
-        </CardHeader>
+        ) : (
+          <CardHeader>
+            <Flex justify="space-between" align="center" w="100%" wrap="wrap" gap={3}>
+              <Box>
+                <Heading size="md">Skill Requests</Heading>
+              </Box>
+              <HStack>
+                <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm" placeholder="All statuses">
+                  <option value="pending">Pending</option>
+                  <option value="approved">Approved</option>
+                  <option value="rejected">Rejected</option>
+                </Select>
+                <RefreshButton
+                  isLoading={loading}
+                  onClick={fetchList}
+                  aria-label="Refresh skill requests"
+                />
+              </HStack>
+            </Flex>
+          </CardHeader>
+        )}
         <CardBody>
           {loadError ? (
             <ErrorState

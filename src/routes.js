@@ -9,6 +9,7 @@ import {
   MdInventory2,
   MdPayments,
   MdInsights,
+  MdSupportAgent,
   MdReportProblem,
   MdInbox,
 } from "react-icons/md";
@@ -59,6 +60,7 @@ const Insights = lazy(() => import("views/Dashboard/Insights.js"));
 const AdminPayments = lazy(() => import("views/Dashboard/AdminPayments.js"));
 const PermissionsManagement = lazy(() => import("views/Dashboard/PermissionsManagement.js"));
 const CredentialManagement = lazy(() => import("views/Dashboard/CredentialManagement.js"));
+const SupportContacts = lazy(() => import("views/Dashboard/SupportContacts.js"));
 const CreateDistrictPage = lazy(() => import("views/Dashboard/CreateDistrictPage.js"));
 const CreateZonePage = lazy(() => import("views/Dashboard/CreateZonePage.js"));
 
@@ -308,6 +310,14 @@ const dashRoutes = [
     name: "Credentials",
     icon: <FaUserShield color={ICON_COLOR} size={ICON_SIZE} />,
     element: <CredentialManagement />,
+    layout: "/owner",
+    roles: ["owner"],
+  },
+  {
+    path: "/support-contacts",
+    name: "Support Contacts",
+    icon: <MdSupportAgent color={ICON_COLOR} size={ICON_SIZE} />,
+    element: <SupportContacts />,
     layout: "/owner",
     roles: ["owner"],
   },

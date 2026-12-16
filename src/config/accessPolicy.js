@@ -15,6 +15,7 @@ export const OWNER_ONLY_PATHS = Object.freeze([
   "/rewards",
   "/product-insights",
   "/credentials",
+  "/support-contacts",
   "/permissions",
   "/city-zones/create-district",
   "/skill-requests",

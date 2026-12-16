@@ -21,6 +21,7 @@ import {
   MdChevronLeft,
   MdDashboard,
   MdInsights,
+  MdSupportAgent,
   MdInventory2,
   MdHomeRepairService,
   MdPeople,
@@ -140,6 +141,7 @@ const SIDEBAR_GROUPS = [
     items: [
       { name: "Admin Permissions", path: "/owner/permissions", icon: MdAdminPanelSettings },
       { name: "Credentials", path: "/owner/credentials", icon: MdShield },
+      { name: "Support Contacts", path: "/owner/support-contacts", icon: MdSupportAgent },
     ],
   },
 ];

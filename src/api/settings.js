@@ -44,3 +44,11 @@ export const updateGstSetting = (payload) =>
 
 export const resetGstSetting = () =>
   handle(apiClient.post("/admin/settings/gst/reset"));
+
+// Partner (technician) app Help & Support contacts — Owner only.
+// The Partner app reads them from the public /support-contacts/partner.
+export const getSupportContacts = () =>
+  handle(apiClient.get("/admin/settings/support-contacts"));
+
+export const updateSupportContacts = ({ phone, email }) =>
+  handle(apiClient.put("/admin/settings/support-contacts", { phone, email }));

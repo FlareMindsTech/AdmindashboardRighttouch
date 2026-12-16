@@ -80,6 +80,9 @@ describe("accessPolicy", () => {
     expect(canAccessPath(dispatchLead, "/owner/admin-management")).toBe(false);
     expect(canAccessPath(dispatchLead, "/owner/technician-care")).toBe(false);
     expect(canAccessPath(dispatchLead, "/owner/profile")).toBe(true);
+    // Insights follows the dashboard screen permission.
+    expect(canAccessPath(dispatchLead, "/owner/insights")).toBe(true);
+    expect(canAccessPath("owner", "/owner/insights")).toBe(true);
 
     const techCareAdmin = {
       role: "Admin",
@@ -90,6 +93,7 @@ describe("accessPolicy", () => {
     };
     expect(canAccessPath(techCareAdmin, "/technician-care")).toBe(true);
     expect(canAccessPath(techCareAdmin, "/owner/technician-care")).toBe(true);
+    expect(canAccessPath(techCareAdmin, "/owner/insights")).toBe(false);
     expect(canAccessPath("owner", "/owner/technician-care")).toBe(true);
     expect(canAccessPath("admin", "/owner/technician-care")).toBe(true);
 

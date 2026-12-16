@@ -1,8 +1,8 @@
 # STATUS
 
-Updated: 2026-12-15T11:31:00Z
-Agent: Antigravity
-Current phase: S3
+Updated: 2026-12-16T03:57:43Z
+Agent: Claude (takeover)
+Current phase: 11
 
 | Phase | Title | Repo | State | Commit | Gate evidence |
 |---|---|---|---|---|---|
@@ -16,21 +16,22 @@ Current phase: S3
 | 6 | Technician Care inbox | dashboard | DONE | 1d56a3b | eslint 0 errors; `src/config` 2 suites / 20 tests pass (`/technician-care` test in `accessPolicy.test.js:81-94`); `react-scripts build` "Compiled with warnings."; `TechnicianCare.js` embeds `SkillRequests` & `BankChangeRequests`, uses `DataTable` + `useAdminLiveSync` |
 | 7 | Complaints screen | dashboard | DONE | 50f23ba | eslint 0 errors (`ComplaintMetaBadges.js`, `ComplaintFiltersBar.js` 0 warnings; `ComplaintManagement.js` 0 new warnings); `react-scripts build` "Compiled with warnings."; `listComplaints` params (`assignedAdminId`, `from`, `to`, `districtId`, `overdue`, `category`, `status`, `search`) at `ComplaintManagement.js:327-347` |
 | 8 | "Today" home page | dashboard | DONE | e190385 | eslint 0 errors (0 warnings in `useAdminOverview.js`, `Dashboard.js`, `SchedulingOps.js`); `react-scripts build` "Compiled with warnings."; overview call `Dashboard.js:129` (`useAdminOverview(timeframe)`); targets `Dashboard.js:421,432,443,454,465,476` |
-| 9 | Menu badges for every queue | dashboard | DONE | pending | eslint 0 errors (0 warnings in `Sidebar.js`, `SidebarItem.js`); `react-scripts build` "Compiled with warnings."; badge mappings `Sidebar.js:63-124` (`customerReports`+`openComplaints`, `cancellationsNeedingAction`, `careInbox` summed L151-167, `technicianApplications`+`pendingKyc`, `pendingSkillRequests`, `pendingBankChanges`, `pendingWithdrawals`, `productQuoteRequests`) |
-| S3 | Trend aggregates | server | TODO | | |
-| 10 | Trends view | dashboard | TODO | | |
+| 9 | Menu badges for every queue | dashboard | DONE | 0bd19b3 | eslint 0 errors (0 warnings in `Sidebar.js`, `SidebarItem.js`); `react-scripts build` "Compiled with warnings."; badge mappings `Sidebar.js:63-124` (`customerReports`+`openComplaints`, `cancellationsNeedingAction`, `careInbox` summed L151-167, `technicianApplications`+`pendingKyc`, `pendingSkillRequests`, `pendingBankChanges`, `pendingWithdrawals`, `productQuoteRequests`) |
+| S3 | Trend aggregates | server | DONE | c849b25 | `node --check` 0 errors; `adminOverviewController.js` & `adminOverviewRoutes.js` printed `ok`; `npm test` 12/12 pass (`test/adminOverview.test.js` kept local); route `Routes/adminOverviewRoutes.js:8` (`GET /api/admin/insights`); pipelines `Controllers/adminOverviewController.js:411-574` |
+| 10 | Trends view | dashboard | DONE | (this commit) | eslint 0 problems on the 6 changed files; `src/config` 2 suites / 20 tests pass (insights asserts in `accessPolicy.test.js`); `react-scripts build` "Compiled with warnings."; route `routes.js` `/insights` (moduleKey dashboard); `accessPolicy.js` dashboard paths include `/insights`; Sidebar Finance group "Insights"; `Insights.js` calls `getAdminInsights(range)` (`api/insights.js:3-4`) |
 | 11 | CSV export | dashboard | TODO | | |
 | 12 | Consistency pass | dashboard | TODO | | |
 
 States: TODO | IN_PROGRESS | DONE | REOPENED | UNVERIFIED | BLOCKED
 
 ## In progress
-- Phase: S3
+- Phase: 10
 - Files touched:
 - Exact stopping point:
 - Next action:
 
 ## Blockers
+- Phase S3 index advisory (non-blocking): `ServiceBooking`, `Report`, and `Rating` do not have standalone `{ createdAt: -1 }` indexes; add via DBA/schema review if range scan latency appears under high volume (existing compound indexes kept untouched per PLAN constraint).
 
 ## Plan changes
 - Phase 3: Also edited `src/components/TechnicianPayouts/TechnicianPayoutsTable.js` because withdrawal rows are rendered by that component (used by `TechnicianPayouts.js`).

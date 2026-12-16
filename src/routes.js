@@ -55,6 +55,7 @@ const ProductManagement = lazy(() => import("views/Dashboard/ProductManagement")
 const SchedulingOps = lazy(() => import("views/Dashboard/SchedulingOps.js"));
 const RewardsManagement = lazy(() => import("views/Dashboard/RewardsManagement.js"));
 const ProductInsights = lazy(() => import("views/Dashboard/ProductInsights.js"));
+const Insights = lazy(() => import("views/Dashboard/Insights.js"));
 const AdminPayments = lazy(() => import("views/Dashboard/AdminPayments.js"));
 const PermissionsManagement = lazy(() => import("views/Dashboard/PermissionsManagement.js"));
 const CredentialManagement = lazy(() => import("views/Dashboard/CredentialManagement.js"));
@@ -92,6 +93,16 @@ const dashRoutes = [
     name: "Today",
     icon: <HomeIcon color={ICON_COLOR} />,
     element: <Dashboard />,
+    layout: "/owner",
+    roles: ["owner", "admin"],
+    moduleKey: "dashboard",
+    requiredAction: "view",
+  },
+  {
+    path: "/insights",
+    name: "Insights",
+    icon: <MdInsights color={ICON_COLOR} size={ICON_SIZE} />,
+    element: <Insights />,
     layout: "/owner",
     roles: ["owner", "admin"],
     moduleKey: "dashboard",

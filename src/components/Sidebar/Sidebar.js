@@ -20,6 +20,7 @@ import { useLocation } from "react-router-dom";
 import {
   MdChevronLeft,
   MdDashboard,
+  MdInsights,
   MdInventory2,
   MdHomeRepairService,
   MdPeople,
@@ -131,6 +132,7 @@ const SIDEBAR_GROUPS = [
       { name: "Finance Tracking", path: "/owner/finance-tracking", icon: MdAccountBalanceWallet },
       { name: "Commission Management", path: "/owner/commission-management", icon: MdPercent },
       { name: "Rewards", path: "/owner/rewards", icon: MdCardGiftcard },
+      { name: "Insights", path: "/owner/insights", icon: MdInsights },
     ],
   },
   {

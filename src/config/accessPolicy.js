@@ -29,7 +29,7 @@ export const ADMIN_PERMISSION_MODULES = Object.freeze([
     label: "Operations Dashboard",
     description:
       "View operations KPIs and service bookings for assigned districts.",
-    paths: ["/dashboard"],
+    paths: ["/dashboard", "/insights"],
     actions: [
       {
         key: "view",

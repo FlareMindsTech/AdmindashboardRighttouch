@@ -3,7 +3,6 @@ import {
   Box,
   Flex,
   Text,
-  Badge,
   HStack,
   VStack,
   SimpleGrid,
@@ -36,6 +35,7 @@ import LedgerTab from "./tabs/LedgerTab";
 import ReconciliationTab from "./tabs/ReconciliationTab";
 import FormActionBar from "./components/FormActionBar";
 import ConfirmDialog from "../../../components/common/ConfirmDialog";
+import PageHeader from "../../../components/common/PageHeader";
 import { useRewardPolicy } from "./hooks/useRewardPolicy";
 import { getRewardMetrics } from "../../../api/rewards";
 import { formatKpiNumber, isRewardAffectingEvent } from "./rewardsHelpers";
@@ -110,28 +110,14 @@ export default function RewardsManagement() {
   const totalWallets = metrics?.wallets?.wallets ?? 0;
 
   return (
-    <Box pt={{ base: "120px", md: "75px" }} px={{ base: 4, md: 6 }} pb={12}>
+    <Box pt={0} px={{ base: 4, md: 6 }} pb={12}>
       <VStack spacing={6} align="stretch">
         {/* Header Title & Actions */}
-        <Flex
-          direction={{ base: "column", sm: "row" }}
-          justify="space-between"
-          align={{ base: "flex-start", sm: "center" }}
-          gap={4}
+        <PageHeader
+          title="Rewards"
+          subtitle="Customer coin accruals, service eligibility, and wallet liabilities."
+          mb={0}
         >
-          <Box>
-            <HStack spacing={2.5}>
-              <Text fontSize="2xl" fontWeight="extrabold" color="gray.800">
-                Rewards & Loyalty Hub
-              </Text>
-              <Badge colorScheme="teal" fontSize="xs" px={2.5} py={0.5} borderRadius="full">
-                Promotional Engine
-              </Badge>
-            </HStack>
-            <Text fontSize="sm" color="gray.500" mt={1}>
-              Unified control for customer coin accruals, service eligibility, and wallet liabilities.
-            </Text>
-          </Box>
 
           <HStack spacing={3}>
             <Button
@@ -145,7 +131,7 @@ export default function RewardsManagement() {
               Refresh
             </Button>
           </HStack>
-        </Flex>
+        </PageHeader>
 
         {/* Global Error Banner if any */}
         {(metricsError || policyError) && (

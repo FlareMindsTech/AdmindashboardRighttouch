@@ -1855,7 +1855,7 @@ export default function ComplaintManagement() {
       <Box p={{ base: 2, md: 4 }} pb={2}>
         {/* Page Header */}
         <PageHeader
-          title="Complaint Management"
+          title="Complaints"
           subtitle="Consolidated adjudication hub for customer disputes, service & product complaints, technician grievances, and financial refunds"
           mb={4}
           actions={

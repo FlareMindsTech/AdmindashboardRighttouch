@@ -5,7 +5,6 @@ import {
   Box,
   Button,
   Flex,
-  Heading,
   HStack,
   VStack,
   Text,
@@ -76,6 +75,7 @@ import {
   downloadCsvFile,
 } from "components/TechnicianPayouts/payoutExportUtils";
 import { CSV_EXPORT_ROW_CAP, fetchAllPages } from "utils/exportCsv";
+import PageHeader from "components/common/PageHeader";
 
 import Card from "components/Card/Card.js";
 import CardBody from "components/Card/CardBody.js";
@@ -546,17 +546,11 @@ export default function TechnicianPayouts() {
     <Box pt={0} px={0} pb="40px">
       <VStack spacing={6} align="stretch">
         {/* ================= 1. PAGE HEADER ================= */}
-        <Flex
-          direction={{ base: "column", lg: "row" }}
-          justify="space-between"
-          align={{ base: "flex-start", lg: "center" }}
-          gap={4}
+        <PageHeader
+          title="Pay to Technician"
+          subtitle="Review withdrawal requests, release payouts and track every transfer."
+          mb={0}
         >
-          <Box>
-            <Heading as="h1" size="lg" fontWeight="900" letterSpacing="-0.5px" color={isDark ? "white" : "gray.850"}>
-              Pay to Technician
-            </Heading>
-          </Box>
 
           {/* Header Action Buttons */}
           <HStack spacing={3} flexWrap="wrap">
@@ -620,7 +614,7 @@ export default function TechnicianPayouts() {
               aria-label="Refresh payouts"
             />
           </HStack>
-        </Flex>
+        </PageHeader>
 
         {/* ================= 2. CONSOLE MODE SWITCHER ================= */}
         <Box

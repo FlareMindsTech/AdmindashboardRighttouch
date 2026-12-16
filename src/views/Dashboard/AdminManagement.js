@@ -67,7 +67,7 @@ import DataTable from "components/common/DataTable";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
-import { PageSkeleton, TableSkeleton, ExportCsvButton } from "components/common";
+import { PageSkeleton, TableSkeleton, ExportCsvButton, PageHeader } from "components/common";
 import { useCsvExport } from "hooks/useCsvExport";
 import ErrorState from "components/feedback/ErrorState";
 import { useAppToast } from "components/feedback";
@@ -1854,6 +1854,13 @@ function AdminManagement() {
       w="100%"
       minH="100%"
     >
+      <PageHeader
+        title="Technicians"
+        subtitle="Applications, KYC and bank verification, training, work status and coverage."
+        mb={2}
+        px={{ base: 2, md: 0 }}
+      />
+
       {/* 5 TOP SUMMARY CARDS (KPIs ONLY, NON-FILTERING) */}
       <Box
         position={{ base: "static", md: "sticky" }}

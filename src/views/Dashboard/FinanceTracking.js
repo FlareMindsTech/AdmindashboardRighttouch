@@ -12,7 +12,6 @@ import {
   Th,
   Thead,
   Tr,
-  Heading,
   Text,
   IconButton,
   Badge,
@@ -25,7 +24,6 @@ import {
   TabPanels,
   Tab,
   TabPanel,
-  Tag,
   Divider,
   Drawer,
   DrawerOverlay,
@@ -40,7 +38,7 @@ import { useAppToast } from "components/feedback";
 import ErrorState from "components/feedback/ErrorState";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
-import { TableSkeleton, RecordLink } from "components/common";
+import { TableSkeleton, RecordLink, PageHeader } from "components/common";
 import TransactionDetailDrawer from "components/Finance/TransactionDetailDrawer";
 import { resolveLedgerPenaltyRupees } from "components/TechnicianPayouts/payoutPenalty";
 import { ADMIN_BOOKING_EVENT, ADMIN_FINANCE_EVENT } from "hooks/useAdminSocket";
@@ -508,28 +506,12 @@ export default function FinanceTracking() {
     <Box pt={0} px={0} pb="40px">
       <VStack spacing={6} align="stretch">
         {/* ================= 1. PAGE HEADER ================= */}
-        <Flex
-          direction={{ base: "column", md: "row" }}
-          justify="space-between"
-          align={{ base: "flex-start", md: "center" }}
-          gap={4}
+        <PageHeader
+          title="Finance Tracking"
+          subtitle="Bookings, payments, commission and technician balances in one place."
+          badge={<StatusBadge colorScheme="green" label="Live Balances" variant="subtle" showDot />}
+          mb={0}
         >
-          <Box>
-            <HStack spacing={2} mb={1}>
-              <Tag size="sm" colorScheme="teal" borderRadius="full" fontWeight="bold">
-                FINANCIAL INTELLIGENCE CONSOLE
-              </Tag>
-              <StatusBadge
-                colorScheme="green"
-                label="Live Balances"
-                variant="subtle"
-                showDot
-              />
-            </HStack>
-            <Heading as="h1" size="lg" fontWeight="900" letterSpacing="-0.5px" color={isDark ? "white" : "gray.850"}>
-              Finance & Revenue Tracking
-            </Heading>
-          </Box>
 
           <HStack spacing={3} flexWrap="wrap">
             <Button
@@ -554,7 +536,7 @@ export default function FinanceTracking() {
               aria-label="Refresh finance data"
             />
           </HStack>
-        </Flex>
+        </PageHeader>
 
         {loadError && (
           <ErrorState

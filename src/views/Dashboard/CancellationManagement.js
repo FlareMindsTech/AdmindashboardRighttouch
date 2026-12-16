@@ -929,7 +929,7 @@ function CancellationManagementContent() {
   return (
     <VStack align="stretch" spacing={5}>
       <PageHeader
-        title="Cancellation management"
+        title="Cancellations & Refunds"
         subtitle="Set clear cancellation fees and settle prepaid refunds from one place. Published changes apply to new bookings."
         badge={
           <Badge

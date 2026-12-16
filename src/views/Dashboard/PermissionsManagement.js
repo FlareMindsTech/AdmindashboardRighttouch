@@ -467,7 +467,7 @@ export default function PermissionsManagement() {
           </Flex>
           <Box>
             <Heading size="md" color="gray.800">
-              Admin Permissions &amp; District Governance
+              Admin Permissions
             </Heading>
             <Text fontSize="xs" color="gray.500">
               Assign operational districts, apply role templates, and control screen access per Admin.

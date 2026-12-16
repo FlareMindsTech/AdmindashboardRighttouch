@@ -76,7 +76,7 @@ import RefreshButton from "components/common/RefreshButton";
 import LiveSocketBadge from "components/common/LiveSocketBadge";
 import StatusBadge from "components/common/StatusBadge";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
-import { KpiCard, SegmentedTabs } from "components/common";
+import { KpiCard, SegmentedTabs, PageHeader } from "components/common";
 
 import {
   getDispatchStats,
@@ -1098,6 +1098,12 @@ export default function SchedulingOps() {
 
   return (
     <Box pt={0} px={0} pb="40px">
+      <PageHeader
+        title="Scheduling & Dispatch"
+        subtitle="Live bookings, technician assignment and SLA watch."
+        mb={2}
+      />
+
       {/* Compact Operations Header */}
       <Flex
         justify="space-between"

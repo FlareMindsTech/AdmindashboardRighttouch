@@ -53,7 +53,7 @@ function CommissionManagementContent() {
   return (
     <VStack align="stretch" spacing={5}>
       <PageHeader
-        title="Commission management"
+        title="Commission Management"
         subtitle="Set service commission rates, review booking-level overrides, and reconcile settlements from one place."
         badge={
           <Badge colorScheme="teal" borderRadius="full" px={2.5} py={0.5}>

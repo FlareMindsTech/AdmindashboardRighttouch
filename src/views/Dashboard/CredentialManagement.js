@@ -660,7 +660,7 @@ export default function CredentialManagement() {
               </Flex>
               <Box>
                 <Heading size="md" color="gray.800">
-                  Admin &amp; Owner Credentials
+                  Credentials
                 </Heading>
                 <HStack spacing={2} mt={1} flexWrap="wrap">
                   <Badge colorScheme="teal" borderRadius="full" px={2}>

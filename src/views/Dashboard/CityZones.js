@@ -4813,7 +4813,7 @@ import { getErrorMessage } from "errors/normalizeError";
               <Flex justify="space-between" align={{ base: "flex-start", sm: "center" }} flexWrap="wrap" gap={3} mb={3}>
                 <Box>
                   <Heading size="md" color={INK} fontWeight="800" letterSpacing="-0.02em">
-                    RightTouch Zone &amp; Geofencing Governance
+                    City Zones
                   </Heading>
                 </Box>
 

@@ -80,7 +80,7 @@ import { useAppToast, ErrorState } from "components/feedback";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
 import Card from "components/Card/Card.js";
-import { TableSkeleton, KpiCard, PageHeader, RecordLink } from "components/common";
+import { TableSkeleton, KpiCard, PageHeader, RecordLink, ExportCsvButton } from "components/common";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
 import TablePagination from "components/common/TablePagination";
 import {
@@ -117,7 +117,10 @@ import {
   ComplaintAgeBadge,
   ComplaintSeverityBadge,
   ComplaintAssigneeCell,
+  formatComplaintAssignee,
 } from "components/complaints/ComplaintMetaBadges";
+import { useCsvExport } from "hooks/useCsvExport";
+import { fetchAllPages } from "utils/exportCsv";
 import { useAppSelector } from "store/hooks";
 import { ADMIN_COMPLAINT_EVENT, ADMIN_FINANCE_EVENT } from "hooks/useAdminSocket";
 import { useAdminLiveSync } from "hooks/useAdminLiveSync";
@@ -186,6 +189,7 @@ export default function ComplaintManagement() {
   const toast = useAppToast();
 
   const user = useAppSelector((s) => s.auth?.user);
+  const { exporting: exportingComplaints, runExport } = useCsvExport();
   const roleFromStore = useAppSelector((s) => s.auth?.role);
   const rawRole = String(user?.role || roleFromStore || "").toLowerCase();
   const isOwner = rawRole === "owner";
@@ -314,26 +318,42 @@ export default function ComplaintManagement() {
   }, [activeTab]);
 
   // Fetch Complaints
-  const fetchComplaintsData = useCallback(async (quiet = false) => {
-    try {
-      if (!quiet) setIsLoading(true);
-      setComplaintsError(null);
-      const assignedAdminParam =
+  // The list filters as server params. Shared by the list and the CSV export
+  // so both always use the same filters.
+  const complaintBaseParams = useMemo(
+    () => ({
+      status: statusFilter === "all" ? "all" : statusFilter,
+      search: debouncedSearch || undefined,
+      category: categoryFilter || undefined,
+      overdue: overdueOnly ? "true" : undefined,
+      assignedAdminId:
         assignedFilter === "mine"
           ? user?._id || undefined
           : assignedFilter === "unassigned"
           ? "unassigned"
-          : undefined;
-      const baseParams = {
-        status: statusFilter === "all" ? "all" : statusFilter,
-        search: debouncedSearch || undefined,
-        category: categoryFilter || undefined,
-        overdue: overdueOnly ? "true" : undefined,
-        assignedAdminId: assignedAdminParam,
-        from: fromDate || undefined,
-        to: toDate || undefined,
-        districtId: districtFilter || undefined,
-      };
+          : undefined,
+      from: fromDate || undefined,
+      to: toDate || undefined,
+      districtId: districtFilter || undefined,
+    }),
+    [
+      statusFilter,
+      debouncedSearch,
+      categoryFilter,
+      overdueOnly,
+      assignedFilter,
+      user?._id,
+      fromDate,
+      toDate,
+      districtFilter,
+    ]
+  );
+
+  const fetchComplaintsData = useCallback(async (quiet = false) => {
+    try {
+      if (!quiet) setIsLoading(true);
+      setComplaintsError(null);
+      const baseParams = complaintBaseParams;
       const requests = [];
 
       if (activeTab !== 5) {
@@ -391,16 +411,8 @@ export default function ComplaintManagement() {
     activeTab,
     activeTabFilter,
     currentPage,
-    debouncedSearch,
     itemsPerPage,
-    statusFilter,
-    categoryFilter,
-    overdueOnly,
-    assignedFilter,
-    user?._id,
-    fromDate,
-    toDate,
-    districtFilter,
+    complaintBaseParams,
     toast,
   ]);
 
@@ -1268,6 +1280,49 @@ export default function ComplaintManagement() {
     return { name, type, ref, cost };
   };
 
+  const personName = (person, fallback) =>
+    person && typeof person === "object"
+      ? `${person.fname || ""} ${person.lname || ""}`.trim() || person.username || fallback
+      : fallback;
+
+  // Export every complaint matching the current filters and tab (all pages).
+  const handleExportComplaints = () =>
+    runExport({
+      fileBase: "complaints",
+      load: () =>
+        fetchAllPages(async (page, limit) => {
+          const data =
+            apiData(await listComplaints({ ...complaintBaseParams, ...activeTabFilter, page, limit })) || {};
+          const result = data.result || {};
+          const rows = Array.isArray(result.reports)
+            ? result.reports
+            : Array.isArray(data.reports)
+            ? data.reports
+            : [];
+          const meta = data.pagination || result.pagination || {};
+          return { rows, total: meta.total, totalPages: meta.totalPages };
+        }),
+      columns: [
+        { label: "Complaint ID", value: (c) => String(c._id || c.id || "") },
+        { label: "Created", value: (c) => c.createdAt, type: "date" },
+        { label: "Status", value: (c) => c.status },
+        { label: "Category", value: (c) => c.category },
+        { label: "Severity", value: (c) => c.severity },
+        { label: "Fault party", value: (c) => c.faultParty },
+        { label: "Customer", value: (c) => personName(c.customerId, c.reportedBy || "") },
+        { label: "Customer phone", value: (c) => c.customerId?.mobileNumber, type: "phone" },
+        {
+          label: "Technician",
+          value: (c) => personName(c.technicianId?.userId, c.technicianName || ""),
+        },
+        { label: "Booking ID", value: (c) => String(getComplaintItemDetails(c).ref || "") },
+        { label: "Booking type", value: (c) => getComplaintItemDetails(c).type },
+        { label: "Service / product", value: (c) => getComplaintItemDetails(c).name },
+        { label: "Assignee", value: (c) => formatComplaintAssignee(c.assignedAdminId) },
+        { label: "Complaint", value: (c) => c.complaint || c.description || "" },
+      ],
+    });
+
   // Helper render for complaint table
   const renderComplaintTable = (list, entityTypeLabel) => {
     if (isLoading) return <TableSkeleton rows={8} columns={11} />;
@@ -1804,12 +1859,21 @@ export default function ComplaintManagement() {
           subtitle="Consolidated adjudication hub for customer disputes, service & product complaints, technician grievances, and financial refunds"
           mb={4}
           actions={
-            <RefreshButton
-              onClick={handleManualRefresh}
-              isLoading={isLoading || isRefreshing}
-              size="sm"
-              aria-label="Refresh complaints"
-            />
+            <HStack spacing={2}>
+              {activeTab !== 5 && (
+                <ExportCsvButton
+                  onClick={handleExportComplaints}
+                  isLoading={exportingComplaints}
+                  aria-label="Export complaints as CSV"
+                />
+              )}
+              <RefreshButton
+                onClick={handleManualRefresh}
+                isLoading={isLoading || isRefreshing}
+                size="sm"
+                aria-label="Refresh complaints"
+              />
+            </HStack>
           }
         />
 

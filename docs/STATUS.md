@@ -1,8 +1,8 @@
 # STATUS
 
-Updated: 2026-12-16T03:57:43Z
+Updated: 2026-12-16T04:07:33Z
 Agent: Claude (takeover)
-Current phase: 11
+Current phase: 12
 
 | Phase | Title | Repo | State | Commit | Gate evidence |
 |---|---|---|---|---|---|
@@ -18,8 +18,8 @@ Current phase: 11
 | 8 | "Today" home page | dashboard | DONE | e190385 | eslint 0 errors (0 warnings in `useAdminOverview.js`, `Dashboard.js`, `SchedulingOps.js`); `react-scripts build` "Compiled with warnings."; overview call `Dashboard.js:129` (`useAdminOverview(timeframe)`); targets `Dashboard.js:421,432,443,454,465,476` |
 | 9 | Menu badges for every queue | dashboard | DONE | 0bd19b3 | eslint 0 errors (0 warnings in `Sidebar.js`, `SidebarItem.js`); `react-scripts build` "Compiled with warnings."; badge mappings `Sidebar.js:63-124` (`customerReports`+`openComplaints`, `cancellationsNeedingAction`, `careInbox` summed L151-167, `technicianApplications`+`pendingKyc`, `pendingSkillRequests`, `pendingBankChanges`, `pendingWithdrawals`, `productQuoteRequests`) |
 | S3 | Trend aggregates | server | DONE | c849b25 | `node --check` 0 errors; `adminOverviewController.js` & `adminOverviewRoutes.js` printed `ok`; `npm test` 12/12 pass (`test/adminOverview.test.js` kept local); route `Routes/adminOverviewRoutes.js:8` (`GET /api/admin/insights`); pipelines `Controllers/adminOverviewController.js:411-574` |
-| 10 | Trends view | dashboard | DONE | (this commit) | eslint 0 problems on the 6 changed files; `src/config` 2 suites / 20 tests pass (insights asserts in `accessPolicy.test.js`); `react-scripts build` "Compiled with warnings."; route `routes.js` `/insights` (moduleKey dashboard); `accessPolicy.js` dashboard paths include `/insights`; Sidebar Finance group "Insights"; `Insights.js` calls `getAdminInsights(range)` (`api/insights.js:3-4`) |
-| 11 | CSV export | dashboard | TODO | | |
+| 10 | Trends view | dashboard | DONE | ad7b41c | eslint 0 problems on the 6 changed files; `src/config` 2 suites / 20 tests pass (insights asserts in `accessPolicy.test.js`); `react-scripts build` "Compiled with warnings."; route `routes.js` `/insights` (moduleKey dashboard); `accessPolicy.js` dashboard paths include `/insights`; Sidebar Finance group "Insights"; `Insights.js` calls `getAdminInsights(range)` (`api/insights.js:3-4`) |
+| 11 | CSV export | dashboard | DONE | (this commit) | eslint 0 errors and no new warnings on the 11 changed/new files (before/after diff of `eslint -f unix`); `react-scripts test src/utils/exportCsv.test.js src/config` 33/33 pass; `react-scripts build` "Compiled with warnings."; `utils/exportCsv.js` (BOM, csvCell formula guard, dd-mm-yyyy hh:mm, phones as text, `fetchAllPages` cap 10,000); `hooks/useCsvExport.js`; buttons: ComplaintManagement, CancellationManagement, FinanceTracking (Breakdown + Payments read all pages; Technicians tab = filtered list), TechnicianPayouts (all pages), UserManagement, AdminManagement |
 | 12 | Consistency pass | dashboard | TODO | | |
 
 States: TODO | IN_PROGRESS | DONE | REOPENED | UNVERIFIED | BLOCKED

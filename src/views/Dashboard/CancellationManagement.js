@@ -65,7 +65,10 @@ import {
   RecordLink,
   SectionCard,
   SegmentedTabs,
+  ExportCsvButton,
 } from "components/common";
+import { useCsvExport } from "hooks/useCsvExport";
+import { fetchAllPages } from "utils/exportCsv";
 import { useAppToast } from "components/feedback";
 import ManualRefundModal from "components/refunds/ManualRefundModal";
 import { useAppSelector } from "store/hooks";
@@ -526,16 +529,64 @@ function CancellationManagementContent() {
   // `live` = background refresh from a socket event: reload page 1 quietly
   // (no spinner, no error toast) and merge it into the rows already loaded, so
   // "Load more" pages and the reader's scroll position are kept.
+  // Search + tab filter as server params; shared by the list and the export.
+  const listFilterParams = useMemo(() => {
+    const params = {};
+    if (debouncedQuery) params.search = debouncedQuery;
+    if (listFilter === "needs_action") params.needsAction = "true";
+    if (listFilter === "refunds") params.hasRefund = "true";
+    return params;
+  }, [debouncedQuery, listFilter]);
+
+  const { exporting: exportingCancellations, runExport } = useCsvExport();
+
+  // Export every cancellation matching the current tab and search.
+  const handleExportCancellations = () =>
+    runExport({
+      fileBase: "cancellations",
+      load: () =>
+        fetchAllPages(async (page, limit) => {
+          const { data, error } = await getRecentCancellations({
+            ...listFilterParams,
+            page,
+            limit,
+          });
+          if (error) throw new Error(error);
+          const result = data?.result || {};
+          return {
+            rows: result.items || [],
+            total: result.total,
+            totalPages: result.totalPages,
+          };
+        }),
+      columns: [
+        { label: "Booking ID", value: (item) => String(item.bookingId || "") },
+        { label: "Booking code", value: (item) => item.bookingCode },
+        { label: "Cancelled at", value: (item) => item.cancelledAt, type: "date" },
+        { label: "Cancelled by", value: (item) => item.cancelledBy },
+        { label: "Reason", value: (item) => item.reason },
+        { label: "Booking type", value: (item) => item.bookingType },
+        { label: "Customer", value: (item) => item.customerName },
+        { label: "Customer phone", value: (item) => item.customerMobile, type: "phone" },
+        { label: "Technician", value: (item) => item.technicianName },
+        { label: "Service", value: (item) => item.serviceName },
+        { label: "Fee (₹)", value: (item) => Number(item.feePaise || 0) / 100 },
+        { label: "Fee status", value: (item) => item.feeStatus },
+        { label: "Refund (₹)", value: (item) => Number(item.refundAmountPaise || 0) / 100 },
+        { label: "Refund status", value: (item) => item.refundStatus },
+      ],
+    });
+
   const fetchCancellations = useCallback(
     async ({ page = 1, append = false, live = false } = {}) => {
       const reqId = ++listReqRef.current;
       if (append) setListLoadingMore(true);
       else if (!live) setListLoading(true);
-      const params = { page, limit: 25 };
-      if (debouncedQuery) params.search = debouncedQuery;
-      if (listFilter === "needs_action") params.needsAction = "true";
-      if (listFilter === "refunds") params.hasRefund = "true";
-      const { data, error } = await getRecentCancellations(params);
+      const { data, error } = await getRecentCancellations({
+        ...listFilterParams,
+        page,
+        limit: 25,
+      });
       if (reqId !== listReqRef.current) {
         // A newer request (filter or search changed) owns the table now.
         if (append) setListLoadingMore(false);
@@ -576,7 +627,7 @@ function CancellationManagementContent() {
       if (append) setListLoadingMore(false);
       else setListLoading(false);
     },
-    [toast, debouncedQuery, listFilter]
+    [toast, listFilterParams]
   );
 
   useEffect(() => {
@@ -1195,18 +1246,25 @@ function CancellationManagementContent() {
             </Text>
             <Text fontSize="sm" color="gray.500" mt={1}>
               Prepaid cancellations retain the fee and refund the balance
-              automatically. The latest 100 are shown below.
+              automatically. Newest first; use Load more for older ones.
             </Text>
           </Box>
-          <Button
-            size="sm"
-            variant="ghost"
-            leftIcon={<Icon as={FaSyncAlt} />}
-            onClick={loadCancellations}
-            isLoading={listLoading}
-          >
-            Refresh
-          </Button>
+          <HStack spacing={2}>
+            <ExportCsvButton
+              onClick={handleExportCancellations}
+              isLoading={exportingCancellations}
+              aria-label="Export cancellations as CSV"
+            />
+            <Button
+              size="sm"
+              variant="ghost"
+              leftIcon={<Icon as={FaSyncAlt} />}
+              onClick={loadCancellations}
+              isLoading={listLoading}
+            >
+              Refresh
+            </Button>
+          </HStack>
         </HStack>
 
         <Divider my={4} />

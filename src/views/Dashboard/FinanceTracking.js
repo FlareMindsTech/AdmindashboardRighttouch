@@ -84,7 +84,9 @@ import {
   selectTechnicianFinance,
 } from "store/slices/financeSlice";
 
-import { csvCell } from "utils/csvSafe";
+import { fetchAllPages } from "utils/exportCsv";
+import { useCsvExport } from "hooks/useCsvExport";
+import { getFinanceBreakdown, getPaymentsLedger } from "api/finance";
 const BRAND = "#008080";
 
 const formatCurrency = (value) => {
@@ -114,6 +116,7 @@ export default function FinanceTracking() {
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
   const toast = useAppToast();
+  const { exporting: exportingCsv, runExport } = useCsvExport();
   const dispatch = useAppDispatch();
 
   const [currentUser, setCurrentUser] = useState(null);
@@ -406,76 +409,73 @@ export default function FinanceTracking() {
     });
   };
 
-  // CSV Export for the active tab
+  // CSV export for the active tab. Breakdown and Payments read every page
+  // with the current filters (including search) from the server, not just the
+  // rows on screen.
   const handleExportCsv = () => {
-    try {
-      let csvContent = "";
-      let filename = `finance_report_${new Date().toISOString().slice(0, 10)}.csv`;
-
-      if (activeTab === 0) {
-        filename = `finance_breakdown_${new Date().toISOString().slice(0, 10)}.csv`;
-        const headers = ["Booking ID", "Service", "Technician", "Service Amount (ex-GST)", "GST (included)", "Tip", "Commission", "Tech Payable", "Total", "Payment Status", "Settlement", "Date"];
-        const rows = breakdown.map((item) => [
-          item.bookingId || item._id || "",
-          item.service || item.serviceName || "",
-          item.technician || "",
-          item.serviceAmount || 0,
-          item.gstAmount || 0,
-          item.tipAmount || 0,
-          item.commissionAmount || 0,
-          item.technicianAmount || 0,
-          item.totalAmount || (item.serviceAmount + item.gstAmount + item.tipAmount) || 0,
-          item.paymentStatus || "",
-          item.settlementStatus || "",
-          item.createdAt ? new Date(item.createdAt).toISOString() : "",
-        ]);
-        csvContent = [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
-      } else if (activeTab === 1) {
-        filename = `payments_ledger_${new Date().toISOString().slice(0, 10)}.csv`;
-        const headers = ["Order ID", "Payment ID", "Item Type", "Total Amount", "Commission", "Status", "Date"];
-        const rows = payments.map((p) => [
-          p.providerOrderId || "",
-          p.paymentId || p._id || "",
-          p.itemType || "",
-          p.totalAmount || p.amount || 0,
-          p.commissionAmount || 0,
-          p.status || "",
-          p.createdAt ? new Date(p.createdAt).toISOString() : "",
-        ]);
-        csvContent = [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
-      } else {
-        filename = `technicians_financial_directory_${new Date().toISOString().slice(0, 10)}.csv`;
-        const headers = ["Technician Name", "Contact", "Status", "Wallet Balance"];
-        const rows = technicians.map((tech) => [
-          getTechName(tech),
-          tech.userId?.mobileNumber || tech.mobileNumber || "",
-          tech.workStatus || "",
-          tech.walletBalance || 0,
-        ]);
-        csvContent = [headers.map(csvCell).join(","), ...rows.map((r) => r.map(csvCell).join(","))].join("\n");
-      }
-
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.setAttribute("href", url);
-      link.setAttribute("download", filename);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-
-      toast({
-        title: "Report Exported",
-        description: `Downloaded ${filename} successfully.`,
-        status: "success",
-        duration: 2500,
-        isClosable: true,
+    const readPages = (fetcher, filters) =>
+      fetchAllPages(async (page, limit) => {
+        const { data: body, error } = await fetcher({ ...filters, page, limit });
+        if (error) throw new Error(error);
+        const raw = body?.result || body?.data || body;
+        const rows = Array.isArray(raw) ? raw : raw?.payments || raw?.breakdown || raw?.items || [];
+        const meta = body?.meta || (raw && typeof raw === "object" && raw.meta) || {};
+        return { rows, total: meta.total, totalPages: meta.totalPages };
       });
-    } catch (err) {
-      console.error("Export error:", err);
-      toast.error(err, { title: "Export Failed", description: "Could not export report." });
+
+    if (activeTab === 0) {
+      return runExport({
+        fileBase: "finance_breakdown",
+        load: () => readPages(getFinanceBreakdown, breakdownFilters),
+        columns: [
+          { label: "Booking ID", value: (item) => String(item.bookingId || item._id || "") },
+          { label: "Date", value: (item) => item.createdAt, type: "date" },
+          { label: "Service", value: (item) => item.service || item.serviceName || "" },
+          { label: "Customer", value: (item) => item.customer?.name || "" },
+          { label: "Customer phone", value: (item) => item.customer?.mobile, type: "phone" },
+          { label: "Technician", value: (item) => item.technician || "" },
+          { label: "Booking status", value: (item) => item.status },
+          { label: "Service amount (ex-GST)", value: (item) => Number(item.serviceAmount || 0) },
+          { label: "GST", value: (item) => Number(item.gstAmount || 0) },
+          { label: "Tip", value: (item) => Number(item.tipAmount || 0) },
+          { label: "Commission", value: (item) => Number(item.commissionAmount || 0) },
+          { label: "Technician payable", value: (item) => Number(item.technicianAmount || 0) },
+          { label: "Total", value: (item) => Number(item.totalAmount || 0) },
+          { label: "Payment status", value: (item) => item.paymentStatus },
+          { label: "Payment mode", value: (item) => item.paymentMode },
+          { label: "Payment reference", value: (item) => item.paymentReference },
+          { label: "Settlement", value: (item) => item.settlementStatus },
+        ],
+      });
     }
+    if (activeTab === 1) {
+      return runExport({
+        fileBase: "payments_ledger",
+        load: () => readPages(getPaymentsLedger, paymentsFilters),
+        columns: [
+          { label: "Payment ID", value: (p) => String(p.paymentId || p._id || "") },
+          { label: "Booking ID", value: (p) => String(p.bookingId || "") },
+          { label: "Date", value: (p) => p.createdAt, type: "date" },
+          { label: "Gateway order ID", value: (p) => p.providerOrderId },
+          { label: "Gateway payment ID", value: (p) => p.providerPaymentId },
+          { label: "Item type", value: (p) => p.itemType },
+          { label: "Total", value: (p) => Number(p.totalAmount || p.amount || 0) },
+          { label: "Commission", value: (p) => Number(p.commissionAmount || 0) },
+          { label: "Status", value: (p) => p.status },
+        ],
+      });
+    }
+    // Technicians tab: the list on screen is already the full filtered list.
+    return runExport({
+      fileBase: "technician_finances",
+      load: async () => ({ rows: filteredTechnicians }),
+      columns: [
+        { label: "Technician", value: (tech) => getTechName(tech) },
+        { label: "Phone", value: (tech) => tech.userId?.mobileNumber || tech.mobileNumber, type: "phone" },
+        { label: "Work status", value: (tech) => tech.workStatus },
+        { label: "Wallet balance", value: (tech) => Number(tech.walletBalance || 0) },
+      ],
+    });
   };
 
   const handleRefreshAll = () => {
@@ -540,6 +540,8 @@ export default function FinanceTracking() {
               borderColor={isDark ? "gray.700" : "gray.300"}
               leftIcon={<FaDownload size={13} />}
               onClick={handleExportCsv}
+              isLoading={exportingCsv}
+              loadingText="Exporting"
             >
               Export CSV
             </Button>

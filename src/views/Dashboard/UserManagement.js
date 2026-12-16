@@ -32,7 +32,8 @@ import { setCustomerAccountStatus } from "views/utils/axiosInstance";
 import { getErrorMessage } from "errors/normalizeError";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
-import { PageHeader, TableSkeleton } from "components/common";
+import { PageHeader, TableSkeleton, ExportCsvButton } from "components/common";
+import { useCsvExport } from "hooks/useCsvExport";
 import {
   DeleteUserModal,
   UserStatsCards,
@@ -425,6 +426,31 @@ export default function UserManagement() {
     return list;
   }, [userData, statusFilter, activityFilter, techFilter, cityFilter, searchTerm, sortBy]);
 
+  // Export the whole filtered list (every page), as sorted on screen.
+  const { exporting: exportingCustomers, runExport } = useCsvExport();
+  const handleExportCustomers = () =>
+    runExport({
+      fileBase: "customers",
+      load: async () => ({ rows: filteredData }),
+      columns: [
+        { label: "Customer ID", value: (u) => String(u._id || u.id || "") },
+        { label: "Name", value: (u) => getUserDisplayName(u) },
+        {
+          label: "Phone",
+          value: (u) => (getUserDisplayPhone(u) === "-" ? "" : getUserDisplayPhone(u)),
+          type: "phone",
+        },
+        { label: "Email", value: (u) => getUserDisplayEmail(u) },
+        { label: "Status", value: (u) => u.status || "Active" },
+        { label: "City", value: (u) => u.primaryCity },
+        { label: "Bookings", value: (u) => Number(u.bookingCount || 0) },
+        { label: "Total spent (₹)", value: (u) => Number(u.totalSpent || 0) },
+        { label: "Has active orders", value: (u) => (u.hasActiveJob ? "Yes" : "No") },
+        { label: "Allocated technician", value: (u) => u.allocatedTechnician },
+        { label: "Joined", value: (u) => u.createdAt, type: "date" },
+      ],
+    });
+
   // Pagination
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
@@ -725,6 +751,14 @@ export default function UserManagement() {
           title="Customers"
           subtitle="Customer profiles, bookings, complaints, cancellations, rewards, and ratings."
           mb={3}
+          actions={
+            <ExportCsvButton
+              onClick={handleExportCustomers}
+              isLoading={exportingCustomers}
+              isDisabled={isLoading || filteredData.length === 0}
+              aria-label="Export customers as CSV"
+            />
+          }
         />
         <UserStatsCards
           stats={stats}

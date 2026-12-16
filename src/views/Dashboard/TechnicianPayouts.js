@@ -75,6 +75,7 @@ import {
   generateBulkBankCsv,
   downloadCsvFile,
 } from "components/TechnicianPayouts/payoutExportUtils";
+import { CSV_EXPORT_ROW_CAP, fetchAllPages } from "utils/exportCsv";
 
 import Card from "components/Card/Card.js";
 import CardBody from "components/Card/CardBody.js";
@@ -222,48 +223,48 @@ export default function TechnicianPayouts() {
   }, [dispatch]);
 
   // 4. Fetch Withdrawals with Active Filters & Server-Side Pagination
+  // Current tab + filters as server params; shared by the list and the export.
+  const withdrawalFilterParams = useMemo(() => {
+    const activeTabObj = STATUS_TABS.find((t) => t.id === activeTabId);
+    const params = {};
+    if (activeTabObj && activeTabObj.status) {
+      params.status = activeTabObj.status;
+    }
+    if (selectedTechFilter) {
+      params.technicianId = selectedTechFilter;
+    }
+    if (originFilter) {
+      params.origin = originFilter;
+    }
+    if (datePreset) {
+      params.preset = datePreset;
+    }
+    if (minAmount !== "" && Number.isFinite(Number(minAmount))) {
+      params.minAmount = Number(minAmount);
+    }
+    if (maxAmount !== "" && Number.isFinite(Number(maxAmount))) {
+      params.maxAmount = Number(maxAmount);
+    }
+    if (debouncedSearch) {
+      const term = debouncedSearch;
+      params.search = term;
+      if (term.length === 24 && /^[0-9a-fA-F]{24}$/.test(term)) {
+        params.withdrawalId = term;
+      } else if (term.toUpperCase().startsWith("UTR")) {
+        params.utr = term;
+      } else if (/^\d{10}$/.test(term)) {
+        params.mobileNumber = term;
+      }
+    }
+    return params;
+  }, [activeTabId, selectedTechFilter, originFilter, datePreset, minAmount, maxAmount, debouncedSearch]);
+
   const fetchWithdrawalsList = useCallback(async () => {
     const reqId = ++withdrawalsReqRef.current;
     setLoading(true);
     setLoadError(null);
     try {
-      const activeTabObj = STATUS_TABS.find((t) => t.id === activeTabId);
-      const params = {
-        page,
-        limit,
-      };
-
-      if (activeTabObj && activeTabObj.status) {
-        params.status = activeTabObj.status;
-      }
-      if (selectedTechFilter) {
-        params.technicianId = selectedTechFilter;
-      }
-      if (originFilter) {
-        params.origin = originFilter;
-      }
-      if (datePreset) {
-        params.preset = datePreset;
-      }
-      if (minAmount !== "" && Number.isFinite(Number(minAmount))) {
-        params.minAmount = Number(minAmount);
-      }
-      if (maxAmount !== "" && Number.isFinite(Number(maxAmount))) {
-        params.maxAmount = Number(maxAmount);
-      }
-      if (debouncedSearch) {
-        const term = debouncedSearch;
-        params.search = term;
-        if (term.length === 24 && /^[0-9a-fA-F]{24}$/.test(term)) {
-          params.withdrawalId = term;
-        } else if (term.toUpperCase().startsWith("UTR")) {
-          params.utr = term;
-        } else if (/^\d{10}$/.test(term)) {
-          params.mobileNumber = term;
-        }
-      }
-
-      const { data, error } = await getWithdrawals(params);
+      const { data, error } = await getWithdrawals({ ...withdrawalFilterParams, page, limit });
       if (reqId !== withdrawalsReqRef.current) return;
 
       if (error) {
@@ -298,7 +299,7 @@ export default function TechnicianPayouts() {
     } finally {
       if (reqId === withdrawalsReqRef.current) setLoading(false);
     }
-  }, [activeTabId, selectedTechFilter, originFilter, datePreset, minAmount, maxAmount, debouncedSearch, page, limit, toast]);
+  }, [withdrawalFilterParams, page, limit, toast]);
 
   // Search: wait for typing to pause, then go back to page 1 with the new term.
   useEffect(() => {
@@ -399,30 +400,49 @@ export default function TechnicianPayouts() {
   };
 
   // Export handlers
-  const handleExportAll = () => {
+  // Export every withdrawal matching the current tab and filters (all pages,
+  // not just the one on screen). Owners get full phone numbers; Admins get
+  // the masked form the list shows.
+  const [exportingAll, setExportingAll] = useState(false);
+  const handleExportAll = async () => {
+    if (exportingAll) return;
+    setExportingAll(true);
     try {
-      if (!withdrawals || withdrawals.length === 0) {
-        toast({
-          title: "No Data to Export",
-          description: "There are no withdrawal records to export for the current filters.",
-          status: "warning",
-          duration: 3000,
-          isClosable: true,
+      const { rows, capped } = await fetchAllPages(async (pageNo, pageSize) => {
+        const { data, error } = await getWithdrawals({ ...withdrawalFilterParams, page: pageNo, limit: pageSize });
+        if (error) throw new Error(error);
+        const list = Array.isArray(data?.result)
+          ? data.result
+          : Array.isArray(data?.requests)
+          ? data.requests
+          : Array.isArray(data?.data)
+          ? data.data
+          : [];
+        return { rows: list, total: data?.total, totalPages: data?.totalPages };
+      });
+      if (rows.length === 0) {
+        toast.info("There are no withdrawal records to export for the current filters.", {
+          title: "No rows",
         });
         return;
       }
-      const csv = generateWithdrawalsCsv(withdrawals);
+      const csv = generateWithdrawalsCsv(rows, { maskPhones: !isOwner });
       const filename = `RightTouch_Payouts_${activeTabId}_${new Date().toISOString().slice(0, 10)}.csv`;
-      downloadCsvFile(csv, filename);
-      toast({
-        title: "Export Successful",
-        description: `Exported ${withdrawals.length} records to ${filename}`,
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
+      downloadCsvFile(`\uFEFF${csv}`, filename);
+      if (capped) {
+        toast.warning(
+          `Only the first ${CSV_EXPORT_ROW_CAP.toLocaleString("en-IN")} records were exported. Narrow the filters to export the rest.`,
+          { title: "Export capped" }
+        );
+      } else {
+        toast.success(`Exported ${rows.length.toLocaleString("en-IN")} records to ${filename}`, {
+          title: "Export Successful",
+        });
+      }
     } catch (err) {
       toast.error(err, { title: "Export Failed", duration: 4000, isClosable: true });
+    } finally {
+      setExportingAll(false);
     }
   };
 
@@ -578,6 +598,8 @@ export default function TechnicianPayouts() {
                 leftIcon={<MdFileDownload size={18} />}
                 rightIcon={<MdArrowDropDown />}
                 borderRadius="10px"
+                isLoading={exportingAll}
+                loadingText="Exporting"
               >
                 Export
               </MenuButton>

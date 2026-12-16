@@ -67,7 +67,8 @@ import DataTable from "components/common/DataTable";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
-import { PageSkeleton, TableSkeleton } from "components/common";
+import { PageSkeleton, TableSkeleton, ExportCsvButton } from "components/common";
+import { useCsvExport } from "hooks/useCsvExport";
 import ErrorState from "components/feedback/ErrorState";
 import { useAppToast } from "components/feedback";
 import { resolveApiOrigin } from "config/apiConfig";
@@ -743,6 +744,7 @@ function AdminManagement() {
   const [kycFilter, setKycFilter] = useState("all"); // 'all' | 'verified' | 'pending' | 'rejected'
   const [trainingFilter, setTrainingFilter] = useState("all"); // 'all' | 'completed' | 'pending'
   const [workStatusFilter, setWorkStatusFilter] = useState("all"); // 'all' | 'approved' | 'pending' | 'suspended'
+  const { exporting: exportingTechnicians, runExport } = useCsvExport();
   const [districtCategory, setDistrictCategory] = useState("all"); // 'all' | 'created' | 'non_created'
   const location = useLocation();
   const [districtFilter, setDistrictFilter] = useState("all"); // specific district name or 'all'
@@ -1817,6 +1819,34 @@ function AdminManagement() {
     return <PageSkeleton type="table" statsCount={5} columns={7} rows={8} />;
   }
 
+  // Export the whole filtered technician list (every page, as sorted).
+  const handleExportTechnicians = () =>
+    runExport({
+      fileBase: "technicians",
+      load: async () => ({ rows: filteredData }),
+      columns: [
+        { label: "Technician ID", value: (t) => String(t._id || t.id || "") },
+        { label: "Name", value: (t) => getTechnicianName(t, allKycRecords) },
+        { label: "Phone", value: (t) => getTechnicianPhone(t, allKycRecords), type: "phone" },
+        { label: "Work status", value: (t) => t.workStatus || "pending" },
+        { label: "KYC verified", value: (t) => (isTechnicianKYCVerified(t, allKycRecords) ? "Yes" : "No") },
+        {
+          label: "Bank verification",
+          value: (t) => findKYCRecord(t, allKycRecords)?.bankVerificationStatus || "",
+        },
+        { label: "Training completed", value: (t) => (t.trainingCompleted ? "Yes" : "No") },
+        { label: "Primary district", value: (t) => getTechnicianDistrict(t, masterDistricts) || "" },
+        {
+          label: "Approved districts",
+          value: (t) =>
+            getTechnicianApprovedDistricts(t, masterDistricts)
+              .map((d) => d.name)
+              .join("; "),
+        },
+        { label: "Joined", value: (t) => t.createdAt, type: "date" },
+      ],
+    });
+
   return (
     <Flex
       flexDirection="column"
@@ -1918,6 +1948,13 @@ function AdminManagement() {
                       Reset Filters
                     </Button>
                   )}
+
+                  <ExportCsvButton
+                    onClick={handleExportTechnicians}
+                    isLoading={exportingTechnicians}
+                    isDisabled={loading || filteredData.length === 0}
+                    aria-label="Export technicians as CSV"
+                  />
 
                   <RefreshButton
                     iconOnly

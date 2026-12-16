@@ -9,6 +9,7 @@
  *   while preserving valid negative numeric amounts.
  * - Integer paise to INR rupees conversion.
  */
+import { maskPhoneValue } from "utils/exportCsv";
 
 import { resolvePenaltyPaise } from "./payoutPenalty";
 
@@ -41,9 +42,11 @@ export const sanitizeCsvCell = (value) => {
 /**
  * Converts a list of withdrawal objects into safe, RFC 4180 CSV text.
  * @param {Array<object>} withdrawals
+ * @param {{ maskPhones?: boolean }} [options] maskPhones: write 98••••1618
+ *   instead of the full number (for non-Owner exports).
  * @returns {string}
  */
-export const generateWithdrawalsCsv = (withdrawals = []) => {
+export const generateWithdrawalsCsv = (withdrawals = [], { maskPhones = false } = {}) => {
   if (!Array.isArray(withdrawals) || withdrawals.length === 0) {
     throw new Error("No withdrawal records found to export.");
   }
@@ -106,7 +109,7 @@ export const generateWithdrawalsCsv = (withdrawals = []) => {
     return [
       sanitizeCsvCell(item._id || item.withdrawalId || ""),
       sanitizeCsvCell(techName),
-      sanitizeCsvCell(techPhone),
+      sanitizeCsvCell(maskPhones ? maskPhoneValue(techPhone) : techPhone),
       sanitizeCsvCell(requestedDate),
       sanitizeCsvCell((grossPaise / 100).toFixed(2)),
       sanitizeCsvCell((commPaise / 100).toFixed(2)),

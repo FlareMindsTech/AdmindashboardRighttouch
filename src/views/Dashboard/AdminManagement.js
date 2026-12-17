@@ -63,6 +63,7 @@ import {
 } from "react-icons/fa";
 import { freezeTechnicianPayout } from "api/wallet";
 import { getTechnicianById } from "api/technicians";
+import { addTechnicianDistrictPermission } from "api/technicianDistricts";
 import DataTable from "components/common/DataTable";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
@@ -723,6 +724,7 @@ function AdminManagement() {
   const canVerifyKyc = isOwner || hasActionPermission(accessSubject, "technicians", "verify_kyc");
   const canManageTraining = isOwner || hasActionPermission(accessSubject, "technicians", "manage_training");
   const canManageWorkStatus = isOwner || hasActionPermission(accessSubject, "technicians", "manage_work_status");
+  const canManageDistrictCoverage = isOwner || hasActionPermission(accessSubject, "technicians", "manage_district_coverage");
   const assignedDistrictIds = useMemo(
     () => getAdminAssignedDistrictIds(authUser),
     [authUser]
@@ -912,6 +914,28 @@ function AdminManagement() {
   const [suspendTarget, setSuspendTarget] = useState(null);
   const [workStatusPrereqTech, setWorkStatusPrereqTech] = useState(null);
   const [workStatusPrereqEvaluation, setWorkStatusPrereqEvaluation] = useState(null);
+  const [prereqCompletingTraining, setPrereqCompletingTraining] = useState(false);
+  const [prereqAssigningDistrict, setPrereqAssigningDistrict] = useState(false);
+  const [prereqApprovingWorkStatus, setPrereqApprovingWorkStatus] = useState(false);
+
+  // Keep open drawer and prerequisites modal synced when adminData refreshes.
+  useEffect(() => {
+    if (!adminData.length) return;
+    setSelectedTechnician((prev) => {
+      if (!prev) return prev;
+      const match = adminData.find(
+        (t) => String(t._id || t.id) === String(prev._id || prev.id)
+      );
+      return match || prev;
+    });
+    setWorkStatusPrereqTech((prev) => {
+      if (!prev) return prev;
+      const match = adminData.find(
+        (t) => String(t._id || t.id) === String(prev._id || prev.id)
+      );
+      return match || prev;
+    });
+  }, [adminData]);
 
   // Delete Alert
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
@@ -1388,6 +1412,7 @@ function AdminManagement() {
     const targetStatus = typeof nextStatus === "boolean" ? nextStatus : !tech.trainingCompleted;
     try {
       setLoading(true);
+      setPrereqCompletingTraining(true);
       await dispatch(setTrainingStatus({ id: tech._id, completed: targetStatus })).unwrap();
       toast({
         title: targetStatus ? "Training Approved" : "Training Incomplete",
@@ -1417,8 +1442,71 @@ function AdminManagement() {
       toast.error(err, { title: "Training Update Error", description: "Failed to update training status.", duration: 3000, isClosable: true });
     } finally {
       setLoading(false);
+      setPrereqCompletingTraining(false);
     }
   };
+
+  // Grant District Coverage inline from Prerequisites Modal or table
+  const handleGrantDistrictForTech = async (tech, districtId) => {
+    if (!tech?._id || !districtId) return;
+    if (!canManageDistrictCoverage) {
+      toast({
+        title: "Permission required",
+        description: "You do not have permission to assign technician district coverage.",
+        status: "warning",
+        duration: 3000,
+        isClosable: true,
+      });
+      return;
+    }
+    try {
+      setPrereqAssigningDistrict(true);
+      const { data, error } = await addTechnicianDistrictPermission(tech._id, districtId);
+      if (error) {
+        toast({
+          title: "District Assignment Failed",
+          description: error,
+          status: "error",
+          duration: 3500,
+          isClosable: true,
+        });
+        return;
+      }
+      const updatedAllowed = data?.allowedDistricts || data?.result?.allowedDistricts;
+      toast({
+        title: "District Access Granted",
+        description: "Operational district coverage has been assigned.",
+        status: "success",
+        duration: 3000,
+        isClosable: true,
+      });
+      if (updatedAllowed) {
+        const patchTech = (prev) =>
+          prev && prev._id === tech._id ? { ...prev, allowedDistricts: updatedAllowed } : prev;
+        setSelectedTechnician(patchTech);
+        setWorkStatusPrereqTech(patchTech);
+      }
+      await fetchData(true);
+    } catch (err) {
+      toast.error(err, { title: "District Assignment Error", duration: 3000, isClosable: true });
+    } finally {
+      setPrereqAssigningDistrict(false);
+    }
+  };
+
+  // Re-evaluate prerequisites modal whenever tech, KYC records, or districts change.
+  useEffect(() => {
+    if (!isWorkStatusPrereqModalOpen || !workStatusPrereqTech) return;
+    const updatedEval = evaluateWorkStatusEligibility(
+      workStatusPrereqTech,
+      allKycRecords,
+      masterDistricts,
+      isTechnicianKYCVerified,
+      isTechnicianBankVerified,
+      getTechnicianApprovedDistricts
+    );
+    setWorkStatusPrereqEvaluation(updatedEval);
+  }, [isWorkStatusPrereqModalOpen, workStatusPrereqTech, allKycRecords, masterDistricts]);
 
   // Work Status Toggle
   const handleUpdateWorkStatus = async (tech, workStatus, { confirmed = false, reason = "" } = {}) => {
@@ -1458,6 +1546,9 @@ function AdminManagement() {
 
     try {
       setLoading(true);
+      if (workStatus === "approved") {
+        setPrereqApprovingWorkStatus(true);
+      }
       await dispatch(setWorkStatus({
         technicianId: tech._id,
         id: tech._id,
@@ -1483,6 +1574,7 @@ function AdminManagement() {
       toast.error(err, { title: "Status Update Error", description: "Failed to update work status.", duration: 3000, isClosable: true });
     } finally {
       setLoading(false);
+      setPrereqApprovingWorkStatus(false);
     }
   };
 
@@ -2287,7 +2379,14 @@ function AdminManagement() {
 
                     if (approved.length === 0) {
                       return (
-                        <Box>
+                        <Box
+                          cursor="pointer"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenTechnicianDrawer(tech, 3);
+                          }}
+                          title="Click to grant district coverage in Work Status & Approval"
+                        >
                           <StatusBadge
                             colorScheme="orange"
                             label="Coverage Pending"
@@ -2835,6 +2934,7 @@ function AdminManagement() {
         canManageWorkStatus={canManageWorkStatus}
         canVerifyKyc={canVerifyKyc}
         canManageTraining={canManageTraining}
+        canManageDistrictCoverage={canManageDistrictCoverage}
         customColor={customColor}
         getTechnicianName={getTechnicianName}
         getTechnicianImage={getTechnicianImage}
@@ -2904,12 +3004,28 @@ function AdminManagement() {
         technicianPhone={workStatusPrereqTech ? getTechnicianPhone(workStatusPrereqTech, allKycRecords) : undefined}
         technicianImage={workStatusPrereqTech ? getTechnicianImage(workStatusPrereqTech, allKycRecords) : undefined}
         technicianSpecialization={workStatusPrereqTech ? getTechnicianSpecialization(workStatusPrereqTech) : undefined}
+        masterDistricts={masterDistricts}
         evaluation={workStatusPrereqEvaluation}
+        canManageTraining={canManageTraining}
+        canVerifyKyc={canVerifyKyc}
+        canReviewBank={isOwner}
+        canManageDistrictCoverage={canManageDistrictCoverage}
+        isCompletingTraining={prereqCompletingTraining}
+        isAssigningDistrict={prereqAssigningDistrict}
+        isApproving={prereqApprovingWorkStatus}
         onCompleteTraining={workStatusPrereqTech ? () => handleToggleTraining(workStatusPrereqTech, true) : undefined}
+        onAssignDistrict={workStatusPrereqTech ? (districtId) => handleGrantDistrictForTech(workStatusPrereqTech, districtId) : undefined}
         onOpenDrawerTab={(tabKey) => {
           setIsWorkStatusPrereqModalOpen(false);
           if (workStatusPrereqTech) {
-            const tabIdx = tabKey === "kyc" ? 1 : tabKey === "bank" ? 2 : tabKey === "coverage" ? 3 : 0;
+            const tabIdx =
+              tabKey === "kyc"
+                ? 1
+                : tabKey === "bank"
+                ? 2
+                : tabKey === "coverage" || tabKey === "work_status"
+                ? 3
+                : 0;
             handleOpenTechnicianDrawer(workStatusPrereqTech, tabIdx);
           }
         }}

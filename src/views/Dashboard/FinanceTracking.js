@@ -110,6 +110,29 @@ const formatDate = (value) => {
   }
 };
 
+// Finance API rows may carry customer/technician as a populated object
+// ({ id, name, mobile, email }) or as a plain string. Always render a string.
+const getPartyLabel = (party, fallback = "") => {
+  if (party === null || party === undefined || party === "") return fallback;
+  if (typeof party === "string" || typeof party === "number") return String(party);
+  if (typeof party !== "object") return fallback;
+  const full = `${party.fname || party.firstName || ""} ${
+    party.lname || party.lastName || ""
+  }`.trim();
+  return (
+    party.name ||
+    party.fullName ||
+    party.technicianName ||
+    party.customerName ||
+    full ||
+    party.email ||
+    party.mobile ||
+    party.mobileNumber ||
+    party.phone ||
+    fallback
+  );
+};
+
 export default function FinanceTracking() {
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
@@ -429,9 +452,16 @@ export default function FinanceTracking() {
           { label: "Booking ID", value: (item) => String(item.bookingId || item._id || "") },
           { label: "Date", value: (item) => item.createdAt, type: "date" },
           { label: "Service", value: (item) => item.service || item.serviceName || "" },
-          { label: "Customer", value: (item) => item.customer?.name || "" },
+          {
+            label: "Customer",
+            value: (item) =>
+              getPartyLabel(item.customerName || item.customer) || "",
+          },
           { label: "Customer phone", value: (item) => item.customer?.mobile, type: "phone" },
-          { label: "Technician", value: (item) => item.technician || "" },
+          {
+            label: "Technician",
+            value: (item) => getPartyLabel(item.technician) || item.technicianName || "",
+          },
           { label: "Booking status", value: (item) => item.status },
           { label: "Service amount (ex-GST)", value: (item) => Number(item.serviceAmount || 0) },
           { label: "GST", value: (item) => Number(item.gstAmount || 0) },
@@ -1119,23 +1149,22 @@ export default function FinanceTracking() {
                                 ? item.service?.name || item.service?.serviceName || item.serviceName || "Service"
                                 : item.service || item.serviceName || "Service";
                             const customerLabel =
-                              item.customerName ||
-                              (typeof item.customer === "object"
-                                ? item.customer?.name || item.customer?.mobile || item.customer?.email || ""
-                                : item.customer || "");
+                              getPartyLabel(item.customerName || item.customer) ||
+                              getPartyLabel(item.customerId);
                             const customerId =
                               item.customerId?._id ||
                               item.customerId ||
-                              (typeof item.customer === "object" ? item.customer?.id || item.customer?._id : null);
+                              item.customer?.id ||
+                              item.customer?._id;
                             const technicianLabel =
+                              getPartyLabel(item.technician) ||
                               item.technicianName ||
-                              (typeof item.technician === "object"
-                                ? item.technician?.name || item.technician?.mobile || ""
-                                : item.technician || "");
+                              "Unassigned";
                             const technicianId =
                               item.technicianId?._id ||
                               item.technicianId ||
-                              (typeof item.technician === "object" ? item.technician?.id || item.technician?._id : null);
+                              item.technician?.id ||
+                              item.technician?._id;
 
                             return (
                               <Tr

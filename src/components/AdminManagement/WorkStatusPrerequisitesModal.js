@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Modal,
   ModalOverlay,
@@ -16,6 +16,9 @@ import {
   VStack,
   Progress,
   Avatar,
+  Select,
+  Alert,
+  AlertIcon,
 } from "@chakra-ui/react";
 import {
   FaGraduationCap,
@@ -48,6 +51,7 @@ export const evaluateWorkStatusEligibility = (
       isEligible: false,
       completedCount: 0,
       totalCount: 4,
+      missingGates: ["training", "kyc", "bank", "coverage"],
       gates: {
         training: { passed: false, label: "Training Completion", note: "Pending" },
         kyc: { passed: false, label: "Identity & KYC Verification", note: "Pending" },
@@ -73,19 +77,21 @@ export const evaluateWorkStatusEligibility = (
     : [];
   const hasDistrictCoverage = approvedDistricts.length > 0;
 
-  const completedCount = [
-    isGate1Complete,
-    isGate2Complete,
-    isGate3Complete,
-    hasDistrictCoverage,
-  ].filter(Boolean).length;
-
+  const gateStates = [
+    ["training", isGate1Complete],
+    ["kyc", isGate2Complete],
+    ["bank", isGate3Complete],
+    ["coverage", hasDistrictCoverage],
+  ];
+  const missingGates = gateStates.filter(([, passed]) => !passed).map(([key]) => key);
+  const completedCount = 4 - missingGates.length;
   const isEligible = completedCount === 4;
 
   return {
     isEligible,
     completedCount,
     totalCount: 4,
+    missingGates,
     gates: {
       training: {
         passed: isGate1Complete,
@@ -129,11 +135,71 @@ const WorkStatusPrerequisitesModal = ({
   technicianImage: propTechImage,
   technicianSpecialization: propTechSpec,
   evaluation,
+  masterDistricts = [],
+  canManageTraining = true,
+  canVerifyKyc = true,
+  canReviewBank = true,
+  canManageDistrictCoverage = false,
   onCompleteTraining,
+  onAssignDistrict,
   onOpenDrawerTab,
   onApproveWorkStatus,
+  isCompletingTraining = false,
+  isAssigningDistrict = false,
+  isApproving = false,
 }) => {
   const navigate = useNavigate();
+  const [selectedDistrictId, setSelectedDistrictId] = useState("");
+
+  const availableDistricts = useMemo(() => {
+    const list = Array.isArray(masterDistricts) ? masterDistricts : [];
+    const approvedIds = new Set(
+      (evaluation?.approvedDistricts || []).map((d) => String(d.id || d._id || ""))
+    );
+    return list
+      .filter((d) => {
+        const id = String(d?._id || d?.id || "");
+        return id && !approvedIds.has(id);
+      })
+      .sort((a, b) =>
+        String(a?.name || a?.districtName || "").localeCompare(
+          String(b?.name || b?.districtName || "")
+        )
+      );
+  }, [masterDistricts, evaluation?.approvedDistricts]);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setSelectedDistrictId("");
+      return;
+    }
+    if (availableDistricts.length === 0) {
+      setSelectedDistrictId("");
+      return;
+    }
+    const regName = String(
+      technician?.district ||
+        technician?.profile?.district ||
+        technician?.address?.district ||
+        technician?.districtName ||
+        ""
+    )
+      .trim()
+      .toLowerCase();
+    const matched = availableDistricts.find((d) => {
+      const id = String(d?._id || d?.id || "");
+      const name = String(d?.name || d?.districtName || d?.city || "")
+        .trim()
+        .toLowerCase();
+      return (regName && (name === regName || id === regName)) || String(technician?.districtId || "") === id;
+    });
+    setSelectedDistrictId((prev) => {
+      if (prev && availableDistricts.some((d) => String(d?._id || d?.id) === prev)) {
+        return prev;
+      }
+      return String(matched?._id || matched?.id || availableDistricts[0]?._id || availableDistricts[0]?.id || "");
+    });
+  }, [isOpen, availableDistricts, technician]);
 
   if (!technician || !evaluation) return null;
 
@@ -453,21 +519,25 @@ const WorkStatusPrerequisitesModal = ({
                   <FaCheck fontSize="11px" />
                   <Text fontSize="2xs">Done</Text>
                 </HStack>
+              ) : canManageTraining && onCompleteTraining ? (
+                <Button
+                  size="xs"
+                  colorScheme="teal"
+                  variant="solid"
+                  onClick={onCompleteTraining}
+                  isLoading={isCompletingTraining}
+                  loadingText="Saving"
+                  borderRadius="8px"
+                  px={3}
+                  fontWeight="semibold"
+                  boxShadow="sm"
+                >
+                  Mark Complete
+                </Button>
               ) : (
-                onCompleteTraining && (
-                  <Button
-                    size="xs"
-                    colorScheme="teal"
-                    variant="solid"
-                    onClick={onCompleteTraining}
-                    borderRadius="8px"
-                    px={3}
-                    fontWeight="semibold"
-                    boxShadow="sm"
-                  >
-                    Mark Complete
-                  </Button>
-                )
+                <Badge colorScheme="gray" fontSize="3xs" px={2} py={0.5} borderRadius="full">
+                  Training Access Required
+                </Badge>
               )}
             </Flex>
 
@@ -501,7 +571,7 @@ const WorkStatusPrerequisitesModal = ({
                 <Box>
                   <HStack spacing={2} align="center">
                     <Text fontSize="xs" fontWeight="bold" color="gray.800">
-                      Gate 2: Identity & KYC
+                      Gate 2: Identity &amp; KYC
                     </Text>
                     <Badge
                       colorScheme={gates.kyc.passed ? "green" : "purple"}
@@ -525,21 +595,23 @@ const WorkStatusPrerequisitesModal = ({
                   <FaCheck fontSize="11px" />
                   <Text fontSize="2xs">Done</Text>
                 </HStack>
+              ) : onOpenDrawerTab && canVerifyKyc ? (
+                <Button
+                  size="xs"
+                  colorScheme="purple"
+                  variant="outline"
+                  onClick={() => onOpenDrawerTab("kyc")}
+                  borderRadius="8px"
+                  px={3}
+                  fontWeight="semibold"
+                  rightIcon={<FaArrowRight fontSize="10px" />}
+                >
+                  Review KYC
+                </Button>
               ) : (
-                onOpenDrawerTab && (
-                  <Button
-                    size="xs"
-                    colorScheme="purple"
-                    variant="outline"
-                    onClick={() => onOpenDrawerTab("kyc")}
-                    borderRadius="8px"
-                    px={3}
-                    fontWeight="semibold"
-                    rightIcon={<FaArrowRight fontSize="10px" />}
-                  >
-                    Review KYC
-                  </Button>
-                )
+                <Badge colorScheme="gray" fontSize="3xs" px={2} py={0.5} borderRadius="full">
+                  KYC Review Required
+                </Badge>
               )}
             </Flex>
 
@@ -573,7 +645,7 @@ const WorkStatusPrerequisitesModal = ({
                 <Box>
                   <HStack spacing={2} align="center">
                     <Text fontSize="xs" fontWeight="bold" color="gray.800">
-                      Gate 3: Bank & Payout
+                      Gate 3: Bank &amp; Payout
                     </Text>
                     <Badge
                       colorScheme={gates.bank.passed ? "green" : "orange"}
@@ -597,96 +669,144 @@ const WorkStatusPrerequisitesModal = ({
                   <FaCheck fontSize="11px" />
                   <Text fontSize="2xs">Done</Text>
                 </HStack>
+              ) : onOpenDrawerTab && canReviewBank ? (
+                <Button
+                  size="xs"
+                  colorScheme="blue"
+                  variant="outline"
+                  onClick={() => onOpenDrawerTab("bank")}
+                  borderRadius="8px"
+                  px={3}
+                  fontWeight="semibold"
+                  rightIcon={<FaArrowRight fontSize="10px" />}
+                >
+                  Review Bank
+                </Button>
               ) : (
-                onOpenDrawerTab && (
-                  <Button
-                    size="xs"
-                    colorScheme="blue"
-                    variant="outline"
-                    onClick={() => onOpenDrawerTab("bank")}
-                    borderRadius="8px"
-                    px={3}
-                    fontWeight="semibold"
-                    rightIcon={<FaArrowRight fontSize="10px" />}
-                  >
-                    Review Bank
-                  </Button>
-                )
+                <Badge colorScheme="orange" fontSize="3xs" px={2} py={0.5} borderRadius="full">
+                  Owner Bank Review
+                </Badge>
               )}
             </Flex>
 
             {/* Gate 4: Operational District Coverage */}
-            <Flex
+            <Box
               p={3.5}
               borderRadius="14px"
               border="1px solid"
               borderColor={gates.coverage.passed ? "green.200" : "red.200"}
               bg="white"
               boxShadow="2xs"
-              justify="space-between"
-              align="center"
               transition="all 0.2s ease"
               _hover={{ borderColor: gates.coverage.passed ? "green.300" : "teal.300", transform: "translateY(-1px)" }}
             >
-              <HStack spacing={3.5}>
-                <Flex
-                  w="38px"
-                  h="38px"
-                  borderRadius="10px"
-                  bg={gates.coverage.passed ? "green.50" : "red.50"}
-                  color={gates.coverage.passed ? "green.600" : "red.500"}
-                  align="center"
-                  justify="center"
-                  fontSize="17px"
-                  flexShrink={0}
-                >
-                  <FaMapMarkedAlt />
-                </Flex>
-                <Box>
-                  <HStack spacing={2} align="center">
-                    <Text fontSize="xs" fontWeight="bold" color="gray.800">
-                      Gate 4: District Coverage
+              <Flex justify="space-between" align="center" gap={2}>
+                <HStack spacing={3.5}>
+                  <Flex
+                    w="38px"
+                    h="38px"
+                    borderRadius="10px"
+                    bg={gates.coverage.passed ? "green.50" : "red.50"}
+                    color={gates.coverage.passed ? "green.600" : "red.500"}
+                    align="center"
+                    justify="center"
+                    fontSize="17px"
+                    flexShrink={0}
+                  >
+                    <FaMapMarkedAlt />
+                  </Flex>
+                  <Box>
+                    <HStack spacing={2} align="center">
+                      <Text fontSize="xs" fontWeight="bold" color="gray.800">
+                        Gate 4: District Coverage
+                      </Text>
+                      <Badge
+                        colorScheme={gates.coverage.passed ? "green" : "red"}
+                        fontSize="2xs"
+                        px={2}
+                        py={0.4}
+                        borderRadius="full"
+                        fontWeight="bold"
+                      >
+                        {gates.coverage.passed
+                          ? `${approvedDistricts.length} District${approvedDistricts.length > 1 ? "s" : ""}`
+                          : "Coverage Missing"}
+                      </Badge>
+                    </HStack>
+                    <Text fontSize="2xs" color="gray.500" mt={0.5}>
+                      {gates.coverage.note}
                     </Text>
-                    <Badge
-                      colorScheme={gates.coverage.passed ? "green" : "red"}
-                      fontSize="2xs"
-                      px={2}
-                      py={0.4}
-                      borderRadius="full"
-                      fontWeight="bold"
-                    >
-                      {gates.coverage.passed
-                        ? `${approvedDistricts.length} District${approvedDistricts.length > 1 ? "s" : ""}`
-                        : "Coverage Missing"}
-                    </Badge>
-                  </HStack>
-                  <Text fontSize="2xs" color="gray.500" mt={0.5}>
-                    {gates.coverage.note}
-                  </Text>
-                </Box>
-              </HStack>
-
-              {gates.coverage.passed ? (
-                <HStack spacing={1} color="green.700" fontSize="xs" fontWeight="bold" px={2}>
-                  <FaCheck fontSize="11px" />
-                  <Text fontSize="2xs">Done</Text>
+                  </Box>
                 </HStack>
-              ) : (
-                <Button
-                  size="xs"
-                  colorScheme="teal"
-                  variant="outline"
-                  onClick={handleNavigateToCityZones}
-                  borderRadius="8px"
-                  px={3}
-                  fontWeight="semibold"
-                  rightIcon={<FaArrowRight fontSize="10px" />}
-                >
-                  Assign District
-                </Button>
+
+                {gates.coverage.passed ? (
+                  <HStack spacing={1} color="green.700" fontSize="xs" fontWeight="bold" px={2}>
+                    <FaCheck fontSize="11px" />
+                    <Text fontSize="2xs">Done</Text>
+                  </HStack>
+                ) : !(canManageDistrictCoverage && onAssignDistrict && availableDistricts.length > 0) ? (
+                  <Button
+                    size="xs"
+                    colorScheme="teal"
+                    variant="outline"
+                    onClick={handleNavigateToCityZones}
+                    borderRadius="8px"
+                    px={3}
+                    fontWeight="semibold"
+                    rightIcon={<FaArrowRight fontSize="10px" />}
+                  >
+                    Assign District
+                  </Button>
+                ) : null}
+              </Flex>
+
+              {!gates.coverage.passed && canManageDistrictCoverage && onAssignDistrict && availableDistricts.length > 0 && (
+                <HStack spacing={2} mt={3} pt={2.5} borderTop="1px dashed" borderColor="gray.200">
+                  <Select
+                    size="xs"
+                    borderRadius="8px"
+                    bg="gray.50"
+                    value={selectedDistrictId}
+                    onChange={(e) => setSelectedDistrictId(e.target.value)}
+                    aria-label="Select district to grant"
+                    flex="1"
+                  >
+                    {availableDistricts.map((d) => {
+                      const dId = String(d._id || d.id);
+                      const dName = d.name || d.districtName || d.city || dId;
+                      return (
+                        <option key={dId} value={dId}>
+                          {dName}
+                        </option>
+                      );
+                    })}
+                  </Select>
+                  <Button
+                    size="xs"
+                    colorScheme="teal"
+                    borderRadius="8px"
+                    px={3}
+                    flexShrink={0}
+                    isDisabled={!selectedDistrictId}
+                    isLoading={isAssigningDistrict}
+                    loadingText="Granting"
+                    onClick={() => onAssignDistrict(selectedDistrictId)}
+                  >
+                    Grant District
+                  </Button>
+                </HStack>
               )}
-            </Flex>
+            </Box>
           </VStack>
+
+          {isEligible && (
+            <Alert status="success" borderRadius="12px" mt={4} fontSize="xs">
+              <AlertIcon />
+              <Text fontWeight="600" color="green.800">
+                All 4 prerequisites verified! You can approve this technician for field dispatch now.
+              </Text>
+            </Alert>
+          )}
         </ModalBody>
 
         {/* ================= MODAL FOOTER ================= */}
@@ -697,7 +817,7 @@ const WorkStatusPrerequisitesModal = ({
           py={4}
           px={6}
         >
-          <Flex justify="space-between" align="center" w="full">
+          <Flex justify="space-between" align="center" w="full" gap={2} flexWrap="wrap">
             <Box>
               {!isEligible && (
                 <HStack spacing={1.5} color="gray.500" fontSize="2xs">
@@ -716,6 +836,7 @@ const WorkStatusPrerequisitesModal = ({
                 fontWeight="medium"
                 color="gray.600"
                 _hover={{ bg: "gray.100" }}
+                isDisabled={isApproving}
               >
                 Close
               </Button>
@@ -724,10 +845,9 @@ const WorkStatusPrerequisitesModal = ({
                 <Button
                   size="sm"
                   colorScheme="green"
-                  onClick={() => {
-                    onClose();
-                    onApproveWorkStatus();
-                  }}
+                  onClick={() => onApproveWorkStatus()}
+                  isLoading={isApproving}
+                  loadingText="Approving"
                   borderRadius="10px"
                   leftIcon={<FaCheckCircle />}
                   fontWeight="bold"

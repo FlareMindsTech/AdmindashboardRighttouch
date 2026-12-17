@@ -110,6 +110,29 @@ const formatDate = (value) => {
   }
 };
 
+// Finance API rows may carry customer/technician as a populated object
+// ({ id, name, mobile, email }) or as a plain string. Always render a string.
+const getPartyLabel = (party, fallback = "") => {
+  if (party === null || party === undefined || party === "") return fallback;
+  if (typeof party === "string" || typeof party === "number") return String(party);
+  if (typeof party !== "object") return fallback;
+  const full = `${party.fname || party.firstName || ""} ${
+    party.lname || party.lastName || ""
+  }`.trim();
+  return (
+    party.name ||
+    party.fullName ||
+    party.technicianName ||
+    party.customerName ||
+    full ||
+    party.email ||
+    party.mobile ||
+    party.mobileNumber ||
+    party.phone ||
+    fallback
+  );
+};
+
 export default function FinanceTracking() {
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
@@ -429,9 +452,16 @@ export default function FinanceTracking() {
           { label: "Booking ID", value: (item) => String(item.bookingId || item._id || "") },
           { label: "Date", value: (item) => item.createdAt, type: "date" },
           { label: "Service", value: (item) => item.service || item.serviceName || "" },
-          { label: "Customer", value: (item) => item.customer?.name || "" },
+          {
+            label: "Customer",
+            value: (item) =>
+              getPartyLabel(item.customerName || item.customer) || "",
+          },
           { label: "Customer phone", value: (item) => item.customer?.mobile, type: "phone" },
-          { label: "Technician", value: (item) => item.technician || "" },
+          {
+            label: "Technician",
+            value: (item) => getPartyLabel(item.technician) || item.technicianName || "",
+          },
           { label: "Booking status", value: (item) => item.status },
           { label: "Service amount (ex-GST)", value: (item) => Number(item.serviceAmount || 0) },
           { label: "GST", value: (item) => Number(item.gstAmount || 0) },
@@ -1114,6 +1144,23 @@ export default function FinanceTracking() {
                             const total = item.totalAmount || (item.serviceAmount + item.gstAmount + item.tipAmount) || 0;
                             const isPaid = item.paymentStatus === "paid";
                             const isSettled = item.settlementStatus === "settled";
+                            const customerLabel =
+                              getPartyLabel(item.customerName || item.customer) ||
+                              getPartyLabel(item.customerId);
+                            const customerId =
+                              item.customerId?._id ||
+                              item.customerId ||
+                              item.customer?.id ||
+                              item.customer?._id;
+                            const technicianLabel =
+                              getPartyLabel(item.technician) ||
+                              item.technicianName ||
+                              "Unassigned";
+                            const technicianId =
+                              item.technicianId?._id ||
+                              item.technicianId ||
+                              item.technician?.id ||
+                              item.technician?._id;
 
                             return (
                               <Tr
@@ -1137,11 +1184,11 @@ export default function FinanceTracking() {
                                       fontWeight="700"
                                       noOfLines={1}
                                     />
-                                    {(item.customerName || item.customer) && (
+                                    {customerLabel && (
                                       <RecordLink
                                         type="customer"
-                                        id={item.customerId?._id || item.customerId}
-                                        label={item.customerName || item.customer}
+                                        id={customerId}
+                                        label={customerLabel}
                                         fontSize="3xs"
                                         color="gray.600"
                                         noOfLines={1}
@@ -1177,8 +1224,8 @@ export default function FinanceTracking() {
                                     <Icon as={FaUserTie} boxSize={3} color="gray.500" />
                                     <RecordLink
                                       type="technician"
-                                      id={item.technicianId?._id || item.technicianId}
-                                      label={item.technician || "Unassigned"}
+                                      id={technicianId}
+                                      label={technicianLabel}
                                       fontSize="xs"
                                       fontWeight="600"
                                       noOfLines={1}

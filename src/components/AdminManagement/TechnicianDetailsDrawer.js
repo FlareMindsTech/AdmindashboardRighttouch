@@ -23,10 +23,6 @@ import {
   TabPanels,
   Tab,
   TabPanel,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
   IconButton,
   Tooltip,
   Image,
@@ -34,6 +30,8 @@ import {
   FormControl,
   FormLabel,
   Textarea,
+  Select,
+  Progress,
   Icon,
   Spinner,
   Alert,
@@ -45,6 +43,7 @@ import {
   FaPhoneAlt,
   FaEnvelope,
   FaMapMarkerAlt,
+  FaMapMarkedAlt,
   FaBriefcase,
   FaStar,
   FaCalendarAlt,
@@ -64,12 +63,19 @@ import {
   FaExclamationTriangle,
   FaSyncAlt,
   FaClipboardList,
-  FaChevronDown,
   FaWallet,
   FaMoneyBillWave,
   FaGavel,
+  FaShieldAlt,
+  FaIdCard,
+  FaArrowRight,
+  FaPlus,
 } from "react-icons/fa";
 import { getTechnicianWalletOverview, freezeTechnicianPayout } from "api/wallet";
+import {
+  addTechnicianDistrictPermission,
+  removeTechnicianDistrictPermission,
+} from "api/technicianDistricts";
 import { MdOutlinePending, MdOutlineVerifiedUser, MdOutlineAccountBalance } from "react-icons/md";
 import { useAppDispatch, useAppSelector } from "store/hooks";
 import { useAppToast } from "components/feedback";
@@ -113,6 +119,19 @@ const maskUpiValue = (value) => {
   return `${local.slice(0, 2)}${"*".repeat(local.length - 2)}${s.slice(at)}`;
 };
 
+const DRAWER_TABS = {
+  SKILLS_OPERATIONS: 0,
+  KYC: 1,
+  BANK: 2,
+  WORK_STATUS: 3,
+  JOBS: 4,
+  REVIEWS: 5,
+  COMPLAINTS: 6,
+  PENALTIES: 7,
+  WALLET: 8,
+  REQUESTS: 9,
+};
+
 export default function TechnicianDetailsDrawer({
   isOpen,
   onClose,
@@ -125,6 +144,7 @@ export default function TechnicianDetailsDrawer({
   canManageWorkStatus = false,
   canVerifyKyc = false,
   canManageTraining = false,
+  canManageDistrictCoverage = false,
   customColor = "#008080",
   getTechnicianName,
   getTechnicianImage,
@@ -254,6 +274,10 @@ export default function TechnicianDetailsDrawer({
   });
   const [savingBankEdit, setSavingBankEdit] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
+  const [districtActionLoading, setDistrictActionLoading] = useState(false);
+  const [selectedDistrictId, setSelectedDistrictId] = useState("");
+  const [showSuspendBox, setShowSuspendBox] = useState(false);
+  const [suspendReason, setSuspendReason] = useState("");
   const [isPrereqModalOpen, setIsPrereqModalOpen] = useState(false);
   const [prereqEvaluation, setPrereqEvaluation] = useState(null);
 
@@ -269,6 +293,8 @@ export default function TechnicianDetailsDrawer({
       setBankRejectionReason("");
       setIsEditingBank(false);
       setIsUnmaskedPII(false);
+      setShowSuspendBox(false);
+      setSuspendReason("");
 
       const timer = setTimeout(() => {
         loadKycDetails(selectedTechnician._id);
@@ -356,9 +382,73 @@ export default function TechnicianDetailsDrawer({
   };
 
   const approvedDistricts = useMemo(
-    () => (getTechnicianApprovedDistricts && selectedTechnician ? getTechnicianApprovedDistricts(selectedTechnician) : []),
-    [getTechnicianApprovedDistricts, selectedTechnician]
+    () => (getTechnicianApprovedDistricts && selectedTechnician ? getTechnicianApprovedDistricts(selectedTechnician, masterDistricts) : []),
+    [getTechnicianApprovedDistricts, selectedTechnician, masterDistricts]
   );
+
+  const eligibility = useMemo(
+    () =>
+      evaluateWorkStatusEligibility(
+        selectedTechnician,
+        allKycRecords,
+        masterDistricts,
+        isTechnicianKYCVerified,
+        isTechnicianBankVerified,
+        getTechnicianApprovedDistricts
+      ),
+    [
+      selectedTechnician,
+      allKycRecords,
+      masterDistricts,
+      isTechnicianKYCVerified,
+      isTechnicianBankVerified,
+      getTechnicianApprovedDistricts,
+    ]
+  );
+
+  const availableDistricts = useMemo(() => {
+    const list = Array.isArray(masterDistricts) ? masterDistricts : [];
+    const approvedIds = new Set(approvedDistricts.map((d) => String(d.id || d._id || "")));
+    return list
+      .filter((d) => {
+        const id = String(d?._id || d?.id || "");
+        return id && !approvedIds.has(id);
+      })
+      .sort((a, b) =>
+        String(a?.name || a?.districtName || "").localeCompare(
+          String(b?.name || b?.districtName || "")
+        )
+      );
+  }, [masterDistricts, approvedDistricts]);
+
+  useEffect(() => {
+    if (!isOpen || !selectedTechnician?._id || availableDistricts.length === 0) {
+      setSelectedDistrictId("");
+      return;
+    }
+    const regName = String(
+      selectedTechnician?.district ||
+        selectedTechnician?.profile?.district ||
+        selectedTechnician?.address?.district ||
+        selectedTechnician?.districtName ||
+        ""
+    )
+      .trim()
+      .toLowerCase();
+    const matched = availableDistricts.find((d) => {
+      const id = String(d?._id || d?.id || "");
+      const name = String(d?.name || d?.districtName || d?.city || "")
+        .trim()
+        .toLowerCase();
+      return (regName && (name === regName || id === regName)) || String(selectedTechnician?.districtId || "") === id;
+    });
+    setSelectedDistrictId((prev) => {
+      if (prev && availableDistricts.some((d) => String(d?._id || d?.id) === prev)) {
+        return prev;
+      }
+      return String(matched?._id || matched?.id || availableDistricts[0]?._id || availableDistricts[0]?.id || "");
+    });
+  }, [isOpen, selectedTechnician, availableDistricts]);
 
   const kycMatch = useMemo(
     () => (findKYCRecord && selectedTechnician ? findKYCRecord(selectedTechnician, allKycRecords) : null),
@@ -429,6 +519,13 @@ export default function TechnicianDetailsDrawer({
   const workStatus = (selectedTechnician?.workStatus || "pending").toLowerCase();
   const isOnline = Boolean(selectedTechnician?.availability?.isOnline);
 
+  // Keep prereq modal live-updated when any gate changes while open
+  useEffect(() => {
+    if (isPrereqModalOpen && selectedTechnician) {
+      setPrereqEvaluation(eligibility);
+    }
+  }, [isPrereqModalOpen, selectedTechnician, eligibility]);
+
   if (!isOpen || !selectedTechnician) return null;
 
   // --- Inline Gate 1 Training Handler ---
@@ -470,14 +567,119 @@ export default function TechnicianDetailsDrawer({
   const allowWorkStatus = isOwner || canManageWorkStatus;
   const allowVerifyKyc = isOwner || canVerifyKyc;
   const allowManageTraining = isOwner || canManageTraining;
+  const allowManageDistrictCoverage = isOwner || canManageDistrictCoverage;
 
   // Banking details (account number / IFSC / UPI) are Owner-only. Admins see
   // masked values and cannot edit or approve bank data.
   const canViewFullBank = Boolean(isOwner);
   const canReviewBank = Boolean(isOwner);
 
+  // --- Inline Gate 4 District Coverage Handlers ---
+  const handleGrantDistrictAction = async (districtIdToGrant) => {
+    const targetId = String(districtIdToGrant || selectedDistrictId || "").trim();
+    if (!targetId || !selectedTechnician?._id) return;
+    if (!allowManageDistrictCoverage) {
+      toast({
+        title: "Permission required",
+        description: "You do not have permission to assign operational districts.",
+        status: "warning",
+        duration: 3000,
+        isClosable: true,
+      });
+      return;
+    }
+
+    try {
+      setDistrictActionLoading(true);
+      const { error } = await addTechnicianDistrictPermission(selectedTechnician._id, targetId);
+      if (error) throw new Error(error);
+
+      const matched = (masterDistricts || []).find(
+        (d) => String(d?._id || d?.id) === targetId
+      );
+      const districtLabel = matched?.name || matched?.districtName || matched?.city || "District";
+
+      if (setSelectedTechnician) {
+        setSelectedTechnician((prev) => {
+          if (!prev) return prev;
+          const prevIds = Array.isArray(prev.enabledDistrictIds) ? prev.enabledDistrictIds : [];
+          const hasId = prevIds.some((d) => String(d?._id || d?.id || d) === targetId);
+          return {
+            ...prev,
+            enabledDistrictIds: hasId ? prevIds : [...prevIds, matched || targetId],
+          };
+        });
+      }
+
+      toast({
+        title: "District Access Granted",
+        description: `${districtLabel} added to technician's operational coverage.`,
+        status: "success",
+        duration: 3000,
+        isClosable: true,
+      });
+      onDataChanged?.();
+    } catch (err) {
+      toast.error(err, {
+        title: "District Grant Failed",
+        description: getErrorMessage(err, "Failed to grant operational district access."),
+        duration: 3500,
+        isClosable: true,
+      });
+    } finally {
+      setDistrictActionLoading(false);
+    }
+  };
+
+  const handleRevokeDistrictAction = async (districtIdToRevoke) => {
+    const targetId = String(districtIdToRevoke || "").trim();
+    if (!targetId || !selectedTechnician?._id || !allowManageDistrictCoverage) return;
+
+    try {
+      setDistrictActionLoading(true);
+      const { error } = await removeTechnicianDistrictPermission(selectedTechnician._id, targetId);
+      if (error) throw new Error(error);
+
+      const filterOut = (arr) =>
+        Array.isArray(arr)
+          ? arr.filter((d) => String(d?._id || d?.id || d) !== targetId)
+          : arr;
+
+      if (setSelectedTechnician) {
+        setSelectedTechnician((prev) => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            enabledDistrictIds: filterOut(prev.enabledDistrictIds),
+            allowedCityIds: filterOut(prev.allowedCityIds),
+            districts: filterOut(prev.districts),
+            serviceDistricts: filterOut(prev.serviceDistricts),
+          };
+        });
+      }
+
+      toast({
+        title: "District Access Removed",
+        description: "Operational district permission revoked.",
+        status: "info",
+        duration: 2500,
+        isClosable: true,
+      });
+      onDataChanged?.();
+    } catch (err) {
+      toast.error(err, {
+        title: "Revoke Failed",
+        description: getErrorMessage(err, "Failed to remove district permission."),
+        duration: 3500,
+        isClosable: true,
+      });
+    } finally {
+      setDistrictActionLoading(false);
+    }
+  };
+
   // --- Inline Work Status Handler ---
-  const handleSetWorkStatusAction = async (newStatus) => {
+  const handleSetWorkStatusAction = async (newStatus, { reason = "" } = {}) => {
     if (!allowWorkStatus) {
       toast({
         title: "Permission required",
@@ -490,19 +692,17 @@ export default function TechnicianDetailsDrawer({
     }
 
     if (newStatus === "approved") {
-      const evaluation = evaluateWorkStatusEligibility(
-        selectedTechnician,
-        allKycRecords,
-        masterDistricts,
-        isTechnicianKYCVerified,
-        isTechnicianBankVerified,
-        getTechnicianApprovedDistricts
-      );
-      if (!evaluation.isEligible) {
-        setPrereqEvaluation(evaluation);
+      if (!eligibility.isEligible) {
+        setPrereqEvaluation(eligibility);
         setIsPrereqModalOpen(true);
         return;
       }
+    }
+
+    if (newStatus === "suspended" && !String(reason || "").trim()) {
+      setShowSuspendBox(true);
+      setActiveTab(DRAWER_TABS.WORK_STATUS);
+      return;
     }
 
     try {
@@ -512,6 +712,7 @@ export default function TechnicianDetailsDrawer({
         id: selectedTechnician._id,
         workStatus: newStatus,
         status: newStatus === "approved" ? "Active" : "Inactive",
+        ...(reason ? { reason: reason.trim() } : {}),
       })).unwrap();
       toast({
         title: "Work Status Updated",
@@ -520,6 +721,8 @@ export default function TechnicianDetailsDrawer({
         duration: 3000,
         isClosable: true,
       });
+      setShowSuspendBox(false);
+      setSuspendReason("");
       if (setSelectedTechnician) {
         setSelectedTechnician((prev) => ({ ...prev, workStatus: newStatus, status: newStatus === "approved" ? "Active" : "Inactive" }));
       }
@@ -931,7 +1134,7 @@ export default function TechnicianDetailsDrawer({
               </Flex>
 
               {/* 4-GATE GOVERNANCE PIPELINE */}
-              <SimpleGrid columns={{ base: 2, sm: 4 }} spacing={2.5} mt={4} pt={3.5} borderTop="1px solid" borderColor="gray.200">
+              <SimpleGrid columns={{ base: 2, sm: 3, md: 5 }} spacing={2.5} mt={4} pt={3.5} borderTop="1px solid" borderColor="gray.200">
                 {/* Gate 1 */}
                 <Box
                   p={2.5}
@@ -940,7 +1143,7 @@ export default function TechnicianDetailsDrawer({
                   border="1px solid"
                   borderColor={selectedTechnician.trainingCompleted ? "green.200" : "orange.200"}
                   cursor="pointer"
-                  onClick={() => setActiveTab(0)}
+                  onClick={() => setActiveTab(DRAWER_TABS.SKILLS_OPERATIONS)}
                   _hover={{ shadow: "xs" }}
                 >
                   <Text fontSize="2xs" fontWeight="bold" color="gray.600" textTransform="uppercase" letterSpacing="0.3px">
@@ -970,7 +1173,7 @@ export default function TechnicianDetailsDrawer({
                   border="1px solid"
                   borderColor={isKycApproved ? "green.200" : "purple.200"}
                   cursor="pointer"
-                  onClick={() => setActiveTab(1)}
+                  onClick={() => setActiveTab(DRAWER_TABS.KYC)}
                   _hover={{ shadow: "xs" }}
                 >
                   <Text fontSize="2xs" fontWeight="bold" color="gray.600" textTransform="uppercase" letterSpacing="0.3px">
@@ -987,7 +1190,7 @@ export default function TechnicianDetailsDrawer({
                       fontWeight="bold"
                       color={isKycApproved ? "green.700" : "purple.700"}
                     >
-                      {isKycApproved ? "Approved" : "Under Review"}
+                      {isKycApproved ? "Verified" : "Under Review"}
                     </Text>
                   </HStack>
                 </Box>
@@ -1000,7 +1203,7 @@ export default function TechnicianDetailsDrawer({
                   border="1px solid"
                   borderColor={isBankApproved ? "teal.200" : "orange.200"}
                   cursor="pointer"
-                  onClick={() => setActiveTab(2)}
+                  onClick={() => setActiveTab(DRAWER_TABS.BANK)}
                   _hover={{ shadow: "xs" }}
                 >
                   <Text fontSize="2xs" fontWeight="bold" color="gray.600" textTransform="uppercase" letterSpacing="0.3px">
@@ -1022,6 +1225,38 @@ export default function TechnicianDetailsDrawer({
                   </HStack>
                 </Box>
 
+                {/* Gate 4: District Access */}
+                <Box
+                  p={2.5}
+                  borderRadius="8px"
+                  bg={approvedDistricts.length > 0 ? "green.50" : "red.50"}
+                  border="1px solid"
+                  borderColor={approvedDistricts.length > 0 ? "green.200" : "red.200"}
+                  cursor="pointer"
+                  onClick={() => setActiveTab(DRAWER_TABS.WORK_STATUS)}
+                  _hover={{ shadow: "xs" }}
+                >
+                  <Text fontSize="2xs" fontWeight="bold" color="gray.600" textTransform="uppercase" letterSpacing="0.3px">
+                    Gate 4: District
+                  </Text>
+                  <HStack spacing={1.5} mt={1}>
+                    {approvedDistricts.length > 0 ? (
+                      <FaCheckCircle color="#16a34a" size="12px" />
+                    ) : (
+                      <FaClock color="#dc2626" size="12px" />
+                    )}
+                    <Text
+                      fontSize="xs"
+                      fontWeight="bold"
+                      color={approvedDistricts.length > 0 ? "green.700" : "red.700"}
+                    >
+                      {approvedDistricts.length > 0
+                        ? `${approvedDistricts.length} District${approvedDistricts.length > 1 ? "s" : ""}`
+                        : "Missing"}
+                    </Text>
+                  </HStack>
+                </Box>
+
                 {/* Work Status */}
                 <Box
                   p={2.5}
@@ -1030,7 +1265,7 @@ export default function TechnicianDetailsDrawer({
                   border="1px solid"
                   borderColor={workStatus === "approved" ? "green.200" : workStatus === "suspended" ? "red.200" : "orange.200"}
                   cursor="pointer"
-                  onClick={() => setActiveTab(0)}
+                  onClick={() => setActiveTab(DRAWER_TABS.WORK_STATUS)}
                   _hover={{ shadow: "xs" }}
                 >
                   <Text fontSize="2xs" fontWeight="bold" color="gray.600" textTransform="uppercase" letterSpacing="0.3px">
@@ -1070,21 +1305,26 @@ export default function TechnicianDetailsDrawer({
                 <HStack spacing={2}>
                   <Icon as={FaClipboardList} color="teal.600" boxSize={3.5} />
                   <Text fontSize="xs" fontWeight="800" color="gray.700" textTransform="uppercase" letterSpacing="wider">
-                    Verification & Dispatch Pipeline
+                    Verification &amp; Dispatch Pipeline
                   </Text>
                 </HStack>
                 <Text fontSize="2xs" color="gray.500">
-                  {workStatus === "approved" ? "All gates cleared • Ready for dispatch" : "Pending prerequisites before field dispatch"}
+                  {workStatus === "approved"
+                    ? "All 4 gates cleared • Active for dispatch"
+                    : eligibility.isEligible
+                    ? "4 of 4 gates verified • Ready to approve"
+                    : `${eligibility.completedCount} of 4 gates verified before approval`}
                 </Text>
               </Flex>
 
-              <Flex align="center" justify="space-between" position="relative" px={{ base: 1, sm: 2 }}>
+              <Flex align="center" justify="space-between" position="relative" px={{ base: 1, sm: 2 }} overflowX="auto">
                 {[
-                  { key: "registered", label: "Registered", isDone: true, icon: FaCheckCircle, tabIndex: 0 },
-                  { key: "training", label: "Gate 1: Training", isDone: Boolean(selectedTechnician.trainingCompleted), icon: FaUserGraduate, tabIndex: 0 },
-                  { key: "kyc", label: "Gate 2: KYC", isDone: isKycApproved, icon: MdOutlineVerifiedUser, tabIndex: 1 },
-                  { key: "bank", label: "Gate 3: Bank", isDone: isBankApproved, icon: FaUniversity, tabIndex: 2 },
-                  { key: "workStatus", label: "Work Approved", isDone: workStatus === "approved", icon: FaBriefcase, tabIndex: 0 },
+                  { key: "registered", label: "Registered", isDone: true, icon: FaCheckCircle, tabIndex: DRAWER_TABS.SKILLS_OPERATIONS },
+                  { key: "training", label: "1. Training", isDone: Boolean(selectedTechnician.trainingCompleted), icon: FaUserGraduate, tabIndex: DRAWER_TABS.SKILLS_OPERATIONS },
+                  { key: "kyc", label: "2. KYC", isDone: isKycApproved, icon: MdOutlineVerifiedUser, tabIndex: DRAWER_TABS.KYC },
+                  { key: "bank", label: "3. Bank", isDone: isBankApproved, icon: FaUniversity, tabIndex: DRAWER_TABS.BANK },
+                  { key: "district", label: "4. District", isDone: approvedDistricts.length > 0, icon: FaMapMarkedAlt, tabIndex: DRAWER_TABS.WORK_STATUS },
+                  { key: "workStatus", label: "Work Approved", isDone: workStatus === "approved", icon: FaShieldAlt, tabIndex: DRAWER_TABS.WORK_STATUS },
                 ].map((step, idx, arr) => {
                   const isDone = step.isDone;
                   const isCurrent = !isDone && (idx === 0 || arr[idx - 1].isDone);
@@ -1096,7 +1336,7 @@ export default function TechnicianDetailsDrawer({
                         zIndex={1}
                         cursor="pointer"
                         onClick={() => setActiveTab(step.tabIndex)}
-                        minW="55px"
+                        minW="52px"
                       >
                         <Flex
                           w="30px"
@@ -1124,7 +1364,7 @@ export default function TechnicianDetailsDrawer({
                       {idx < arr.length - 1 && (
                         <Box
                           flex="1"
-                          minW="16px"
+                          minW="12px"
                           h="2px"
                           mt="-18px"
                           bg={isDone && arr[idx + 1].isDone ? "teal.500" : "gray.200"}
@@ -1157,7 +1397,7 @@ export default function TechnicianDetailsDrawer({
                 <Tab fontWeight="semibold" flexShrink={0}>
                   <HStack spacing={1.5}>
                     <FaBriefcase size="12px" />
-                    <Text>Skills & Operations</Text>
+                    <Text>Skills &amp; Operations</Text>
                   </HStack>
                 </Tab>
                 <Tab fontWeight="semibold" flexShrink={0}>
@@ -1174,12 +1414,40 @@ export default function TechnicianDetailsDrawer({
                 <Tab fontWeight="semibold" flexShrink={0}>
                   <HStack spacing={1.5}>
                     <MdOutlineAccountBalance size="14px" />
-                    <Text>Gate 3: Bank & Payouts</Text>
+                    <Text>Gate 3: Bank &amp; Payouts</Text>
                     {!isBankApproved && (
                       <Badge colorScheme="orange" fontSize="3xs" borderRadius="full" px={1.5}>
                         Action
                       </Badge>
                     )}
+                  </HStack>
+                </Tab>
+                <Tab fontWeight="semibold" flexShrink={0}>
+                  <HStack spacing={1.5}>
+                    <FaShieldAlt size="12px" />
+                    <Text>Work Status &amp; Approval</Text>
+                    <Badge
+                      colorScheme={
+                        workStatus === "approved"
+                          ? "green"
+                          : workStatus === "suspended"
+                          ? "red"
+                          : eligibility.isEligible
+                          ? "teal"
+                          : "orange"
+                      }
+                      fontSize="3xs"
+                      borderRadius="full"
+                      px={1.5}
+                    >
+                      {workStatus === "approved"
+                        ? "Approved"
+                        : workStatus === "suspended"
+                        ? "Suspended"
+                        : eligibility.isEligible
+                        ? "Ready"
+                        : `${eligibility.completedCount}/4`}
+                    </Badge>
                   </HStack>
                 </Tab>
                 <Tab fontWeight="semibold" flexShrink={0}>
@@ -1271,29 +1539,21 @@ export default function TechnicianDetailsDrawer({
                         </Flex>
                       </Box>
 
-                      {/* Card 2: Work Status & Field Dispatch */}
+                      {/* Card 2: Work Status & Approval Readiness Summary */}
                       <Box
                         p={3.5}
                         borderRadius="12px"
-                        bg="teal.50"
+                        bg={workStatus === "approved" ? "green.50" : eligibility.isEligible ? "teal.50" : "orange.50"}
                         border="1px solid"
-                        borderColor="teal.100"
+                        borderColor={workStatus === "approved" ? "green.200" : eligibility.isEligible ? "teal.200" : "orange.200"}
                       >
                         <Flex justify="space-between" align="center" mb={1.5}>
                           <HStack spacing={1.5}>
-                            <Box
-                              w="8px"
-                              h="8px"
-                              borderRadius="full"
-                              bg={
-                                workStatus === "approved"
-                                  ? "green.500"
-                                  : workStatus === "suspended"
-                                  ? "red.500"
-                                  : "orange.400"
-                              }
+                            <FaShieldAlt
+                              color={workStatus === "approved" ? "#16a34a" : eligibility.isEligible ? "#008080" : "#ea580c"}
+                              size="13px"
                             />
-                            <Text fontSize="xs" fontWeight="bold" color="teal.900" textTransform="uppercase">
+                            <Text fontSize="xs" fontWeight="bold" color="gray.800" textTransform="uppercase">
                               Work Status (Field Dispatch)
                             </Text>
                           </HStack>
@@ -1303,6 +1563,8 @@ export default function TechnicianDetailsDrawer({
                                 ? "green"
                                 : workStatus === "suspended"
                                 ? "red"
+                                : eligibility.isEligible
+                                ? "teal"
                                 : "orange"
                             }
                             fontSize="2xs"
@@ -1315,65 +1577,32 @@ export default function TechnicianDetailsDrawer({
                           </Badge>
                         </Flex>
                         <Text fontSize="2xs" color="gray.600" mb={3}>
-                          Authorizes technician to accept bookings. Approval requires all 4 gates complete.
+                          {workStatus === "approved"
+                            ? "Technician is active and eligible for live bookings."
+                            : eligibility.isEligible
+                            ? "All 4 gates verified! Ready for approval in Work Status & Approval."
+                            : `${eligibility.completedCount} of 4 gates verified. Complete remaining gates in Work Status & Approval.`}
                         </Text>
-                        <Flex justify="flex-end">
-                          {allowWorkStatus ? (
-                            <Menu>
-                              <MenuButton
-                                as={Button}
-                                size="xs"
-                                bg="white"
-                                border="1px solid"
-                                borderColor="teal.500"
-                                color="teal.800"
-                                fontWeight="bold"
-                                px={3}
-                                boxShadow="xs"
-                                _hover={{
-                                  bg: "teal.600",
-                                  color: "white",
-                                  borderColor: "teal.600",
-                                }}
-                                _active={{
-                                  bg: "teal.700",
-                                  color: "white",
-                                }}
-                                rightIcon={<FaChevronDown fontSize="9px" />}
-                              >
-                                Change Work Status
-                              </MenuButton>
-                              <MenuList fontSize="xs" zIndex={20} boxShadow="lg" borderRadius="10px">
-                                <MenuItem
-                                  icon={<FaCheck color="green" />}
-                                  onClick={() => handleSetWorkStatusAction("approved")}
-                                  fontWeight={workStatus === "approved" ? "bold" : "normal"}
-                                  isDisabled={workStatus === "approved"}
-                                >
-                                  Approve Work Status
-                                </MenuItem>
-                                <MenuItem
-                                  icon={<MdOutlinePending color="orange" />}
-                                  onClick={() => handleSetWorkStatusAction("pending")}
-                                  fontWeight={workStatus === "pending" ? "bold" : "normal"}
-                                  isDisabled={workStatus === "pending"}
-                                >
-                                  Set Pending Status
-                                </MenuItem>
-                                <MenuItem
-                                  icon={<FaUserSlash color="red" />}
-                                  onClick={() => handleSetWorkStatusAction("suspended")}
-                                  fontWeight={workStatus === "suspended" ? "bold" : "normal"}
-                                  isDisabled={workStatus === "suspended"}
-                                >
-                                  Suspend Technician
-                                </MenuItem>
-                              </MenuList>
-                            </Menu>
-                          ) : (
-                            <Text fontSize="2xs" color="gray.500" fontStyle="italic">
-                              Owner authorization required
-                            </Text>
+                        <Flex justify="flex-end" gap={2} flexWrap="wrap">
+                          <Button
+                            size="xs"
+                            variant="outline"
+                            colorScheme="teal"
+                            rightIcon={<FaArrowRight fontSize="9px" />}
+                            onClick={() => setActiveTab(DRAWER_TABS.WORK_STATUS)}
+                          >
+                            Work Status &amp; Approval
+                          </Button>
+                          {allowWorkStatus && eligibility.isEligible && workStatus !== "approved" && (
+                            <Button
+                              size="xs"
+                              colorScheme="green"
+                              leftIcon={<FaCheckCircle />}
+                              onClick={() => handleSetWorkStatusAction("approved")}
+                              isLoading={actionLoading}
+                            >
+                              Approve Now
+                            </Button>
                           )}
                         </Flex>
                       </Box>
@@ -2495,7 +2724,585 @@ export default function TechnicianDetailsDrawer({
                   </Box>
                 </TabPanel>
 
-                {/* ==================== TAB 4: JOBS ==================== */}
+                {/* ==================== TAB 4: DEDICATED WORK STATUS & APPROVAL SECTION ==================== */}
+                <TabPanel px={0} pt={3}>
+                  <VStack spacing={4} align="stretch">
+                    {/* Readiness Overview & Validation Banner */}
+                    <Box
+                      p={4}
+                      border="1px solid"
+                      borderColor={
+                        workStatus === "approved"
+                          ? "green.200"
+                          : workStatus === "suspended"
+                          ? "red.200"
+                          : eligibility.isEligible
+                          ? "teal.200"
+                          : "orange.200"
+                      }
+                      borderRadius="14px"
+                      bg={
+                        workStatus === "approved"
+                          ? "green.50"
+                          : workStatus === "suspended"
+                          ? "red.50"
+                          : "white"
+                      }
+                      boxShadow="xs"
+                    >
+                      <Flex justify="space-between" align="center" flexWrap="wrap" gap={2} mb={3}>
+                        <HStack spacing={2.5}>
+                          <Flex
+                            w="36px"
+                            h="36px"
+                            borderRadius="10px"
+                            bg={
+                              workStatus === "approved"
+                                ? "green.100"
+                                : workStatus === "suspended"
+                                ? "red.100"
+                                : eligibility.isEligible
+                                ? "teal.50"
+                                : "orange.50"
+                            }
+                            color={
+                              workStatus === "approved"
+                                ? "green.700"
+                                : workStatus === "suspended"
+                                ? "red.600"
+                                : eligibility.isEligible
+                                ? "teal.600"
+                                : "orange.600"
+                            }
+                            align="center"
+                            justify="center"
+                          >
+                            <Icon
+                              as={
+                                workStatus === "approved"
+                                  ? FaCheckCircle
+                                  : workStatus === "suspended"
+                                  ? FaUserSlash
+                                  : FaShieldAlt
+                              }
+                              boxSize={4}
+                            />
+                          </Flex>
+                          <Box>
+                            <HStack spacing={2} flexWrap="wrap">
+                              <Text fontSize="sm" fontWeight="800" color="gray.800">
+                                Work Status &amp; Field Dispatch Approval
+                              </Text>
+                              <Badge
+                                colorScheme={
+                                  workStatus === "approved"
+                                    ? "green"
+                                    : workStatus === "suspended"
+                                    ? "red"
+                                    : "orange"
+                                }
+                                fontSize="2xs"
+                                px={2.5}
+                                py={0.5}
+                                borderRadius="full"
+                                fontWeight="bold"
+                                textTransform="uppercase"
+                              >
+                                {workStatus}
+                              </Badge>
+                            </HStack>
+                            <Text fontSize="xs" color="gray.600" mt={0.5}>
+                              {workStatus === "approved"
+                                ? "This technician is active and authorized to accept live customer bookings."
+                                : workStatus === "suspended"
+                                ? "This technician is currently suspended and cannot receive jobs."
+                                : "All 4 verification gates must be completed before Work Status can be Approved."}
+                            </Text>
+                          </Box>
+                        </HStack>
+
+                        <Badge
+                          colorScheme={eligibility.isEligible ? "green" : "teal"}
+                          fontSize="xs"
+                          px={3}
+                          py={1}
+                          borderRadius="full"
+                          fontWeight="bold"
+                        >
+                          {eligibility.completedCount} of 4 Gates Verified
+                        </Badge>
+                      </Flex>
+
+                      <Progress
+                        value={Math.round((eligibility.completedCount / 4) * 100)}
+                        size="sm"
+                        borderRadius="full"
+                        colorScheme={eligibility.isEligible ? "green" : "teal"}
+                        bg="gray.100"
+                        mb={3}
+                      />
+
+                      {workStatus !== "approved" && (
+                        <Alert
+                          status={eligibility.isEligible ? "success" : "warning"}
+                          borderRadius="10px"
+                          fontSize="xs"
+                          py={2.5}
+                        >
+                          <AlertIcon />
+                          {eligibility.isEligible ? (
+                            <Text fontWeight="600" color="green.800">
+                              All 4 verification gates are complete! Click <strong>Approve for Field Dispatch</strong> below to activate this technician.
+                            </Text>
+                          ) : (
+                            <Box>
+                              <Text fontWeight="700" color="orange.900">
+                                Approval blocked until {4 - eligibility.completedCount} remaining gate{4 - eligibility.completedCount === 1 ? "" : "s"} pass:
+                              </Text>
+                              <Text color="orange.800" mt={0.5}>
+                                {eligibility.missingGates
+                                  .map((k) =>
+                                    k === "training"
+                                      ? "Training Completion"
+                                      : k === "kyc"
+                                      ? "KYC Verification"
+                                      : k === "bank"
+                                      ? "Bank Verification"
+                                      : "Operational District Access"
+                                  )
+                                  .join(" · ")}
+                              </Text>
+                            </Box>
+                          )}
+                        </Alert>
+                      )}
+                    </Box>
+
+                    {/* 4-Gate Interactive Pre-Approval Checklist */}
+                    <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+                      {/* Gate 1: Training */}
+                      <Box
+                        p={3.5}
+                        borderRadius="12px"
+                        border="1px solid"
+                        borderColor={eligibility.gates.training.passed ? "green.200" : "orange.200"}
+                        bg="white"
+                        boxShadow="2xs"
+                      >
+                        <Flex justify="space-between" align="flex-start" gap={2} mb={2}>
+                          <HStack spacing={2.5}>
+                            <Flex
+                              w="34px"
+                              h="34px"
+                              borderRadius="10px"
+                              bg={eligibility.gates.training.passed ? "green.50" : "orange.50"}
+                              color={eligibility.gates.training.passed ? "green.600" : "orange.600"}
+                              align="center"
+                              justify="center"
+                              flexShrink={0}
+                            >
+                              <FaUserGraduate />
+                            </Flex>
+                            <Box>
+                              <Text fontSize="xs" fontWeight="bold" color="gray.800">
+                                1. Training Completion
+                              </Text>
+                              <Text fontSize="2xs" color="gray.500">
+                                {eligibility.gates.training.note}
+                              </Text>
+                            </Box>
+                          </HStack>
+                          <Badge
+                            colorScheme={eligibility.gates.training.passed ? "green" : "orange"}
+                            fontSize="3xs"
+                            px={2}
+                            py={0.5}
+                            borderRadius="full"
+                          >
+                            {eligibility.gates.training.passed ? "Completed" : "Pending"}
+                          </Badge>
+                        </Flex>
+                        <Flex justify="flex-end" pt={1}>
+                          {allowManageTraining ? (
+                            <Button
+                              size="xs"
+                              colorScheme={eligibility.gates.training.passed ? "gray" : "teal"}
+                              variant={eligibility.gates.training.passed ? "outline" : "solid"}
+                              leftIcon={eligibility.gates.training.passed ? <FaTimes /> : <FaCheck />}
+                              onClick={() => handleToggleTrainingAction(!selectedTechnician.trainingCompleted)}
+                              isLoading={actionLoading}
+                            >
+                              {eligibility.gates.training.passed ? "Mark Incomplete" : "Approve Training"}
+                            </Button>
+                          ) : (
+                            <Text fontSize="2xs" color="gray.500" fontStyle="italic">
+                              Training permission required
+                            </Text>
+                          )}
+                        </Flex>
+                      </Box>
+
+                      {/* Gate 2: KYC */}
+                      <Box
+                        p={3.5}
+                        borderRadius="12px"
+                        border="1px solid"
+                        borderColor={eligibility.gates.kyc.passed ? "green.200" : "purple.200"}
+                        bg="white"
+                        boxShadow="2xs"
+                      >
+                        <Flex justify="space-between" align="flex-start" gap={2} mb={2}>
+                          <HStack spacing={2.5}>
+                            <Flex
+                              w="34px"
+                              h="34px"
+                              borderRadius="10px"
+                              bg={eligibility.gates.kyc.passed ? "green.50" : "purple.50"}
+                              color={eligibility.gates.kyc.passed ? "green.600" : "purple.600"}
+                              align="center"
+                              justify="center"
+                              flexShrink={0}
+                            >
+                              <FaIdCard />
+                            </Flex>
+                            <Box>
+                              <Text fontSize="xs" fontWeight="bold" color="gray.800">
+                                2. Identity &amp; KYC Verification
+                              </Text>
+                              <Text fontSize="2xs" color="gray.500">
+                                {eligibility.gates.kyc.note}
+                              </Text>
+                            </Box>
+                          </HStack>
+                          <Badge
+                            colorScheme={eligibility.gates.kyc.passed ? "green" : "purple"}
+                            fontSize="3xs"
+                            px={2}
+                            py={0.5}
+                            borderRadius="full"
+                          >
+                            {eligibility.gates.kyc.passed ? "Verified" : "Pending"}
+                          </Badge>
+                        </Flex>
+                        <Flex justify="flex-end" pt={1}>
+                          <Button
+                            size="xs"
+                            colorScheme={eligibility.gates.kyc.passed ? "gray" : "purple"}
+                            variant="outline"
+                            rightIcon={<FaArrowRight fontSize="9px" />}
+                            onClick={() => setActiveTab(DRAWER_TABS.KYC)}
+                          >
+                            {eligibility.gates.kyc.passed ? "View KYC" : "Review & Verify KYC"}
+                          </Button>
+                        </Flex>
+                      </Box>
+
+                      {/* Gate 3: Bank */}
+                      <Box
+                        p={3.5}
+                        borderRadius="12px"
+                        border="1px solid"
+                        borderColor={eligibility.gates.bank.passed ? "green.200" : "blue.200"}
+                        bg="white"
+                        boxShadow="2xs"
+                      >
+                        <Flex justify="space-between" align="flex-start" gap={2} mb={2}>
+                          <HStack spacing={2.5}>
+                            <Flex
+                              w="34px"
+                              h="34px"
+                              borderRadius="10px"
+                              bg={eligibility.gates.bank.passed ? "green.50" : "blue.50"}
+                              color={eligibility.gates.bank.passed ? "green.600" : "blue.600"}
+                              align="center"
+                              justify="center"
+                              flexShrink={0}
+                            >
+                              <FaUniversity />
+                            </Flex>
+                            <Box>
+                              <Text fontSize="xs" fontWeight="bold" color="gray.800">
+                                3. Bank &amp; Payout Verification
+                              </Text>
+                              <Text fontSize="2xs" color="gray.500">
+                                {eligibility.gates.bank.note}
+                              </Text>
+                            </Box>
+                          </HStack>
+                          <Badge
+                            colorScheme={eligibility.gates.bank.passed ? "green" : "orange"}
+                            fontSize="3xs"
+                            px={2}
+                            py={0.5}
+                            borderRadius="full"
+                          >
+                            {eligibility.gates.bank.passed ? "Verified" : "Pending"}
+                          </Badge>
+                        </Flex>
+                        <Flex justify="flex-end" pt={1}>
+                          {canReviewBank ? (
+                            <Button
+                              size="xs"
+                              colorScheme={eligibility.gates.bank.passed ? "gray" : "blue"}
+                              variant="outline"
+                              rightIcon={<FaArrowRight fontSize="9px" />}
+                              onClick={() => setActiveTab(DRAWER_TABS.BANK)}
+                            >
+                              {eligibility.gates.bank.passed ? "View Bank" : "Review & Verify Bank"}
+                            </Button>
+                          ) : (
+                            <Badge colorScheme="orange" fontSize="3xs" px={2} py={0.5} borderRadius="full">
+                              Owner verification required
+                            </Badge>
+                          )}
+                        </Flex>
+                      </Box>
+
+                      {/* Gate 4: Operational District Access */}
+                      <Box
+                        p={3.5}
+                        borderRadius="12px"
+                        border="1px solid"
+                        borderColor={eligibility.gates.coverage.passed ? "green.200" : "red.200"}
+                        bg="white"
+                        boxShadow="2xs"
+                      >
+                        <Flex justify="space-between" align="flex-start" gap={2} mb={2}>
+                          <HStack spacing={2.5}>
+                            <Flex
+                              w="34px"
+                              h="34px"
+                              borderRadius="10px"
+                              bg={eligibility.gates.coverage.passed ? "green.50" : "red.50"}
+                              color={eligibility.gates.coverage.passed ? "green.600" : "red.500"}
+                              align="center"
+                              justify="center"
+                              flexShrink={0}
+                            >
+                              <FaMapMarkedAlt />
+                            </Flex>
+                            <Box>
+                              <Text fontSize="xs" fontWeight="bold" color="gray.800">
+                                4. Operational District Access
+                              </Text>
+                              <Text fontSize="2xs" color="gray.500">
+                                {eligibility.gates.coverage.note}
+                              </Text>
+                            </Box>
+                          </HStack>
+                          <Badge
+                            colorScheme={eligibility.gates.coverage.passed ? "green" : "red"}
+                            fontSize="3xs"
+                            px={2}
+                            py={0.5}
+                            borderRadius="full"
+                          >
+                            {eligibility.gates.coverage.passed
+                              ? `${approvedDistricts.length} Active`
+                              : "Missing"}
+                          </Badge>
+                        </Flex>
+
+                        {approvedDistricts.length > 0 && (
+                          <Flex wrap="wrap" gap={1.5} mb={2.5}>
+                            {approvedDistricts.map((district) => (
+                              <Badge
+                                key={district.id || district.name}
+                                colorScheme="teal"
+                                variant="subtle"
+                                px={2}
+                                py={0.5}
+                                borderRadius="md"
+                                display="inline-flex"
+                                alignItems="center"
+                                gap={1}
+                                fontSize="2xs"
+                              >
+                                <Text as="span">{district.name}</Text>
+                                {allowManageDistrictCoverage && district.id && (
+                                  <IconButton
+                                    size="2xs"
+                                    minW="14px"
+                                    h="14px"
+                                    variant="ghost"
+                                    colorScheme="red"
+                                    icon={<FaTimes size="8px" />}
+                                    aria-label={`Remove ${district.name} district access`}
+                                    isDisabled={districtActionLoading}
+                                    onClick={() => handleRevokeDistrictAction(district.id)}
+                                  />
+                                )}
+                              </Badge>
+                            ))}
+                          </Flex>
+                        )}
+
+                        {allowManageDistrictCoverage ? (
+                          availableDistricts.length > 0 ? (
+                            <HStack spacing={2} pt={1}>
+                              <Select
+                                size="xs"
+                                borderRadius="8px"
+                                value={selectedDistrictId}
+                                onChange={(e) => setSelectedDistrictId(e.target.value)}
+                                aria-label="Select operational district"
+                                flex="1"
+                              >
+                                {availableDistricts.map((d) => {
+                                  const dId = String(d._id || d.id);
+                                  const dName = d.name || d.districtName || d.city || dId;
+                                  return (
+                                    <option key={dId} value={dId}>
+                                      {dName}
+                                    </option>
+                                  );
+                                })}
+                              </Select>
+                              <Button
+                                size="xs"
+                                colorScheme="teal"
+                                leftIcon={<FaPlus fontSize="9px" />}
+                                isDisabled={!selectedDistrictId}
+                                isLoading={districtActionLoading}
+                                onClick={() => handleGrantDistrictAction(selectedDistrictId)}
+                              >
+                                Grant District
+                              </Button>
+                            </HStack>
+                          ) : (
+                            <Text fontSize="2xs" color="gray.500" fontStyle="italic">
+                              {approvedDistricts.length > 0
+                                ? "All available operational districts are already granted."
+                                : "No operational districts available to assign."}
+                            </Text>
+                          )
+                        ) : (
+                          <Text fontSize="2xs" color="gray.500" fontStyle="italic">
+                            District coverage permission required
+                          </Text>
+                        )}
+                      </Box>
+                    </SimpleGrid>
+
+                    {/* Final Work Status Controls Card */}
+                    <Box
+                      p={4}
+                      borderRadius="12px"
+                      bg="white"
+                      border="1px solid"
+                      borderColor="gray.200"
+                      boxShadow="xs"
+                    >
+                      <Flex justify="space-between" align="center" flexWrap="wrap" gap={3}>
+                        <Box>
+                          <Text fontSize="xs" fontWeight="800" color="gray.800" textTransform="uppercase">
+                            Work Status Decision
+                          </Text>
+                          <Text fontSize="2xs" color="gray.500" mt={0.5}>
+                            {allowWorkStatus
+                              ? "Approve for field dispatch once all 4 gates pass, or set Pending / Suspend."
+                              : "Work status permission is required to modify dispatch status."}
+                          </Text>
+                        </Box>
+
+                        {allowWorkStatus && (
+                          <HStack spacing={2} flexWrap="wrap">
+                            {workStatus !== "pending" && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                colorScheme="orange"
+                                leftIcon={<MdOutlinePending />}
+                                isLoading={actionLoading}
+                                onClick={() => handleSetWorkStatusAction("pending")}
+                              >
+                                Set Pending
+                              </Button>
+                            )}
+
+                            {workStatus !== "suspended" && (
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                colorScheme="red"
+                                leftIcon={<FaUserSlash />}
+                                isDisabled={actionLoading}
+                                onClick={() => setShowSuspendBox((prev) => !prev)}
+                              >
+                                Suspend
+                              </Button>
+                            )}
+
+                            <Tooltip
+                              label={
+                                !eligibility.isEligible && workStatus !== "approved"
+                                  ? "Complete all 4 verification gates above before approving"
+                                  : ""
+                              }
+                              hasArrow
+                              isDisabled={eligibility.isEligible || workStatus === "approved"}
+                            >
+                              <Button
+                                size="sm"
+                                colorScheme="green"
+                                leftIcon={<FaCheckCircle />}
+                                isLoading={actionLoading}
+                                isDisabled={workStatus === "approved" || !eligibility.isEligible}
+                                onClick={() => handleSetWorkStatusAction("approved")}
+                              >
+                                {workStatus === "approved"
+                                  ? "Approved (Field Active)"
+                                  : "Approve for Field Dispatch"}
+                              </Button>
+                            </Tooltip>
+                          </HStack>
+                        )}
+                      </Flex>
+
+                      {showSuspendBox && allowWorkStatus && workStatus !== "suspended" && (
+                        <Box mt={3} p={3} bg="red.50" borderRadius="10px" border="1px solid" borderColor="red.200">
+                          <Text fontSize="xs" fontWeight="bold" color="red.800" mb={1.5}>
+                            Suspension Reason (Required)
+                          </Text>
+                          <Textarea
+                            size="sm"
+                            bg="white"
+                            rows={2}
+                            placeholder="e.g. Repeated customer complaints or expired documents..."
+                            value={suspendReason}
+                            onChange={(e) => setSuspendReason(e.target.value)}
+                            mb={2}
+                          />
+                          <HStack justify="flex-end" spacing={2}>
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              onClick={() => {
+                                setShowSuspendBox(false);
+                                setSuspendReason("");
+                              }}
+                            >
+                              Cancel
+                            </Button>
+                            <Button
+                              size="xs"
+                              colorScheme="red"
+                              isDisabled={!suspendReason.trim()}
+                              isLoading={actionLoading}
+                              onClick={() =>
+                                handleSetWorkStatusAction("suspended", { reason: suspendReason })
+                              }
+                            >
+                              Confirm Suspension
+                            </Button>
+                          </HStack>
+                        </Box>
+                      )}
+                    </Box>
+                  </VStack>
+                </TabPanel>
+
+                {/* ==================== TAB 5: JOBS ==================== */}
                 <TabPanel px={0} pt={3}>
                   <JobsTab technicianId={selectedTechnician._id} />
                 </TabPanel>
@@ -2534,22 +3341,46 @@ export default function TechnicianDetailsDrawer({
 
         {/* STICKY FOOTER */}
         <DrawerFooter borderTopWidth="1px" borderColor="gray.200" bg="gray.50" py={3} px={{ base: 4, md: 6 }}>
-          <Flex w="100%" justify="space-between" align="center">
-            <Text fontSize="xs" color="gray.500" fontWeight="medium">
-              Work Status:{" "}
+          <Flex w="100%" justify="space-between" align="center" flexWrap="wrap" gap={2}>
+            <HStack spacing={2}>
+              <Text fontSize="xs" color="gray.500" fontWeight="medium">
+                Work Status:{" "}
+                <Badge
+                  colorScheme={workStatus === "approved" ? "green" : workStatus === "suspended" ? "red" : "orange"}
+                  textTransform="capitalize"
+                  px={2}
+                  py={0.5}
+                  borderRadius="md"
+                >
+                  {workStatus}
+                </Badge>
+              </Text>
               <Badge
-                colorScheme={workStatus === "approved" ? "green" : workStatus === "suspended" ? "red" : "orange"}
-                textTransform="capitalize"
+                colorScheme={eligibility.isEligible ? "teal" : "gray"}
+                variant="subtle"
+                fontSize="2xs"
                 px={2}
                 py={0.5}
-                borderRadius="md"
+                borderRadius="full"
               >
-                {workStatus}
+                {eligibility.completedCount}/4 Gates Verified
               </Badge>
-            </Text>
-            <Button size="sm" variant="outline" onClick={onClose}>
-              Close
-            </Button>
+            </HStack>
+            <HStack spacing={2}>
+              {activeTab !== DRAWER_TABS.WORK_STATUS && workStatus !== "approved" && (
+                <Button
+                  size="sm"
+                  colorScheme={eligibility.isEligible ? "green" : "teal"}
+                  variant={eligibility.isEligible ? "solid" : "outline"}
+                  onClick={() => setActiveTab(DRAWER_TABS.WORK_STATUS)}
+                >
+                  {eligibility.isEligible ? "Ready to Approve →" : "Work Status & Approval"}
+                </Button>
+              )}
+              <Button size="sm" variant="outline" onClick={onClose}>
+                Close
+              </Button>
+            </HStack>
           </Flex>
         </DrawerFooter>
       </DrawerContent>
@@ -2564,10 +3395,26 @@ export default function TechnicianDetailsDrawer({
       technicianImage={techImage}
       technicianSpecialization={techSpecialization}
       evaluation={prereqEvaluation}
+      masterDistricts={masterDistricts}
+      canManageTraining={allowManageTraining}
+      canVerifyKyc={allowVerifyKyc}
+      canReviewBank={canReviewBank}
+      canManageDistrictCoverage={allowManageDistrictCoverage}
       onCompleteTraining={() => handleToggleTrainingAction(true)}
+      onAssignDistrict={(districtId) => handleGrantDistrictAction(districtId)}
+      isCompletingTraining={actionLoading}
+      isAssigningDistrict={districtActionLoading}
+      isApproving={actionLoading}
       onOpenDrawerTab={(tabKey) => {
         setIsPrereqModalOpen(false);
-        setActiveTab(tabKey === "kyc" ? 1 : tabKey === "bank" ? 2 : tabKey === "coverage" ? 3 : 0);
+        const tabMap = {
+          training: DRAWER_TABS.SKILLS_OPERATIONS,
+          kyc: DRAWER_TABS.KYC,
+          bank: DRAWER_TABS.BANK,
+          coverage: DRAWER_TABS.WORK_STATUS,
+          work_status: DRAWER_TABS.WORK_STATUS,
+        };
+        setActiveTab(tabMap[tabKey] ?? DRAWER_TABS.SKILLS_OPERATIONS);
       }}
       onApproveWorkStatus={() => handleSetWorkStatusAction("approved")}
     />

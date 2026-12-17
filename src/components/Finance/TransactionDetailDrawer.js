@@ -58,6 +58,29 @@ const formatDate = (value) => {
   }
 };
 
+// Customer/technician fields may be populated objects ({ id, name, mobile, email })
+// rather than plain strings. Resolve them to display strings before rendering.
+const getPartyLabel = (party, fallback = "") => {
+  if (party === null || party === undefined || party === "") return fallback;
+  if (typeof party === "string" || typeof party === "number") return String(party);
+  if (typeof party !== "object") return fallback;
+  const full = `${party.fname || party.firstName || ""} ${
+    party.lname || party.lastName || ""
+  }`.trim();
+  return (
+    party.name ||
+    party.fullName ||
+    party.technicianName ||
+    party.customerName ||
+    full ||
+    party.email ||
+    party.mobile ||
+    party.mobileNumber ||
+    party.phone ||
+    fallback
+  );
+};
+
 export default function TransactionDetailDrawer({ isOpen, onClose, data, source = "breakdown" }) {
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
@@ -82,6 +105,29 @@ export default function TransactionDetailDrawer({ isOpen, onClose, data, source 
   const tipAmount = data.tipAmount || 0;
   const commissionAmount = data.commissionAmount || 0;
   const technicianAmount = data.technicianAmount || (serviceAmount - commissionAmount + tipAmount) || 0;
+
+  const customerName =
+    getPartyLabel(data.customer) || data.customerName || "Customer Registered";
+  const customerMobile =
+    data.customer?.mobile ||
+    data.customer?.mobileNumber ||
+    data.customer?.phone ||
+    data.customerPhone ||
+    "";
+  const customerEmail = data.customer?.email || data.customerEmail || "";
+  const technicianName =
+    getPartyLabel(data.technician) ||
+    getPartyLabel(data.technicianDetails) ||
+    data.technicianName ||
+    "Unassigned";
+  const technicianMobile =
+    data.technicianDetails?.mobile ||
+    data.technician?.mobile ||
+    data.technicianDetails?.mobileNumber ||
+    data.technician?.mobileNumber ||
+    data.technicianDetails?.phone ||
+    data.technician?.phone ||
+    "";
 
   return (
     <Drawer isOpen={isOpen} placement="right" size="md" onClose={onClose}>
@@ -300,12 +346,12 @@ export default function TransactionDetailDrawer({ isOpen, onClose, data, source 
                     </Text>
                   </HStack>
                   <Text fontSize="sm" fontWeight="700" color={isDark ? "white" : "gray.800"}>
-                    {data.customer?.name || "Customer Registered"}
+                    {customerName}
                   </Text>
                   <HStack spacing={3} mt={1} fontSize="xs" color="gray.500">
-                    {data.customer?.mobile && (
+                    {customerMobile && (
                       <HStack spacing={1}>
-                        <Text>Phone: {data.customer.mobile}</Text>
+                        <Text>Phone: {customerMobile}</Text>
                         <IconButton
                           aria-label="Copy phone"
                           icon={<FaCopy size={9} />}
@@ -314,12 +360,12 @@ export default function TransactionDetailDrawer({ isOpen, onClose, data, source 
                           w="16px"
                           minW="16px"
                           variant="ghost"
-                          onClick={() => copyToClipboard(data.customer.mobile, "Customer Phone")}
+                          onClick={() => copyToClipboard(customerMobile, "Customer Phone")}
                         />
                       </HStack>
                     )}
-                    {data.customer?.email && (
-                      <Text>Email: {data.customer.email}</Text>
+                    {customerEmail && (
+                      <Text>Email: {customerEmail}</Text>
                     )}
                   </HStack>
                 </Box>
@@ -333,11 +379,11 @@ export default function TransactionDetailDrawer({ isOpen, onClose, data, source 
                     </Text>
                   </HStack>
                   <Text fontSize="sm" fontWeight="700" color={isDark ? "white" : "gray.800"}>
-                    {data.technician || data.technicianDetails?.name || "Unassigned"}
+                    {technicianName}
                   </Text>
-                  {data.technicianDetails?.mobile && (
+                  {technicianMobile && (
                     <HStack spacing={1} mt={1} fontSize="xs" color="gray.500">
-                      <Text>Phone: {data.technicianDetails.mobile}</Text>
+                      <Text>Phone: {technicianMobile}</Text>
                       <IconButton
                         aria-label="Copy tech phone"
                         icon={<FaCopy size={9} />}
@@ -346,7 +392,7 @@ export default function TransactionDetailDrawer({ isOpen, onClose, data, source 
                         w="16px"
                         minW="16px"
                         variant="ghost"
-                        onClick={() => copyToClipboard(data.technicianDetails.mobile, "Technician Phone")}
+                        onClick={() => copyToClipboard(technicianMobile, "Technician Phone")}
                       />
                     </HStack>
                   )}

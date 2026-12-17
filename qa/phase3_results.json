@@ -1,0 +1,523 @@
+{
+  "routeResults": [
+    {
+      "name": "Today",
+      "path": "/owner/dashboard",
+      "finalUrl": "/#/owner/dashboard",
+      "heading": "Today",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [
+        "Route not found"
+      ],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Insights",
+      "path": "/owner/insights",
+      "finalUrl": "/#/owner/insights",
+      "heading": "Insights",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [
+        {
+          "url": "/api/admin/insights?range=7d",
+          "status": 404
+        }
+      ],
+      "pageErrors": [],
+      "consoleErrorCount": 1
+    },
+    {
+      "name": "Customers",
+      "path": "/owner/user-management",
+      "finalUrl": "/#/owner/user-management",
+      "heading": "Customers",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Complaints",
+      "path": "/owner/complaints",
+      "finalUrl": "/#/owner/complaints",
+      "heading": "Complaints",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Cancellations & Refunds",
+      "path": "/owner/cancellation-management",
+      "finalUrl": "/#/owner/cancellation-management",
+      "heading": "Cancellations & Refunds",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Ratings & Reviews",
+      "path": "/owner/reports-ratings",
+      "finalUrl": "/#/owner/reports-ratings",
+      "heading": "Ratings & Reviews",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Care Inbox",
+      "path": "/owner/technician-care",
+      "finalUrl": "/#/owner/technician-care",
+      "heading": "Care Inbox",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [
+        {
+          "url": "/api/admin/overview?range=today",
+          "status": 404
+        }
+      ],
+      "pageErrors": [],
+      "consoleErrorCount": 1
+    },
+    {
+      "name": "Technicians",
+      "path": "/owner/admin-management",
+      "finalUrl": "/#/owner/admin-management",
+      "heading": "Technicians",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Skill Requests",
+      "path": "/owner/skill-requests",
+      "finalUrl": "/#/owner/skill-requests",
+      "heading": "Skill Requests",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [
+        "ERROR ● Live Notification Failed to load skill requests Route not found",
+        "ERROR ● Live Notification Failed to load skill requests Route not found"
+      ],
+      "apiErrors": [
+        {
+          "url": "/api/admin/technician-skill-requests?page=1&limit=10",
+          "status": 404
+        }
+      ],
+      "pageErrors": [],
+      "consoleErrorCount": 1
+    },
+    {
+      "name": "Bank Change Requests",
+      "path": "/owner/bank-change-requests",
+      "finalUrl": "/#/owner/bank-change-requests",
+      "heading": "Bank Change Requests",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [
+        "ERROR ● Live Notification Failed to load bank change requests Invalid Technician ID",
+        "ERROR ● Live Notification Failed to load bank change requests Invalid Technician ID"
+      ],
+      "apiErrors": [
+        {
+          "url": "/api/technician/kyc/bank-change-requests?status=pending",
+          "status": 400
+        }
+      ],
+      "pageErrors": [],
+      "consoleErrorCount": 1
+    },
+    {
+      "name": "Pay to Technician",
+      "path": "/owner/technician-payouts",
+      "finalUrl": "/#/owner/technician-payouts",
+      "heading": "Pay to Technician",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Scheduling & Dispatch",
+      "path": "/owner/scheduling-ops",
+      "finalUrl": "/#/owner/scheduling-ops",
+      "heading": "Scheduling & Dispatch",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [
+        "1 scheduled booking needs urgent attention Review"
+      ],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Dispatch Ops Alias",
+      "path": "/owner/dispatch-ops",
+      "finalUrl": "/#/owner/dispatch-ops",
+      "heading": "Scheduling & Dispatch",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [
+        "1 scheduled booking needs urgent attention Review"
+      ],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "City Zones",
+      "path": "/owner/city-zones",
+      "finalUrl": "/#/owner/city-zones",
+      "heading": "City Zones",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Create District",
+      "path": "/owner/city-zones/create-district",
+      "finalUrl": "/#/owner/city-zones/create-district",
+      "heading": "Add Operational District",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Create Zone",
+      "path": "/owner/city-zones/create-zone",
+      "finalUrl": "/#/owner/city-zones/create-zone",
+      "heading": "Create New City Zone",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Product Management",
+      "path": "/owner/product-management",
+      "finalUrl": "/#/owner/product-management",
+      "heading": "Product Management",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Product Insights",
+      "path": "/owner/product-insights",
+      "finalUrl": "/#/owner/product-insights",
+      "heading": "Product Insights & Audit Ledger",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Service Management",
+      "path": "/owner/service-management",
+      "finalUrl": "/#/owner/service-management",
+      "heading": "Service Management",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Finance Tracking",
+      "path": "/owner/finance-tracking",
+      "finalUrl": "/#/owner/finance-tracking",
+      "heading": "Finance Tracking",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Commission Management",
+      "path": "/owner/commission-management",
+      "finalUrl": "/#/owner/commission-management",
+      "heading": "Commission Management",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Rewards",
+      "path": "/owner/rewards",
+      "finalUrl": "/#/owner/rewards",
+      "heading": "Rewards",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Admin Payments",
+      "path": "/owner/admin-payments",
+      "finalUrl": "/#/owner/admin-payments",
+      "heading": "Refund operations",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Admin Permissions",
+      "path": "/owner/permissions",
+      "finalUrl": "/#/owner/permissions",
+      "heading": "Admin Permissions",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Credentials",
+      "path": "/owner/credentials",
+      "finalUrl": "/#/owner/credentials",
+      "heading": "Credentials",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Support Contacts",
+      "path": "/owner/support-contacts",
+      "finalUrl": "/#/owner/support-contacts",
+      "heading": "Support Contacts",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [
+        {
+          "url": "/api/admin/settings/support-contacts",
+          "status": 404
+        }
+      ],
+      "pageErrors": [],
+      "consoleErrorCount": 1
+    },
+    {
+      "name": "Profile",
+      "path": "/owner/profile",
+      "finalUrl": "/#/owner/profile",
+      "heading": "",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    },
+    {
+      "name": "Unknown Route -> AccessDenied",
+      "path": "/owner/nonexistent-qa-route",
+      "finalUrl": "/#/access-denied",
+      "heading": "⚠️ Access Denied",
+      "hasCrash": false,
+      "hasOverlay": false,
+      "overlayPreview": "",
+      "alerts": [],
+      "apiErrors": [],
+      "pageErrors": [],
+      "consoleErrorCount": 0
+    }
+  ],
+  "functional": {
+    "schedulingUnassignedParamActiveTab": [
+      "Bookings\n\n6"
+    ],
+    "scheduling": {
+      "hasInstantBtn": true,
+      "hasScheduledBtn": true,
+      "moreFiltersText": "District All districts Chengalpattu Operational Range Tiruppur Operational Range (QA) Date Range (From / To) Sort Order Newest created Soonest scheduled Latest scheduled Customer name",
+      "expiredDrawerWordCount": 0
+    },
+    "customers": {
+      "customerCsvExported": false,
+      "customer360Errors": [
+        {
+          "tab": "Ratings",
+          "apiErrors": [
+            {
+              "url": "/api/user/getAllRatings?userId=6b23c7f9ffb932aec3974d01&page=1&limit=50",
+              "status": 404
+            }
+          ]
+        }
+      ]
+    },
+    "technicians": {
+      "hasCoverageSection": true,
+      "tech360Errors": [
+        {
+          "tab": "Reviews",
+          "apiErrors": [
+            {
+              "url": "/api/user/getAllRatings?technicianId=6b1bc97b15ee4f21f5d45a04&page=1&limit=100",
+              "status": 404
+            }
+          ]
+        },
+        {
+          "tab": "Requests",
+          "apiErrors": [
+            {
+              "url": "/api/technician/kyc/bank-change-requests?status=pending",
+              "status": 400
+            },
+            {
+              "url": "/api/admin/technician-skill-requests?technicianId=6b1bc97b15ee4f21f5d45a04&status=pending&page=1&limit=50",
+              "status": 404
+            },
+            {
+              "url": "/api/admin/overview?range=today",
+              "status": 404
+            }
+          ]
+        }
+      ]
+    },
+    "careInbox": [
+      {
+        "tab": "New applications / KYC 2",
+        "apiErrors": [],
+        "alerts": []
+      },
+      {
+        "tab": "Skill requests 0",
+        "apiErrors": [
+          {
+            "url": "/api/admin/technician-skill-requests?page=1&limit=10",
+            "status": 404
+          }
+        ],
+        "alerts": [
+          "ERROR ● Live Notification Failed to load skill requests Route not found",
+          "ERROR ● Live Notification Failed to load skill requests Route not found"
+        ]
+      },
+      {
+        "tab": "Bank changes 0",
+        "apiErrors": [
+          {
+            "url": "/api/technician/kyc/bank-change-requests?status=pending",
+            "status": 400
+          }
+        ],
+        "alerts": [
+          "ERROR ● Live Notification Failed to load bank change requests Invalid Technician ID",
+          "ERROR ● Live Notification Failed to load skill requests Route not found"
+        ]
+      },
+      {
+        "tab": "Withdrawals 0",
+        "apiErrors": [],
+        "alerts": [
+          "ERROR ● Live Notification Failed to load bank change requests Invalid Technician ID",
+          "ERROR ● Live Notification Failed to load skill requests Route not found"
+        ]
+      },
+      {
+        "tab": "Suspended / under review 0",
+        "apiErrors": [],
+        "alerts": [
+          "ERROR ● Live Notification Failed to load bank change requests Invalid Technician ID",
+          "ERROR ● Live Notification Failed to load bank change requests Invalid Technician ID"
+        ]
+      }
+    ],
+    "cancellations": {
+      "hasInstantTab": true,
+      "hasScheduledTab": true,
+      "hasTechnicianRulesSection": false
+    },
+    "crudProductCategory": {
+      "created": false,
+      "verifiedCreateApi": false,
+      "updated": false,
+      "verifiedUpdateApi": false,
+      "deleted": false,
+      "verifiedDeleteApi": false
+    }
+  }
+}

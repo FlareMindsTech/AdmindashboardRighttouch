@@ -1253,7 +1253,7 @@ function CancellationManagementContent() {
             <ExportCsvButton
               onClick={handleExportCancellations}
               isLoading={exportingCancellations}
-              aria-label="Export cancellations as CSV"
+              aria-label="Export cancellations to Excel"
             />
             <Button
               size="sm"

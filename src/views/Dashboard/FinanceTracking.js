@@ -525,7 +525,7 @@ export default function FinanceTracking() {
               isLoading={exportingCsv}
               loadingText="Exporting"
             >
-              Export CSV
+              Export Excel
             </Button>
             <RefreshButton
               isLoading={
@@ -1114,6 +1114,28 @@ export default function FinanceTracking() {
                             const total = item.totalAmount || (item.serviceAmount + item.gstAmount + item.tipAmount) || 0;
                             const isPaid = item.paymentStatus === "paid";
                             const isSettled = item.settlementStatus === "settled";
+                            const serviceLabel =
+                              typeof item.service === "object"
+                                ? item.service?.name || item.service?.serviceName || item.serviceName || "Service"
+                                : item.service || item.serviceName || "Service";
+                            const customerLabel =
+                              item.customerName ||
+                              (typeof item.customer === "object"
+                                ? item.customer?.name || item.customer?.mobile || item.customer?.email || ""
+                                : item.customer || "");
+                            const customerId =
+                              item.customerId?._id ||
+                              item.customerId ||
+                              (typeof item.customer === "object" ? item.customer?.id || item.customer?._id : null);
+                            const technicianLabel =
+                              item.technicianName ||
+                              (typeof item.technician === "object"
+                                ? item.technician?.name || item.technician?.mobile || ""
+                                : item.technician || "");
+                            const technicianId =
+                              item.technicianId?._id ||
+                              item.technicianId ||
+                              (typeof item.technician === "object" ? item.technician?.id || item.technician?._id : null);
 
                             return (
                               <Tr
@@ -1132,16 +1154,16 @@ export default function FinanceTracking() {
                                     <RecordLink
                                       type="booking"
                                       id={bId}
-                                      label={item.service || item.serviceName || "Service"}
+                                      label={serviceLabel}
                                       fontSize="xs"
                                       fontWeight="700"
                                       noOfLines={1}
                                     />
-                                    {(item.customerName || item.customer) && (
+                                    {customerLabel && (
                                       <RecordLink
                                         type="customer"
-                                        id={item.customerId?._id || item.customerId}
-                                        label={item.customerName || item.customer}
+                                        id={customerId}
+                                        label={customerLabel}
                                         fontSize="3xs"
                                         color="gray.600"
                                         noOfLines={1}
@@ -1177,8 +1199,8 @@ export default function FinanceTracking() {
                                     <Icon as={FaUserTie} boxSize={3} color="gray.500" />
                                     <RecordLink
                                       type="technician"
-                                      id={item.technicianId?._id || item.technicianId}
-                                      label={item.technician || "Unassigned"}
+                                      id={technicianId}
+                                      label={technicianLabel || "Unassigned"}
                                       fontSize="xs"
                                       fontWeight="600"
                                       noOfLines={1}

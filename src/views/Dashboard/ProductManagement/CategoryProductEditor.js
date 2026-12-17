@@ -213,6 +213,9 @@ export default function CategoryProductEditor(props) {
                     size="md"
                     borderRadius="8px"
                   />
+                  <Text fontSize="2xs" color="gray.500" mt={1}>
+                    Use letters and spaces only (numbers and symbols like underscores are rejected by the catalog schema).
+                  </Text>
                 </FormControl>
 
                 <FormControl isRequired>
@@ -239,8 +242,8 @@ export default function CategoryProductEditor(props) {
             </FormSection>
 
             <FormSection
-              title="Product Category Icon / Image"
-              description="Upload a high-resolution icon or photo representing this product category"
+              title="Product Category Icon / Image *"
+              description="Required: upload a high-resolution icon or photo representing this product category"
               icon={<FaImage />}
             >
               {newCategory?.image || newCategory?.url ? (

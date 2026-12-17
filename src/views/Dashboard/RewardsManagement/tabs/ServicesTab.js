@@ -34,8 +34,11 @@ import { FaSearch, FaCogs, FaCheckCircle, FaBan, FaInfoCircle } from "react-icon
 import { getAllServices } from "../../../../api/services";
 import { normalizeServices } from "../../../../store/slices/referenceSlice";
 import { simulateEarn, bpsToPercent } from "../utils/money";
+import ExportCsvButton from "../../../../components/common/ExportCsvButton";
+import useCsvExport from "../../../../hooks/useCsvExport";
 
 export default function ServicesTab({ form, updateField }) {
+  const { exporting, runExport } = useCsvExport();
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
@@ -304,6 +307,41 @@ export default function ServicesTab({ form, updateField }) {
             <Badge colorScheme="teal" px={2.5} py={1} borderRadius="full" fontSize="xs">
               Eligible Services: {eligibleCount} / {services.length}
             </Badge>
+            <ExportCsvButton
+              size="xs"
+              h="28px"
+              onClick={() =>
+                runExport({
+                  fileBase: "reward_eligible_services",
+                  sheetName: "Reward Services",
+                  load: () => ({ rows: filteredServices }),
+                  columns: [
+                    { label: "Service ID", value: (s) => s._id || "" },
+                    { label: "Service Name", value: (s) => s.serviceName || s.name || "" },
+                    {
+                      label: "Category",
+                      value: (s) =>
+                        typeof s.categoryId === "object"
+                          ? s.categoryId?.name || s.categoryId?.categoryName || "General"
+                          : s.categoryName || "General",
+                    },
+                    { label: "Price (INR)", value: (s) => Number(s.serviceCost || s.price || s.discountedPrice || 0) },
+                    {
+                      label: "Eligible",
+                      value: (s) => {
+                        if (mode === "ALL") return "Yes";
+                        if (mode === "SELECTED") return selectedIds.has(s._id) ? "Yes" : "No";
+                        if (mode === "EXCLUDED") return !excludedIds.has(s._id) ? "Yes" : "No";
+                        return "Yes";
+                      },
+                    },
+                  ],
+                })
+              }
+              isLoading={exporting}
+              isDisabled={loading || filteredServices.length === 0}
+              aria-label="Export reward service eligibility to Excel"
+            />
 
             {mode !== "ALL" && (
               <HStack spacing={2}>

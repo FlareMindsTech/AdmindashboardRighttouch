@@ -28,10 +28,18 @@ export default function useAdminOverview(
   const [error, setError] = useState("");
   const reqIdRef = useRef(0);
   const hasDataRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const loadOverview = useCallback(
     async ({ silent = false } = {}) => {
-      if (!enabled) return null;
+      if (!enabled || !mountedRef.current) return null;
       const reqId = ++reqIdRef.current;
       if (silent) {
         setRefreshing(true);
@@ -41,7 +49,7 @@ export default function useAdminOverview(
       setError("");
 
       const { data, error: apiErr } = await getAdminOverview(range);
-      if (reqId !== reqIdRef.current) return null;
+      if (!mountedRef.current || reqId !== reqIdRef.current) return null;
 
       if (apiErr) {
         setError(getErrorMessage(apiErr, "Could not load overview metrics"));

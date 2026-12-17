@@ -52,3 +52,46 @@ export const getSupportContacts = () =>
 
 export const updateSupportContacts = ({ phone, email }) =>
   handle(apiClient.put("/admin/settings/support-contacts", { phone, email }));
+
+// Full database ZIP export — Owner only, requires Owner password confirmation.
+export async function downloadDatabaseZip({ password, datasets } = {}) {
+  try {
+    const payload =
+      Array.isArray(datasets) && datasets.length > 0
+        ? { password, datasets }
+        : { password };
+    const res = await apiClient.post("/admin/export/database", payload, {
+      responseType: "blob",
+      timeout: 120000,
+      _skipSessionExpiry: true,
+    });
+    const disposition =
+      res.headers?.["content-disposition"] ||
+      res.headers?.get?.("content-disposition") ||
+      "";
+    const match = String(disposition).match(/filename="?([^";]+)"?/i);
+    const filename = match ? match[1] : `righttouch-db-export-${Date.now()}.zip`;
+    const url = window.URL.createObjectURL(res.data);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => window.URL.revokeObjectURL(url), 1000);
+    return { filename };
+  } catch (err) {
+    if (err?.response?.data instanceof Blob) {
+      try {
+        const parsed = JSON.parse(await err.response.data.text());
+        throw new Error(parsed?.message || "Failed to download database");
+      } catch (parseErr) {
+        if (parseErr instanceof SyntaxError) {
+          throw new Error("Failed to download database");
+        }
+        throw parseErr;
+      }
+    }
+    throw new Error(err?.response?.data?.message || err?.message || "Failed to download database");
+  }
+}

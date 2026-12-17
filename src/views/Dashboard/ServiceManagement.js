@@ -2,11 +2,13 @@
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import AppModal from "components/common/AppModal";
 import {
+  ExportCsvButton,
   KpiCard,
   PageHeader,
   SegmentedTabs,
   InlineStatusSwitch,
 } from "components/common";
+import useCsvExport from "hooks/useCsvExport";
 import CategoryServiceEditor from "./ServiceManagement/CategoryServiceEditor";
 import GstSettingsModal from "components/Settings/GstSettingsModal";
 import { getGstSetting } from "api/settings";
@@ -135,6 +137,7 @@ export default function ServiceManagement() {
   const textColor = useColorModeValue("gray.700", "white");
   const toast = useAppToast();
   const navigate = useNavigate();
+  const { exporting: exportingServices, runExport: exportServices } = useCsvExport();
 
   // Custom color theme
   const customColor = "#008080";
@@ -1503,6 +1506,46 @@ export default function ServiceManagement() {
     );
   }
 
+  const handleExportServiceCatalog = () => {
+    if (currentView === "categories") {
+      return exportServices({
+        fileBase: "service_categories",
+        sheetName: "Service Categories",
+        load: () => ({ rows: filteredCategories }),
+        columns: [
+          { label: "Category ID", value: (c) => c._id || "" },
+          { label: "Category", value: (c) => c.category || c.name || "" },
+          { label: "Description", value: (c) => c.description || "" },
+          { label: "Status", value: (c) => (c.isActive !== false ? "Active" : "Inactive") },
+          { label: "Created", value: (c) => c.createdAt, type: "date" },
+        ],
+      });
+    }
+    const rowsToExport = currentView === "analysis" ? filteredAnalysisServices : filteredServices;
+    return exportServices({
+      fileBase: "services_catalog",
+      sheetName: "Services",
+      load: () => ({ rows: rowsToExport }),
+      columns: [
+        { label: "Service ID", value: (s) => s._id || "" },
+        { label: "Service Name", value: (s) => s.serviceName || "" },
+        {
+          label: "Category",
+          value: (s) =>
+            s.categoryId?.category ||
+            categories.find((c) => c._id === s.categoryId)?.category ||
+            "N/A",
+        },
+        { label: "Type", value: (s) => s.serviceType || "" },
+        { label: "Pricing Type", value: (s) => s.pricingType || "" },
+        { label: "Cost (INR)", value: (s) => Number(s.serviceCost || 0) },
+        { label: "Status", value: (s) => (s.isActive !== false ? "Active" : "Inactive") },
+        { label: "Popular", value: (s) => (s.isPopular ? "Yes" : "No") },
+        { label: "Recommended", value: (s) => (s.isRecommended ? "Yes" : "No") },
+      ],
+    });
+  };
+
   // Main Dashboard View with Fixed Layout
   return (
     <Flex
@@ -1530,6 +1573,14 @@ export default function ServiceManagement() {
               >
                 GST Settings
               </Button>
+              {["categories", "services", "analysis"].includes(currentView) && (
+                <ExportCsvButton
+                  onClick={handleExportServiceCatalog}
+                  isLoading={exportingServices}
+                  isDisabled={isLoadingData}
+                  aria-label="Export service catalog to Excel"
+                />
+              )}
               <RefreshButton
                 onClick={handleRefreshAllData}
                 isLoading={isLoadingData || isRefreshing}

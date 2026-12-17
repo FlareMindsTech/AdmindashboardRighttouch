@@ -32,7 +32,9 @@ import CardBody from "components/Card/CardBody.js";
 import CardHeader from "components/Card/CardHeader.js";
 import { MobileCard, MobileCardActions } from "components/common/MobileCard";
 import StatusBadge from "components/common/StatusBadge";
-import { TableSkeleton } from "components/common";
+import { ExportCsvButton, TableSkeleton } from "components/common";
+import useCsvExport from "hooks/useCsvExport";
+import { fetchAllPages } from "utils/exportCsv";
 import { listSkillRequests, reviewSkillRequest } from "api/skillRequests";
 import { useAppSelector } from "store/hooks";
 import { selectRole, selectUser } from "store/slices/authSlice";
@@ -51,6 +53,7 @@ const statusColor = (s) => {
 
 export default function SkillRequests({ embedded = false }) {
   const toast = useAppToast();
+  const { exporting: exportingSkills, runExport: exportSkills } = useCsvExport();
   const authUser = useAppSelector(selectUser);
   const userRole = useAppSelector(selectRole);
   const canReview =
@@ -87,14 +90,15 @@ export default function SkillRequests({ embedded = false }) {
     if (error) {
       if (silent) return;
       setLoadError(error);
-      toast.error(error, { title: "Failed to load skill requests", duration: 3000, isClosable: true });
+      toast.error(error, { id: "skill-requests-load-error", title: "Failed to load skill requests", duration: 3000, isClosable: true });
       return;
     }
     setLoadError(null);
     const list = data?.result ?? data?.data ?? data ?? [];
     const nextRows = Array.isArray(list) ? list : list?.requests ?? [];
     setRows(nextRows);
-    setTotal(Number.isFinite(Number(data?.total)) ? Number(data.total) : nextRows.length);
+    const rawTotal = data?.total ?? data?.result?.total ?? data?.pagination?.total;
+    setTotal(Number.isFinite(Number(rawTotal)) ? Number(rawTotal) : nextRows.length);
   }, [statusFilter, page, toast]);
 
   useEffect(() => {
@@ -155,23 +159,58 @@ export default function SkillRequests({ embedded = false }) {
     r?.technicianName || r?.technician?.name || r?.technicianId || "—";
   const skillOf = (r) => r?.skill || r?.serviceName || r?.serviceId || "—";
 
+  const handleExportSkills = () =>
+    exportSkills({
+      fileBase: "skill_requests",
+      sheetName: "Skill Requests",
+      load: () =>
+        fetchAllPages(async (p, limit) => {
+          const params = { page: p, limit };
+          if (statusFilter) params.status = statusFilter;
+          const { data, error } = await listSkillRequests(params);
+          if (error) throw new Error(error);
+          const list = data?.result ?? data?.data ?? data ?? [];
+          const pageList = Array.isArray(list) ? list : list?.requests ?? [];
+          const rawTotal = data?.total ?? data?.result?.total ?? data?.pagination?.total;
+          return { rows: pageList, total: rawTotal };
+        }),
+      columns: [
+        { label: "Request ID", value: (r) => idOf(r) },
+        { label: "Technician", value: (r) => techOf(r) },
+        { label: "Skill / Service", value: (r) => skillOf(r) },
+        { label: "Status", value: (r) => r?.status || "pending" },
+        { label: "Admin Remarks", value: (r) => r?.adminRemarks || r?.remarks || "" },
+        { label: "Requested At", value: (r) => r?.createdAt || r?.requestedAt, type: "date" },
+      ],
+    });
+
+  const headerControls = (
+    <HStack spacing={2} flexWrap="wrap">
+      <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm" placeholder="All statuses">
+        <option value="pending">Pending</option>
+        <option value="approved">Approved</option>
+        <option value="rejected">Rejected</option>
+      </Select>
+      <ExportCsvButton
+        onClick={handleExportSkills}
+        isLoading={exportingSkills}
+        isDisabled={loading || rows.length === 0}
+        aria-label="Export skill requests to Excel"
+      />
+      <RefreshButton
+        isLoading={loading}
+        onClick={fetchList}
+        aria-label="Refresh skill requests"
+      />
+    </HStack>
+  );
+
   return (
     <Box pt={0}>
       <Card>
         {embedded ? (
           <Flex justify="flex-end" px={4} pt={4}>
-            <HStack>
-              <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm" placeholder="All statuses">
-                <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-              </Select>
-              <RefreshButton
-                isLoading={loading}
-                onClick={fetchList}
-                aria-label="Refresh skill requests"
-              />
-            </HStack>
+            {headerControls}
           </Flex>
         ) : (
           <CardHeader>
@@ -179,18 +218,7 @@ export default function SkillRequests({ embedded = false }) {
               <Box>
                 <Heading size="md">Skill Requests</Heading>
               </Box>
-              <HStack>
-                <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm" placeholder="All statuses">
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
-                </Select>
-                <RefreshButton
-                  isLoading={loading}
-                  onClick={fetchList}
-                  aria-label="Refresh skill requests"
-                />
-              </HStack>
+              {headerControls}
             </Flex>
           </CardHeader>
         )}

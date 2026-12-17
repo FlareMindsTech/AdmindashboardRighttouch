@@ -61,12 +61,14 @@ import {
 } from "react-icons/fa";
 
 import {
+  ExportCsvButton,
   KpiCard,
   PageHeader,
   RefreshButton,
   StatusBadge,
   TableSkeleton,
 } from "components/common";
+import useCsvExport from "hooks/useCsvExport";
 import TablePagination from "components/common/TablePagination";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
 import { useAppToast } from "components/feedback";
@@ -85,6 +87,7 @@ export default function ReportsManagement() {
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
   const toast = useAppToast();
+  const { exporting: exportingRatings, runExport: exportRatings } = useCsvExport();
   const currentUser = useAppSelector(selectUser);
   const userRole = useAppSelector(selectRole);
   const isOwner = isOwnerRole(userRole);
@@ -379,6 +382,25 @@ export default function ReportsManagement() {
     }
   };
 
+  const handleExportRatings = () =>
+    exportRatings({
+      fileBase: "ratings_reviews",
+      sheetName: "Ratings & Reviews",
+      load: () => ({ rows: filteredRatings }),
+      columns: [
+        { label: "Review ID", value: (r) => r._id || "" },
+        { label: "Customer", value: (r) => getCustomerName(r) },
+        { label: "Customer Contact", value: (r) => getCustomerEmail(r) },
+        { label: "Entity Type", value: (r) => getEntityMeta(r).label },
+        { label: "Rated Entity", value: (r) => getEntityMeta(r).name },
+        { label: "Rating", value: (r) => Number(r.rates || 0) },
+        { label: "Sentiment", value: (r) => getSentiment(r.rates).label },
+        { label: "Comment", value: (r) => r.comment || "" },
+        { label: "Booking Ref", value: (r) => String(r.bookingId?._id || r.bookingId || "") },
+        { label: "Date", value: (r) => r.createdAt, type: "date" },
+      ],
+    });
+
   return (
     <Box pt={0} px={0} pb="40px">
       {/* Page Header */}
@@ -388,12 +410,20 @@ export default function ReportsManagement() {
           subtitle="Monitor customer satisfaction scores, review feedback, and service ratings across all channels"
           mb={4}
           actions={
-            <RefreshButton
-              onClick={handleManualRefresh}
-              isLoading={isLoading || isRefreshing}
-              size="sm"
-              aria-label="Refresh ratings"
-            />
+            <HStack spacing={2}>
+              <ExportCsvButton
+                onClick={handleExportRatings}
+                isLoading={exportingRatings}
+                isDisabled={isLoading || filteredRatings.length === 0}
+                aria-label="Export ratings to Excel"
+              />
+              <RefreshButton
+                onClick={handleManualRefresh}
+                isLoading={isLoading || isRefreshing}
+                size="sm"
+                aria-label="Refresh ratings"
+              />
+            </HStack>
           }
         />
 

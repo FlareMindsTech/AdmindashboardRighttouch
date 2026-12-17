@@ -49,7 +49,8 @@ import AppModal from "components/common/AppModal";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
 import AdminAccessEditor from "components/AdminAccess/AdminAccessEditor";
-import { PageSkeleton, TableSkeleton } from "components/common";
+import { ExportCsvButton, PageSkeleton, TableSkeleton } from "components/common";
+import useCsvExport from "hooks/useCsvExport";
 import FormErrorSummary from "components/feedback/FormErrorSummary";
 import { useAppToast } from "components/feedback";
 import { useAppDispatch, useAppSelector } from "store/hooks";
@@ -123,6 +124,7 @@ export default function CredentialManagement() {
   const [users, setUsers] = useState([]);
   const [districts, setDistricts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const { exporting: exportingCreds, runExport: exportCreds } = useCsvExport();
   const [loadError, setLoadError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState("all");
@@ -634,6 +636,31 @@ export default function CredentialManagement() {
     </Flex>
   );
 
+  const handleExportCredentials = () =>
+    exportCreds({
+      fileBase: "admin_credentials",
+      sheetName: "Admin & Owner Accounts",
+      load: () => ({ rows: filteredUsers }),
+      columns: [
+        { label: "User ID", value: (u) => u._id || "" },
+        { label: "Name", value: (u) => `${u.fname || ""} ${u.lname || ""}`.trim() || "Unnamed account" },
+        { label: "Mobile", value: (u) => u.mobileNumber || "", type: "phone" },
+        { label: "Email", value: (u) => u.email || "" },
+        { label: "Role", value: (u) => u.role || "" },
+        {
+          label: "Assigned Districts",
+          value: (u) =>
+            u.role === "Owner"
+              ? "All Districts (Unrestricted)"
+              : (u.assignedDistricts || []).map((d) => d?.name || d?.city || d).filter(Boolean).join(", ") ||
+                "No District Assigned",
+        },
+        { label: "Status", value: (u) => u.status || "Unknown" },
+        { label: "Last Login", value: (u) => u.lastLoginAt, type: "date" },
+        { label: "Created", value: (u) => u.createdAt, type: "date" },
+      ],
+    });
+
   return (
     <Box pt={0}>
       <Card>
@@ -691,6 +718,12 @@ export default function CredentialManagement() {
               >
                 Permissions Console
               </Button>
+              <ExportCsvButton
+                onClick={handleExportCredentials}
+                isLoading={exportingCreds}
+                isDisabled={loading || filteredUsers.length === 0}
+                aria-label="Export credentials to Excel"
+              />
               <RefreshButton
                 iconOnly
                 aria-label="Refresh credentials"

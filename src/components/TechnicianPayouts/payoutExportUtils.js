@@ -9,7 +9,8 @@
  *   while preserving valid negative numeric amounts.
  * - Integer paise to INR rupees conversion.
  */
-import { maskPhoneValue } from "utils/exportCsv";
+import { formatCsvDate, maskPhoneValue } from "utils/exportCsv";
+import { downloadExcelFromGrid } from "utils/exportXlsx";
 
 import { resolvePenaltyPaise } from "./payoutPenalty";
 
@@ -46,7 +47,7 @@ export const sanitizeCsvCell = (value) => {
  *   instead of the full number (for non-Owner exports).
  * @returns {string}
  */
-export const generateWithdrawalsCsv = (withdrawals = [], { maskPhones = false } = {}) => {
+export const buildWithdrawalsGrid = (withdrawals = [], { maskPhones = false } = {}) => {
   if (!Array.isArray(withdrawals) || withdrawals.length === 0) {
     throw new Error("No withdrawal records found to export.");
   }
@@ -95,37 +96,47 @@ export const generateWithdrawalsCsv = (withdrawals = [], { maskPhones = false } 
     }
     if (!techName) techName = "Technician";
 
-    const requestedDate = item.createdAt
-      ? new Date(item.createdAt).toISOString().replace("T", " ").slice(0, 19)
-      : "";
-    const paidDate = item.timestamps?.paidAt || item.paidAt
-      ? new Date(item.timestamps?.paidAt || item.paidAt).toISOString().replace("T", " ").slice(0, 19)
-      : "";
+    const paidRaw = item.timestamps?.paidAt || item.paidAt;
 
     const destination = item.payoutDestination || item.bankDetails?.accountNumber
       ? `****${String(item.bankDetails?.accountNumber || item.payoutDestination).slice(-4)}`
       : "";
 
     return [
-      sanitizeCsvCell(item._id || item.withdrawalId || ""),
-      sanitizeCsvCell(techName),
-      sanitizeCsvCell(maskPhones ? maskPhoneValue(techPhone) : techPhone),
-      sanitizeCsvCell(requestedDate),
-      sanitizeCsvCell((grossPaise / 100).toFixed(2)),
-      sanitizeCsvCell((commPaise / 100).toFixed(2)),
-      sanitizeCsvCell((penaltyPaise / 100).toFixed(2)),
-      sanitizeCsvCell((netPaise / 100).toFixed(2)),
-      sanitizeCsvCell(item.payoutMode || "Bank Transfer"),
-      sanitizeCsvCell(item.status || "requested"),
-      sanitizeCsvCell(item.utr || ""),
-      sanitizeCsvCell(destination),
-      sanitizeCsvCell(paidDate),
-      sanitizeCsvCell(item.origin || "technician_requested"),
-      sanitizeCsvCell(item.adminNote || item.reason || ""),
-    ].join(",");
+      item._id || item.withdrawalId || "",
+      techName,
+      maskPhones ? maskPhoneValue(techPhone) : techPhone,
+      formatCsvDate(item.createdAt),
+      Number((grossPaise / 100).toFixed(2)),
+      Number((commPaise / 100).toFixed(2)),
+      Number((penaltyPaise / 100).toFixed(2)),
+      Number((netPaise / 100).toFixed(2)),
+      item.payoutMode || "Bank Transfer",
+      item.status || "requested",
+      item.utr || "",
+      destination,
+      formatCsvDate(paidRaw),
+      item.origin || "technician_requested",
+      item.adminNote || item.reason || "",
+    ];
   });
 
-  return [headers.join(","), ...rows].join("\r\n");
+  return { headers, rows };
+};
+
+export const generateWithdrawalsCsv = (withdrawals = [], options = {}) => {
+  const { headers, rows } = buildWithdrawalsGrid(withdrawals, options);
+  const lines = rows.map((row) => row.map(sanitizeCsvCell).join(","));
+  return [headers.join(","), ...lines].join("\r\n");
+};
+
+/** Downloads a styled Excel workbook for technician withdrawals. */
+export const exportWithdrawalsExcel = (
+  withdrawals = [],
+  { maskPhones = false, fileBase = "RightTouch_Payouts", sheetName = "Payouts" } = {}
+) => {
+  const { headers, rows } = buildWithdrawalsGrid(withdrawals, { maskPhones });
+  downloadExcelFromGrid({ headers, rows, fileBase, sheetName });
 };
 
 /**

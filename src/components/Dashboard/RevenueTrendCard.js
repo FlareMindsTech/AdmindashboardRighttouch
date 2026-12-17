@@ -20,14 +20,15 @@ import {
 const SERVICE_COLOR = "#008080";
 const PRODUCT_COLOR = "#2563EB";
 
-function LegendItem({ color, label, isDark, last }) {
+function LegendItem({ color, label, isDark }) {
   return (
-    <HStack spacing={2} mr={last ? 0 : 4}>
-      <Box w="9px" h="9px" borderRadius="full" bg={color} />
+    <HStack spacing={2}>
+      <Box w="9px" h="9px" borderRadius="full" bg={color} flexShrink={0} />
       <Text
         fontSize="xs"
         fontWeight="700"
         color={isDark ? "gray.300" : "gray.600"}
+        whiteSpace="nowrap"
       >
         {label}
       </Text>
@@ -40,6 +41,7 @@ export default function RevenueTrendCard({
   gridColumn,
   serviceLabel = "Services",
   productLabel = "Products",
+  timeframe = "today",
 }) {
   const isDark = false;
   const bookingsColor = isDark ? "#94A3B8" : "#64748B";
@@ -52,6 +54,10 @@ export default function RevenueTrendCard({
     (sum, value) => sum + (Number(value) || 0),
     0
   );
+  const periodTotalRevenue = months.reduce(
+    (sum, month) => sum + (Number(month.totalRevenue) || 0),
+    0
+  );
   const currentMonth = months[months.length - 1] || {};
   const previousMonth = months[months.length - 2] || {};
   const revenueGrowth = percentChange(
@@ -62,6 +68,22 @@ export default function RevenueTrendCard({
     (month) =>
       Number(month.totalRevenue) > 0 || Number(month.totalBookings) > 0
   );
+  const subtitleText =
+    timeframe === "today"
+      ? "Intraday performance for today"
+      : timeframe === "7d"
+      ? "Daily performance across the last 7 days"
+      : timeframe === "30d"
+      ? "Daily performance across the last 30 days"
+      : "Performance across the last six months";
+  const summaryLabel =
+    timeframe === "today"
+      ? "Today"
+      : timeframe === "7d"
+      ? "Last 7 days"
+      : timeframe === "30d"
+      ? "Last 30 days"
+      : "This month";
 
   const options = useMemo(
     () => ({
@@ -116,6 +138,7 @@ export default function RevenueTrendCard({
       },
       xaxis: {
         categories: labels,
+        tickAmount: labels.length > 12 ? 8 : undefined,
         axisBorder: { show: false },
         axisTicks: { show: false },
         labels: {
@@ -213,12 +236,12 @@ export default function RevenueTrendCard({
               Revenue & Bookings
             </Heading>
             <Text fontSize="xs" color={isDark ? "gray.400" : "gray.500"}>
-              Performance across the last six months
+              {subtitleText}
             </Text>
           </Box>
         </HStack>
 
-        <HStack spacing={4}>
+        <HStack spacing={3} flexWrap="wrap">
           <Box textAlign="right">
             <Text
               fontSize="2xs"
@@ -227,14 +250,14 @@ export default function RevenueTrendCard({
               letterSpacing="0.06em"
               color={isDark ? "gray.500" : "gray.500"}
             >
-              This month
+              {summaryLabel}
             </Text>
             <Text
               fontSize="sm"
               fontWeight="800"
               color={isDark ? "gray.100" : "gray.800"}
             >
-              {formatCompactCurrency(currentMonth.totalRevenue || 0)}
+              {formatCompactCurrency(periodTotalRevenue)}
             </Text>
           </Box>
           {revenueGrowth !== null && (
@@ -282,7 +305,7 @@ export default function RevenueTrendCard({
         wrap="wrap"
         gap={2}
       >
-        <HStack spacing={0} wrap="wrap" rowGap={2}>
+        <Flex gap={4} wrap="wrap" align="center">
           <LegendItem
             color={SERVICE_COLOR}
             label="Service revenue"
@@ -297,9 +320,8 @@ export default function RevenueTrendCard({
             color={bookingsColor}
             label="Bookings"
             isDark={isDark}
-            last
           />
-        </HStack>
+        </Flex>
         <Text
           fontSize="2xs"
           fontWeight="700"

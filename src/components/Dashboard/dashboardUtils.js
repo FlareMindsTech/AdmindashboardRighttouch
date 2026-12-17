@@ -291,6 +291,94 @@ export const buildMonthlyTrend = (
   return buckets;
 };
 
+export const buildTimeframeTrend = (
+  serviceBookingsInput,
+  productBookingsInput,
+  timeframe = "today"
+) => {
+  if (timeframe !== "today" && timeframe !== "7d" && timeframe !== "30d") {
+    return buildMonthlyTrend(serviceBookingsInput, productBookingsInput, 6);
+  }
+
+  const now = new Date();
+  const buckets = [];
+
+  if (timeframe === "today") {
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+    const slotLabels = ["12a–4a", "4a–8a", "8a–12p", "12p–4p", "4p–8p", "8p–12a"];
+    for (let i = 0; i < 6; i += 1) {
+      buckets.push({
+        key: `slot-${i}`,
+        label: slotLabels[i],
+        startMs: startOfToday.getTime() + i * 4 * 60 * 60 * 1000,
+        endMs: startOfToday.getTime() + (i + 1) * 4 * 60 * 60 * 1000,
+        serviceRevenue: 0,
+        productRevenue: 0,
+        serviceBookings: 0,
+        productBookings: 0,
+        serviceSuccess: 0,
+        productSuccess: 0,
+        totalRevenue: 0,
+        totalBookings: 0,
+        totalSuccess: 0,
+      });
+    }
+  } else {
+    const days = timeframe === "7d" ? 7 : 30;
+    for (let offset = days - 1; offset >= 0; offset -= 1) {
+      const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - offset);
+      const startMs = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0).getTime();
+      const endMs = startMs + 24 * 60 * 60 * 1000;
+      buckets.push({
+        key: `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`,
+        label: date.toLocaleDateString("en-IN", { day: "numeric", month: "short" }),
+        startMs,
+        endMs,
+        serviceRevenue: 0,
+        productRevenue: 0,
+        serviceBookings: 0,
+        productBookings: 0,
+        serviceSuccess: 0,
+        productSuccess: 0,
+        totalRevenue: 0,
+        totalBookings: 0,
+        totalSuccess: 0,
+      });
+    }
+  }
+
+  const applyBookings = (list, kind) => {
+    (Array.isArray(list) ? list : []).forEach((booking) => {
+      if (!booking) return;
+      const date = new Date(
+        booking?.createdAt || booking?.scheduledAt || booking?.bookingDate || 0
+      );
+      const ms = date.getTime();
+      if (Number.isNaN(ms)) return;
+
+      const bucket = buckets.find((b) => ms >= b.startMs && ms < b.endMs);
+      if (!bucket) return;
+
+      bucket[`${kind}Bookings`] += 1;
+      if (isSuccessfulPayment(booking)) {
+        bucket[`${kind}Success`] += 1;
+        bucket[`${kind}Revenue`] += getBookingAmount(booking);
+      }
+    });
+  };
+
+  applyBookings(serviceBookingsInput, "service");
+  applyBookings(productBookingsInput, "product");
+
+  buckets.forEach((bucket) => {
+    bucket.totalRevenue = bucket.serviceRevenue + bucket.productRevenue;
+    bucket.totalBookings = bucket.serviceBookings + bucket.productBookings;
+    bucket.totalSuccess = bucket.serviceSuccess + bucket.productSuccess;
+  });
+
+  return buckets;
+};
+
 export const percentChange = (current, previous) => {
   const currentValue = Number(current) || 0;
   const previousValue = Number(previous) || 0;

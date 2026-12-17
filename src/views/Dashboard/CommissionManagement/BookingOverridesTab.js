@@ -13,11 +13,13 @@ import {
 } from "@chakra-ui/react";
 import {
   DataTable,
+  ExportCsvButton,
   FilterBar,
   KpiCard,
   RefreshButton,
   StatusBadge,
 } from "components/common";
+import useCsvExport from "hooks/useCsvExport";
 import { useAppToast } from "components/feedback";
 import ErrorState from "components/feedback/ErrorState";
 import {
@@ -69,6 +71,7 @@ export default function BookingOverridesTab({
   maxAllowedPercentage = 60,
 }) {
   const toast = useAppToast();
+  const { exporting, runExport } = useCsvExport();
   const {
     bookings,
     isLoading,
@@ -392,11 +395,37 @@ export default function BookingOverridesTab({
             settled bookings cannot be changed.
           </Text>
         </Box>
-        <RefreshButton
-          onClick={reload}
-          isLoading={isLoading}
-          aria-label="Refresh bookings"
-        />
+        <HStack spacing={2}>
+          <ExportCsvButton
+            onClick={() =>
+              runExport({
+                fileBase: "commission_booking_overrides",
+                sheetName: "Booking Overrides",
+                load: () => ({ rows: sorted }),
+                columns: [
+                  { label: "Booking Ref", value: (b) => b.bookingRef || b.id || "" },
+                  { label: "Customer", value: (b) => b.customerName || "" },
+                  { label: "Customer Phone", value: (b) => b.customerMobile || "", type: "phone" },
+                  { label: "Service", value: (b) => b.serviceName || "" },
+                  { label: "Total Amount (INR)", value: (b) => Number(b.totalAmount || 0) },
+                  { label: "Commission (%)", value: (b) => Number(b.commissionPercentage || 0) },
+                  { label: "Commission Overridden", value: (b) => (b.commissionOverridden ? "Yes" : "No") },
+                  { label: "Payment Status", value: (b) => b.paymentStatus || "" },
+                  { label: "Settlement Status", value: (b) => b.settlementStatus || "" },
+                  { label: "Created", value: (b) => b.createdAt, type: "date" },
+                ],
+              })
+            }
+            isLoading={exporting}
+            isDisabled={isLoading || sorted.length === 0}
+            aria-label="Export booking commission overrides to Excel"
+          />
+          <RefreshButton
+            onClick={reload}
+            isLoading={isLoading}
+            aria-label="Refresh bookings"
+          />
+        </HStack>
       </Flex>
 
       <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={3}>

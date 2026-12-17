@@ -26,6 +26,8 @@ import {
 import { FaBook, FaReceipt, FaExchangeAlt } from "react-icons/fa";
 import { getRewardTransactions, getRewardRedemptions } from "../../../../api/rewards";
 import TablePagination from "../../../../components/common/TablePagination";
+import ExportCsvButton from "../../../../components/common/ExportCsvButton";
+import useCsvExport from "../../../../hooks/useCsvExport";
 import {
   formatISTDateTime,
   getTransactionSignAndColor,
@@ -36,6 +38,7 @@ import { ADMIN_BOOKING_EVENT, ADMIN_FINANCE_EVENT } from "../../../../hooks/useA
 import { paiseToRupees } from "../utils/money";
 
 export default function LedgerTab() {
+  const { exporting, runExport } = useCsvExport();
   const [subTab, setSubTab] = useState(0); // 0 = Transactions, 1 = Redemptions
 
   // Transactions state
@@ -148,44 +151,97 @@ export default function LedgerTab() {
           </TabList>
 
           {/* Type / Status Filter */}
-          {subTab === 0 ? (
-            <Select aria-label="Transaction type filter"
-              size="sm"
-              w="180px"
-              value={txTypeFilter}
-              onChange={(e) => {
-                setTxTypeFilter(e.target.value);
-                setTxPage(1);
+          <HStack spacing={2}>
+            <ExportCsvButton
+              size="xs"
+              h="32px"
+              onClick={() => {
+                if (subTab === 0) {
+                  return runExport({
+                    fileBase: "reward_transactions",
+                    sheetName: "Reward Transactions",
+                    load: () => ({ rows: transactions }),
+                    columns: [
+                      { label: "Transaction ID", value: (tx) => tx._id || "" },
+                      {
+                        label: "Customer",
+                        value: (tx) => {
+                          const cust = typeof tx.customerId === "object" ? tx.customerId : null;
+                          return cust ? `${cust.fname || ""} ${cust.lname || ""}`.trim() || String(cust._id) : String(tx.customerId || "");
+                        },
+                      },
+                      { label: "Type", value: (tx) => tx.type || "" },
+                      { label: "Coins", value: (tx) => Number(tx.coins || 0) },
+                      { label: "Balance After", value: (tx) => tx.balanceAfterCoins ?? "" },
+                      { label: "Booking ID", value: (tx) => String(tx.bookingId?._id || tx.bookingId || "") },
+                      { label: "Timestamp", value: (tx) => tx.createdAt, type: "date" },
+                    ],
+                  });
+                }
+                return runExport({
+                  fileBase: "reward_redemptions",
+                  sheetName: "Checkout Redemptions",
+                  load: () => ({ rows: redemptions }),
+                  columns: [
+                    { label: "Redemption ID", value: (r) => r._id || "" },
+                    {
+                      label: "Customer",
+                      value: (r) => {
+                        const cust = typeof r.customerId === "object" ? r.customerId : null;
+                        return cust ? `${cust.fname || ""} ${cust.lname || ""}`.trim() || String(cust._id) : String(r.customerId || "");
+                      },
+                    },
+                    { label: "Status", value: (r) => r.status || "" },
+                    { label: "Coins Applied", value: (r) => Number(r.coinsReserved || r.coins || 0) },
+                    { label: "Discount", value: (r) => paiseToRupees(Number(r.coinsReserved || r.coins || 0)) },
+                    { label: "Payment Order", value: (r) => r.paymentId || "" },
+                    { label: "Created At", value: (r) => r.createdAt, type: "date" },
+                  ],
+                });
               }}
-              borderRadius="md"
-              bg="white"
-            >
-              <option value="ALL">All Event Types</option>
-              <option value="EARN">EARN (+)</option>
-              <option value="RESTORE">RESTORE (+)</option>
-              <option value="REDEEM">REDEEM (-)</option>
-              <option value="EXPIRE">EXPIRE (-)</option>
-              <option value="REVERSAL">REVERSAL (-)</option>
-              <option value="RELEASE">RELEASE (0)</option>
-            </Select>
-          ) : (
-            <Select aria-label="Redemption status filter"
-              size="sm"
-              w="180px"
-              value={redStatusFilter}
-              onChange={(e) => {
-                setRedStatusFilter(e.target.value);
-                setRedPage(1);
-              }}
-              borderRadius="md"
-              bg="white"
-            >
-              <option value="ALL">All Statuses</option>
-              <option value="consumed">Used (Confirmed)</option>
-              <option value="reserved">Reserved (Pending)</option>
-              <option value="released">Released</option>
-            </Select>
-          )}
+              isLoading={exporting}
+              isDisabled={subTab === 0 ? txLoading || transactions.length === 0 : redLoading || redemptions.length === 0}
+              aria-label="Export rewards ledger to Excel"
+            />
+            {subTab === 0 ? (
+              <Select aria-label="Transaction type filter"
+                size="sm"
+                w="180px"
+                value={txTypeFilter}
+                onChange={(e) => {
+                  setTxTypeFilter(e.target.value);
+                  setTxPage(1);
+                }}
+                borderRadius="md"
+                bg="white"
+              >
+                <option value="ALL">All Event Types</option>
+                <option value="EARN">EARN (+)</option>
+                <option value="RESTORE">RESTORE (+)</option>
+                <option value="REDEEM">REDEEM (-)</option>
+                <option value="EXPIRE">EXPIRE (-)</option>
+                <option value="REVERSAL">REVERSAL (-)</option>
+                <option value="RELEASE">RELEASE (0)</option>
+              </Select>
+            ) : (
+              <Select aria-label="Redemption status filter"
+                size="sm"
+                w="180px"
+                value={redStatusFilter}
+                onChange={(e) => {
+                  setRedStatusFilter(e.target.value);
+                  setRedPage(1);
+                }}
+                borderRadius="md"
+                bg="white"
+              >
+                <option value="ALL">All Statuses</option>
+                <option value="consumed">Used (Confirmed)</option>
+                <option value="reserved">Reserved (Pending)</option>
+                <option value="released">Released</option>
+              </Select>
+            )}
+          </HStack>
         </Flex>
 
         <TabPanels>

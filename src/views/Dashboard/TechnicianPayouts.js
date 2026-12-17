@@ -70,7 +70,7 @@ import {
 } from "components/TechnicianPayouts";
 
 import {
-  generateWithdrawalsCsv,
+  exportWithdrawalsExcel,
   generateBulkBankCsv,
   downloadCsvFile,
 } from "components/TechnicianPayouts/payoutExportUtils";
@@ -426,16 +426,19 @@ export default function TechnicianPayouts() {
         });
         return;
       }
-      const csv = generateWithdrawalsCsv(rows, { maskPhones: !isOwner });
-      const filename = `RightTouch_Payouts_${activeTabId}_${new Date().toISOString().slice(0, 10)}.csv`;
-      downloadCsvFile(`\uFEFF${csv}`, filename);
+      const fileBase = `RightTouch_Payouts_${activeTabId}`;
+      exportWithdrawalsExcel(rows, {
+        maskPhones: !isOwner,
+        fileBase,
+        sheetName: `Payouts ${activeTabId}`,
+      });
       if (capped) {
         toast.warning(
           `Only the first ${CSV_EXPORT_ROW_CAP.toLocaleString("en-IN")} records were exported. Narrow the filters to export the rest.`,
           { title: "Export capped" }
         );
       } else {
-        toast.success(`Exported ${rows.length.toLocaleString("en-IN")} records to ${filename}`, {
+        toast.success(`Exported ${rows.length.toLocaleString("en-IN")} records to Excel`, {
           title: "Export Successful",
         });
       }
@@ -543,8 +546,8 @@ export default function TechnicianPayouts() {
   };
 
   return (
-    <Box pt={0} px={0} pb="40px">
-      <VStack spacing={6} align="stretch">
+    <Box pt={0} px={0} pb="40px" minW={0} w="100%" overflowX="hidden">
+      <VStack spacing={6} align="stretch" minW={0} w="100%">
         {/* ================= 1. PAGE HEADER ================= */}
         <PageHeader
           title="Pay to Technician"
@@ -599,7 +602,7 @@ export default function TechnicianPayouts() {
               </MenuButton>
               <MenuList zIndex={1000} fontSize="xs" shadow="xl" borderRadius="12px" py={1.5} minW="220px">
                 <MenuItem icon={<FaFileCsv color="#008080" size={14} />} onClick={handleExportAll}>
-                  Export Filtered CSV ({withdrawals.length} records)
+                  Export Filtered Excel ({withdrawals.length} records)
                 </MenuItem>
                 <MenuItem icon={<FaMoneyBillWave color="#2B6CB0" size={14} />} onClick={handleExportBankBatch}>
                   Export Bank Batch File (Approved Only)
@@ -624,13 +627,15 @@ export default function TechnicianPayouts() {
           bg="gray.50"
           pt={{ base: 1, md: 2 }}
           pb={{ base: 2, md: 3 }}
+          maxW="100%"
+          overflowX="auto"
         >
         <HStack
           spacing={2}
           p={1.5}
           bg={isDark ? "gray.800" : "gray.100"}
           borderRadius="14px"
-          w="fit-content"
+          w="max-content"
           border="1px solid"
           borderColor={isDark ? "gray.700" : "gray.200"}
           boxShadow="sm"
@@ -722,11 +727,11 @@ export default function TechnicianPayouts() {
 
         {/* ================= MODE A: DISBURSEMENT QUEUE ================= */}
         {consoleMode === "queue" && (
-          <VStack spacing={6} align="stretch">
+          <VStack spacing={6} align="stretch" minW={0} w="100%">
             {/* MAIN CONTENT CARD */}
-            <Card {...containerCardStyle}>
-              <CardBody p={{ base: "16px", md: "24px" }}>
-                <VStack spacing={5} align="stretch">
+            <Card {...containerCardStyle} minW={0} w="100%">
+              <CardBody p={{ base: "16px", md: "24px" }} minW={0} w="100%">
+                <VStack spacing={5} align="stretch" minW={0} w="100%">
                   {/* STATUS TABS WITH LIVE COUNTERS */}
                   <Tabs
                     variant="soft-rounded"

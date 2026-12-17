@@ -40,6 +40,8 @@ import {
 import { getRewardWallets, getCustomerRewardOverview } from "../../../../api/rewards";
 import MaskedPhone from "../../../../components/common/MaskedPhone";
 import TablePagination from "../../../../components/common/TablePagination";
+import ExportCsvButton from "../../../../components/common/ExportCsvButton";
+import useCsvExport from "../../../../hooks/useCsvExport";
 import {
   formatISTDateTime,
   getTransactionSignAndColor,
@@ -92,6 +94,7 @@ MaskedEmail.propTypes = {
 };
 
 export default function WalletsTab() {
+  const { exporting, runExport } = useCsvExport();
   const [wallets, setWallets] = useState([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
@@ -258,6 +261,49 @@ export default function WalletsTab() {
             >
               High Balance (≥ 1,000 Coins)
             </Button>
+            <ExportCsvButton
+              size="xs"
+              h="26px"
+              onClick={() =>
+                runExport({
+                  fileBase: "reward_wallets",
+                  sheetName: "Reward Wallets",
+                  load: () => ({ rows: wallets }),
+                  columns: [
+                    {
+                      label: "Customer ID",
+                      value: (w) => {
+                        const cust = typeof w.customerId === "object" ? w.customerId : null;
+                        return cust?._id || w.customerId || "";
+                      },
+                    },
+                    {
+                      label: "Customer",
+                      value: (w) => {
+                        const cust = typeof w.customerId === "object" ? w.customerId : null;
+                        return cust ? `${cust.fname || ""} ${cust.lname || ""}`.trim() || "Unknown User" : "Unknown User";
+                      },
+                    },
+                    {
+                      label: "Mobile Number",
+                      value: (w) => (typeof w.customerId === "object" ? w.customerId?.mobileNumber || "" : ""),
+                      type: "phone",
+                    },
+                    {
+                      label: "Email Address",
+                      value: (w) => (typeof w.customerId === "object" ? w.customerId?.email || "" : ""),
+                    },
+                    { label: "Available Coins", value: (w) => Number(w.availableCoins || 0) },
+                    { label: "Reserved Coins", value: (w) => Number(w.reservedCoins || 0) },
+                    { label: "Lifetime Earned", value: (w) => Number(w.lifetimeEarnedCoins || 0) },
+                    { label: "Last Activity", value: (w) => w.updatedAt || w.createdAt, type: "date" },
+                  ],
+                })
+              }
+              isLoading={exporting}
+              isDisabled={loading || wallets.length === 0}
+              aria-label="Export reward wallets to Excel"
+            />
           </HStack>
         </Flex>
       </Box>

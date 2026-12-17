@@ -14,7 +14,9 @@ import DataTable from "components/common/DataTable";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
+import ExportCsvButton from "components/common/ExportCsvButton";
 import { MobileCard } from "components/common/MobileCard";
+import useCsvExport from "hooks/useCsvExport";
 import {
   deleteQuotation,
   resendQuotation,
@@ -49,6 +51,7 @@ export default function QuotationsView({
   onRefresh,
 }) {
   const toast = useAppToast();
+  const { exporting, runExport } = useCsvExport();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
   const [paymentStatus, setPaymentStatus] = useState("all");
@@ -331,6 +334,34 @@ export default function QuotationsView({
           {(search || status !== "all" || paymentStatus !== "all" || fromDate || toDate) && (
             <Button size="sm" variant="ghost" onClick={clearFilters}>Clear</Button>
           )}
+          <ExportCsvButton
+            onClick={() =>
+              runExport({
+                fileBase: "product_quotations",
+                sheetName: "Quotations",
+                load: () => ({ rows: filtered }),
+                columns: [
+                  { label: "Quotation #", value: (q) => getQuotationNumber(q) },
+                  { label: "Customer", value: (q) => getCustomer(q).name || "" },
+                  { label: "Phone", value: (q) => getCustomer(q).phone || "", type: "phone" },
+                  { label: "Product", value: (q) => getProduct(q).name || "" },
+                  { label: "Amount (INR)", value: (q) => Number((getQuotationTotalPaise(q) / 100).toFixed(2)) },
+                  { label: "Status", value: (q) => QUOTATION_STATUS_LABELS[statusOf(q)] || statusOf(q) },
+                  {
+                    label: "Payment Status",
+                    value: (q) => {
+                      const b = bookingsByQuotation.get(String(q._id));
+                      return b?.paymentStatus ? PAYMENT_STATUS_LABELS[b.paymentStatus] || b.paymentStatus : "No booking";
+                    },
+                  },
+                  { label: "Created", value: (q) => q.createdAt, type: "date" },
+                ],
+              })
+            }
+            isLoading={exporting}
+            isDisabled={isLoading || filtered.length === 0}
+            aria-label="Export quotations to Excel"
+          />
           <RefreshButton onClick={refresh} isLoading={isLoading} aria-label="Refresh quotations" />
         </HStack>
       </Flex>

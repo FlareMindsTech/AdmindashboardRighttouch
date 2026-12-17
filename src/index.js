@@ -15,6 +15,7 @@ import { getDefaultLandingPath } from "config/accessPolicy";
 import { useAppSelector } from "store/hooks";
 import ErrorBoundary from "components/feedback/ErrorBoundary";
 import ToastProvider from "components/feedback/ToastProvider";
+import "leaflet/dist/leaflet.css";
 
 // Restore the pre-Redux session once, before any guard decides.
 store.dispatch(initializeAuth());

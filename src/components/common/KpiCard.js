@@ -114,7 +114,7 @@ export default function KpiCard({
             </HStack>
           )}
           {footnote && (
-            <Text color={footnoteColor} noOfLines={1}>
+            <Text color={footnoteColor} lineHeight="short">
               {footnote}
             </Text>
           )}

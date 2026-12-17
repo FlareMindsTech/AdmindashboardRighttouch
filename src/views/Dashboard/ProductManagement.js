@@ -2,11 +2,13 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import AppModal from "components/common/AppModal";
 import {
+  ExportCsvButton,
   KpiCard,
   PageHeader,
   SegmentedTabs,
   InlineStatusSwitch,
 } from "components/common";
+import useCsvExport from "hooks/useCsvExport";
 import { useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "store/hooks";
 import {
@@ -470,6 +472,7 @@ export default function ProductManagement() {
   const textColor = useColorModeValue("gray.700", "white");
   const toast = useAppToast();
   const navigate = useNavigate();
+  const { exporting: exportingProducts, runExport: exportProductsCatalog } = useCsvExport();
 
   // Standardized toast helper with close button & deduplication
   const showToast = useCallback(
@@ -2064,6 +2067,58 @@ export default function ProductManagement() {
     setCurrentPage(1);
   };
 
+  const handleExportCatalog = () => {
+    if (currentView === "categories") {
+      return exportProductsCatalog({
+        fileBase: "product_categories",
+        sheetName: "Product Categories",
+        load: () => ({ rows: filteredCategories }),
+        columns: [
+          { label: "Category ID", value: (c) => c._id || "" },
+          { label: "Category", value: (c) => c.category || c.name || "" },
+          { label: "Description", value: (c) => c.description || "" },
+          { label: "Status", value: (c) => (c.isActive !== false ? "Active" : "Inactive") },
+          { label: "Created", value: (c) => c.createdAt, type: "date" },
+        ],
+      });
+    }
+    return exportProductsCatalog({
+      fileBase: "products_catalog",
+      sheetName: "Products",
+      load: () => ({ rows: filteredProducts }),
+      columns: [
+        { label: "Product ID", value: (p) => p._id || "" },
+        { label: "Product Name", value: (p) => p.name || "" },
+        {
+          label: "Category",
+          value: (p) => {
+            const categoryData = p.categoryId || p.category;
+            const isObject = typeof categoryData === "object" && categoryData !== null;
+            const catId = isObject ? categoryData._id : categoryData;
+            const catObj = categories.find((c) => c._id === catId) || (isObject ? categoryData : null);
+            return catObj?.category || catObj?.name || "N/A";
+          },
+        },
+        { label: "Type", value: (p) => p.productType || "" },
+        { label: "Pricing Model", value: (p) => p.pricingModel || "" },
+        {
+          label: "Price Range",
+          value: (p) =>
+            p.estimatedPriceFrom && p.estimatedPriceTo
+              ? `₹${p.estimatedPriceFrom} - ₹${p.estimatedPriceTo}`
+              : p.variants?.length > 0
+              ? `₹${Math.min(...p.variants.map((v) => v.price || 0))} - ₹${Math.max(
+                  ...p.variants.map((v) => v.price || 0)
+                )}`
+              : p.price
+              ? `₹${p.price}`
+              : "N/A",
+        },
+        { label: "Status", value: (p) => p.status || "" },
+      ],
+    });
+  };
+
   // Pagination handlers
   const handleNextPage = () => {
     if (currentView === "categories" && currentPage < totalCategoryPages) {
@@ -3210,6 +3265,15 @@ export default function ProductManagement() {
                   >
                     Clear
                   </Button>
+                )}
+
+                {["categories", "products"].includes(currentView) && (
+                  <ExportCsvButton
+                    onClick={handleExportCatalog}
+                    isLoading={exportingProducts}
+                    isDisabled={isLoadingData}
+                    aria-label="Export products catalog to Excel"
+                  />
                 )}
 
                 <RefreshButton

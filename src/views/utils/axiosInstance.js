@@ -235,6 +235,31 @@ export const createUnauthorizedResponseHandler = (instance) => async (error) => 
     return Promise.reject(error);
   }
 
+  // Re-authentication checks (such as Owner password confirmation for database export)
+  // return 401 INVALID_PASSWORD when the typed password is wrong; never treat that as a dead session.
+  if (error.config?._skipSessionExpiry) {
+    if (error.response.data instanceof Blob) {
+      try {
+        const text = await error.response.data.text();
+        error.response.data = new Blob([text], {
+          type: error.response.data.type || "application/json",
+        });
+        const parsed = JSON.parse(text);
+        if (
+          parsed?.code === "INVALID_PASSWORD" ||
+          /invalid password/i.test(parsed?.message || "")
+        ) {
+          return Promise.reject(error);
+        }
+      } catch {
+        // Ignore unparseable blob payloads and fall through cleanly.
+      }
+    }
+    if (alreadyRetried) {
+      return Promise.reject(error);
+    }
+  }
+
   // 2. If this request was already retried once and still returned 401 -> session is dead.
   if (alreadyRetried) {
     handleSessionExpiry("Your session has expired. Please sign in again.");

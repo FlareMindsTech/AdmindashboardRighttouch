@@ -516,18 +516,17 @@ const getDistrictRefId = (ref) =>
 
 const getTechnicianApprovedDistricts = (tech, masterDistricts = []) => {
   if (!tech) return [];
+  // Only explicit admin/owner-approved operational district grants count as
+  // dispatch coverage; registration district/profile metadata is excluded.
+  const explicitDistrictEntries = [
+    ...(Array.isArray(tech.districts) ? tech.districts : []),
+    ...(Array.isArray(tech.serviceDistricts) ? tech.serviceDistricts : []),
+  ].filter((ref) => typeof ref !== "object" || ref?.isEnabled !== false);
+
   const refs = [
     ...(Array.isArray(tech.enabledDistrictIds) ? tech.enabledDistrictIds : []),
     ...(Array.isArray(tech.allowedCityIds) ? tech.allowedCityIds : []),
-    ...(Array.isArray(tech.districts) ? tech.districts : []),
-    ...(Array.isArray(tech.serviceDistricts) ? tech.serviceDistricts : []),
-    ...(tech.primaryDistrictId ? [tech.primaryDistrictId] : []),
-    ...(tech.primaryCityId ? [tech.primaryCityId] : []),
-    ...(tech.districtId ? [tech.districtId] : []),
-    ...(tech.district ? [tech.district] : []),
-    ...(tech.operationalCityId ? [tech.operationalCityId] : []),
-    ...(tech.profile?.district ? [tech.profile.district] : []),
-    ...(tech.address?.district ? [tech.address.district] : []),
+    ...explicitDistrictEntries,
   ];
   const map = new Map();
 
@@ -1960,7 +1959,7 @@ function AdminManagement() {
                     onClick={handleExportTechnicians}
                     isLoading={exportingTechnicians}
                     isDisabled={loading || filteredData.length === 0}
-                    aria-label="Export technicians as CSV"
+                    aria-label="Export technicians to Excel"
                   />
 
                   <RefreshButton
@@ -2189,10 +2188,6 @@ function AdminManagement() {
               keyExtractor={(tech) => tech._id}
               rows={currentItems}
               isLoading={tableLoading}
-              onRowClick={(tech) => {
-                setSelectedTechnician(tech);
-                setIsDetailsModalOpen(true);
-              }}
               emptyIcon={FaSearch}
               emptyTitle="No technicians match the selected filters"
               emptyDescription="Try clearing the search query or resetting filters."

@@ -20,19 +20,18 @@ import {
 } from "components/common";
 import { useAppToast } from "components/feedback";
 import ErrorState from "components/feedback/ErrorState";
-import { FaFileCsv, FaHistory } from "react-icons/fa";
+import { FaFileExcel, FaHistory } from "react-icons/fa";
 import { getAuditLogs } from "api/audit";
 import {
   actorLabel,
-  downloadTextFile,
   formatDateTime,
   formatPercent,
   getAuditRateChange,
   isValidObjectId,
   normalizeAuditLog,
   targetLabel,
-  toCsv,
 } from "./normalizers";
+import { downloadExcelFromGrid } from "utils/exportXlsx";
 
 const ACTION_OPTIONS = [
   { value: "all", label: "All actions" },
@@ -187,13 +186,15 @@ export default function AuditTrailTab() {
       ];
     });
 
-    downloadTextFile(
-      `commission-audit-${new Date().toISOString().slice(0, 10)}.csv`,
-      toCsv(headers, rows)
-    );
+    downloadExcelFromGrid({
+      headers,
+      rows,
+      fileBase: "commission-audit",
+      sheetName: "Commission Audit",
+    });
     toast({
       title: "Audit page exported",
-      description: `${logs.length} entries exported to CSV.`,
+      description: `${logs.length} entries exported to Excel.`,
       status: "success",
       duration: 2500,
       isClosable: true,
@@ -326,11 +327,11 @@ export default function AuditTrailTab() {
           <Button
             size="sm"
             variant="outline"
-            leftIcon={<FaFileCsv />}
+            leftIcon={<FaFileExcel />}
             onClick={handleExport}
             isDisabled={logs.length === 0}
           >
-            Export page
+            Export Excel
           </Button>
           <RefreshButton
             onClick={() => setReloadKey((key) => key + 1)}

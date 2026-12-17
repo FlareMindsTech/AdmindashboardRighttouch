@@ -57,11 +57,13 @@ import { useAppToast } from "components/feedback";
 import ErrorState from "components/feedback/ErrorState";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
 import {
+  ExportCsvButton,
   StatsGridSkeleton,
   TableSkeleton,
   FormSkeleton,
   DrawerSkeleton,
 } from "components/common";
+import useCsvExport from "hooks/useCsvExport";
 import CardBody from "components/Card/CardBody.js";
 import CardHeader from "components/Card/CardHeader.js";
 import {
@@ -298,6 +300,7 @@ import { getErrorMessage } from "errors/normalizeError";
     }, []);
 
     const [districtModalError, setDistrictModalError] = useState("");
+    const { exporting: exportingCityZones, runExport: exportCityZones } = useCsvExport();
     const [districtOverlapWarning, setDistrictOverlapWarning] = useState("");
     const [districtConflictNames, setDistrictConflictNames] = useState([]);
     const [zoneModalError, setZoneModalError] = useState("");
@@ -4672,6 +4675,111 @@ import { getErrorMessage } from "errors/normalizeError";
               ? "Refresh technician district permissions"
               : "Refresh diagnostics and telemetry";
 
+    const handleExportCityZones = () => {
+      if (activeTab === 0) {
+        return exportCityZones({
+          fileBase: "operational_districts",
+          sheetName: "District Master",
+          load: () => ({ rows: filteredDistricts }),
+          columns: [
+            { label: "District Name", value: (d) => d.name || "" },
+            { label: "Code", value: (d) => d.displayCode || d.code || "" },
+            { label: "City", value: (d) => d.city || "" },
+            { label: "State", value: (d) => d.state || "Tamil Nadu" },
+            { label: "Zones Count", value: (d) => Number(d.zonesCount ?? (d.zones || []).length ?? 0) },
+            { label: "Radius (km)", value: (d) => Number(d.radiusKm || d.serviceRadiusKm || 0) },
+            { label: "Registration Enabled", value: (d) => (d.allowRegistration !== false ? "Yes" : "No") },
+            { label: "Jobs Enabled", value: (d) => (d.allowJobs !== false ? "Yes" : "No") },
+            { label: "Status", value: (d) => (d.isPlaceholder ? "Unconfigured" : d.active ? "Active" : "Inactive") },
+          ],
+        });
+      }
+      if (activeTab === 1) {
+        return exportCityZones({
+          fileBase: "city_micro_zones",
+          sheetName: "City Micro-Zones",
+          load: () => ({ rows: filteredZones }),
+          columns: [
+            { label: "Zone ID", value: (z) => resolveZoneId(z) },
+            { label: "Zone Name", value: (z) => z.name || "" },
+            { label: "Zone Code", value: (z) => z.zoneCode || "" },
+            {
+              label: "Parent District",
+              value: (z) => {
+                const parentDistId = resolveZoneDistrictId(z);
+                const parentDist = districts.find((d) => String(d._id) === String(parentDistId));
+                return parentDist?.name || z.city || "Unassigned";
+              },
+            },
+            { label: "City", value: (z) => z.city || "" },
+            { label: "Radius (km)", value: (z) => Number(z.radiusKm || 0) },
+            { label: "Status", value: (z) => (z.active !== false && z.isActive !== false ? "Active" : "Inactive") },
+          ],
+        });
+      }
+      if (activeTab === 2) {
+        return exportCityZones({
+          fileBase: "zone_service_matrix",
+          sheetName: "Zone Services",
+          load: () => ({ rows: matrixData }),
+          columns: [
+            { label: "Service ID", value: (m) => m.serviceId || "" },
+            { label: "Category", value: (m) => m.categoryName || "Uncategorized" },
+            { label: "Service Name", value: (m) => m.serviceName || "" },
+            { label: "Districts Count", value: (m) => Number(m.districtsCount || 0) },
+            { label: "Active Zones", value: (m) => Number(m.activeZonesCount || 0) },
+            { label: "Inactive Zones", value: (m) => Number(m.inactiveZonesCount || 0) },
+            { label: "Global Status", value: (m) => (m.isActive ? "Active" : "Inactive") },
+          ],
+        });
+      }
+      if (activeTab === 3) {
+        return exportCityZones({
+          fileBase: "technician_district_permissions",
+          sheetName: "Tech Permissions",
+          load: () => ({ rows: filteredTechnicians }),
+          columns: [
+            { label: "Technician ID", value: (t) => t._id || "" },
+            {
+              label: "Technician Name",
+              value: (t) =>
+                t.fname || t.lname
+                  ? `${t.fname || ""} ${t.lname || ""}`.trim()
+                  : t.userId?.fname || t.userId?.lname
+                  ? `${t.userId?.fname || ""} ${t.userId?.lname || ""}`.trim()
+                  : t.name || "Technician",
+            },
+            {
+              label: "Phone",
+              value: (t) => t.mobileNumber || t.phone || t.userId?.mobileNumber || t.userId?.phone || "",
+              type: "phone",
+            },
+            {
+              label: "Primary District",
+              value: (t) => t.primaryDistrictId?.name || t.primaryCityId?.name || t.city || "Not Assigned",
+            },
+            {
+              label: "Permitted Districts Count",
+              value: (t) => getTechPermissionDistricts(t).length,
+            },
+            {
+              label: "Permitted Districts",
+              value: (t) =>
+                getTechPermissionDistricts(t)
+                  .map((d) => d?.name || d?.city || d)
+                  .filter(Boolean)
+                  .join(", ") || "No Coverage",
+            },
+            {
+              label: "Location Verified",
+              value: (t) => (t.isLocationVerified !== false ? "Yes" : "Pending"),
+            },
+          ],
+        });
+      }
+      return undefined;
+    };
+
     const statCards = [
       {
         key: "total-districts",
@@ -4818,6 +4926,14 @@ import { getErrorMessage } from "errors/normalizeError";
                 </Box>
 
                 <HStack spacing={2} flexWrap="wrap">
+                  {activeTab <= 3 && (
+                    <ExportCsvButton
+                      onClick={handleExportCityZones}
+                      isLoading={exportingCityZones}
+                      isDisabled={isLoading}
+                      aria-label="Export current City Zones tab to Excel"
+                    />
+                  )}
                   {isOwner && activeTab === 0 && (
                     <Button
                       size="sm"
@@ -5001,14 +5117,16 @@ import { getErrorMessage } from "errors/normalizeError";
                       >
                         Disabled ({inactiveDistrictsCount})
                       </Button>
-                      <Button
-                        fontSize="xs"
-                        variant={districtFilter === "all_tn" ? "brand" : "outline"}
-                        colorScheme={districtFilter === "all_tn" ? undefined : "purple"}
-                        onClick={() => handleFilterDistricts("all_tn")}
-                      >
-                        All 38 TN Districts ({allMergedDistricts.length})
-                      </Button>
+                      {isOwner && (
+                        <Button
+                          fontSize="xs"
+                          variant={districtFilter === "all_tn" ? "brand" : "outline"}
+                          colorScheme={districtFilter === "all_tn" ? undefined : "purple"}
+                          onClick={() => handleFilterDistricts("all_tn")}
+                        >
+                          All 38 TN Districts ({allMergedDistricts.length})
+                        </Button>
+                      )}
                     </ButtonGroup>
                   )}
 

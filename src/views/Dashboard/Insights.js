@@ -23,12 +23,14 @@ import CardBody from "components/Card/CardBody";
 import {
   DataTable,
   EmptyState,
+  ExportCsvButton,
   KpiCard,
   LoadingState,
   PageHeader,
   RecordLink,
 } from "components/common";
 import RefreshButton from "components/common/RefreshButton";
+import useCsvExport from "hooks/useCsvExport";
 import { ErrorState } from "components/feedback";
 import {
   ADMIN_BOOKING_EVENT,
@@ -50,6 +52,7 @@ const formatCategoryLabel = (value) =>
 
 export default function Insights() {
   const [range, setRange] = useState("7d");
+  const { exporting, runExport } = useCsvExport();
   const [insights, setInsights] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -323,6 +326,25 @@ export default function Insights() {
                 ))}
               </HStack>
 
+              <ExportCsvButton
+                onClick={() =>
+                  runExport({
+                    fileBase: `insights_districts_${range}`,
+                    sheetName: "District Breakdown",
+                    load: () => ({ rows: districtRows }),
+                    columns: [
+                      { label: "City / District", value: (r) => r.name || r.districtId || "" },
+                      { label: "Bookings", value: (r) => Number(r.bookings || 0) },
+                      { label: "Complaints", value: (r) => Number(r.complaints || 0) },
+                      { label: "Cancellations", value: (r) => Number(r.cancellations || 0) },
+                    ],
+                  })
+                }
+                isLoading={exporting}
+                isDisabled={districtRows.length === 0}
+                aria-label="Export district insights to Excel"
+              />
+
               <RefreshButton
                 isLoading={refreshing}
                 onClick={() => loadInsights({ silent: true })}
@@ -417,9 +439,29 @@ export default function Insights() {
             <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={{ base: 4, md: 5 }}>
               <Card borderRadius="14px" border="1px solid" borderColor="gray.200">
                 <CardBody p={5}>
-                  <Heading size="sm" mb={4}>
-                    Technicians with most complaints (top 10)
-                  </Heading>
+                  <HStack justify="space-between" mb={4}>
+                    <Heading size="sm">
+                      Technicians with most complaints (top 10)
+                    </Heading>
+                    <ExportCsvButton
+                      size="xs"
+                      h="26px"
+                      onClick={() =>
+                        runExport({
+                          fileBase: `insights_tech_complaints_${range}`,
+                          sheetName: "Tech Complaints",
+                          load: () => ({ rows: insights?.techniciansMostComplaints || [] }),
+                          columns: [
+                            { label: "Technician ID", value: (r) => r.technicianId || "" },
+                            { label: "Technician", value: (r) => r.name || "Technician" },
+                            { label: "Complaints", value: (r) => Number(r.count || 0) },
+                          ],
+                        })
+                      }
+                      isDisabled={!(insights?.techniciansMostComplaints || []).length}
+                      aria-label="Export technician complaints to Excel"
+                    />
+                  </HStack>
                   <DataTable
                     columns={techComplaintColumns}
                     rows={insights?.techniciansMostComplaints || []}
@@ -432,9 +474,29 @@ export default function Insights() {
 
               <Card borderRadius="14px" border="1px solid" borderColor="gray.200">
                 <CardBody p={5}>
-                  <Heading size="sm" mb={4}>
-                    Technicians with most cancellations (top 10)
-                  </Heading>
+                  <HStack justify="space-between" mb={4}>
+                    <Heading size="sm">
+                      Technicians with most cancellations (top 10)
+                    </Heading>
+                    <ExportCsvButton
+                      size="xs"
+                      h="26px"
+                      onClick={() =>
+                        runExport({
+                          fileBase: `insights_tech_cancellations_${range}`,
+                          sheetName: "Tech Cancellations",
+                          load: () => ({ rows: insights?.techniciansMostCancellations || [] }),
+                          columns: [
+                            { label: "Technician ID", value: (r) => r.technicianId || "" },
+                            { label: "Technician", value: (r) => r.name || "Technician" },
+                            { label: "Cancellations", value: (r) => Number(r.count || 0) },
+                          ],
+                        })
+                      }
+                      isDisabled={!(insights?.techniciansMostCancellations || []).length}
+                      aria-label="Export technician cancellations to Excel"
+                    />
+                  </HStack>
                   <DataTable
                     columns={techCancelColumns}
                     rows={insights?.techniciansMostCancellations || []}

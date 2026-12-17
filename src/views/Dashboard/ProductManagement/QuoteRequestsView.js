@@ -14,7 +14,9 @@ import DataTable from "components/common/DataTable";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
+import ExportCsvButton from "components/common/ExportCsvButton";
 import { MobileCard } from "components/common/MobileCard";
+import useCsvExport from "hooks/useCsvExport";
 import {
   assignQuoteRequest,
   deleteQuoteRequest,
@@ -45,6 +47,7 @@ const canAssign = (request) =>
 
 export default function QuoteRequestsView({ requests = [], isLoading, onRefresh }) {
   const toast = useAppToast();
+  const { exporting, runExport } = useCsvExport();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("active");
   const [fromDate, setFromDate] = useState("");
@@ -268,6 +271,27 @@ export default function QuoteRequestsView({ requests = [], isLoading, onRefresh 
           {(search || status !== "active" || fromDate || toDate) && (
             <Button size="sm" variant="ghost" onClick={clearFilters}>Clear</Button>
           )}
+          <ExportCsvButton
+            onClick={() =>
+              runExport({
+                fileBase: "product_quote_requests",
+                sheetName: "Quote Requests",
+                load: () => ({ rows: filtered }),
+                columns: [
+                  { label: "Request #", value: (r) => getRequestNumber(r) },
+                  { label: "Customer", value: (r) => getCustomer(r).name || "" },
+                  { label: "Phone", value: (r) => getCustomer(r).phone || "", type: "phone" },
+                  { label: "Product", value: (r) => getProduct(r).name || "" },
+                  { label: "Requirement", value: (r) => r.requirementDescription || "" },
+                  { label: "Status", value: (r) => QUOTE_REQUEST_STATUS_LABELS[String(r.status || "").toLowerCase()] || r.status || "" },
+                  { label: "Created", value: (r) => r.createdAt, type: "date" },
+                ],
+              })
+            }
+            isLoading={exporting}
+            isDisabled={isLoading || filtered.length === 0}
+            aria-label="Export quote requests to Excel"
+          />
           <RefreshButton onClick={refresh} isLoading={isLoading} aria-label="Refresh quote requests" />
         </HStack>
       </Flex>

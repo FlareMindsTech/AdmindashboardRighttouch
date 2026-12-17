@@ -756,7 +756,7 @@ export default function UserManagement() {
               onClick={handleExportCustomers}
               isLoading={exportingCustomers}
               isDisabled={isLoading || filteredData.length === 0}
-              aria-label="Export customers as CSV"
+              aria-label="Export customers to Excel"
             />
           }
         />

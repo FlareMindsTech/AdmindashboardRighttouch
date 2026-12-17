@@ -25,6 +25,7 @@ import {
   FaUserShield,
 } from "react-icons/fa6";
 import { FaBan } from "react-icons/fa";
+import { MdSettings } from "react-icons/md";
 import { HiDocumentChartBar } from "react-icons/hi2";
 
 import {
@@ -61,6 +62,7 @@ const AdminPayments = lazy(() => import("views/Dashboard/AdminPayments.js"));
 const PermissionsManagement = lazy(() => import("views/Dashboard/PermissionsManagement.js"));
 const CredentialManagement = lazy(() => import("views/Dashboard/CredentialManagement.js"));
 const SupportContacts = lazy(() => import("views/Dashboard/SupportContacts.js"));
+const Settings = lazy(() => import("views/Dashboard/Settings.js"));
 const CreateDistrictPage = lazy(() => import("views/Dashboard/CreateDistrictPage.js"));
 const CreateZonePage = lazy(() => import("views/Dashboard/CreateZonePage.js"));
 
@@ -318,6 +320,14 @@ const dashRoutes = [
     name: "Support Contacts",
     icon: <MdSupportAgent color={ICON_COLOR} size={ICON_SIZE} />,
     element: <SupportContacts />,
+    layout: "/owner",
+    roles: ["owner"],
+  },
+  {
+    path: "/settings",
+    name: "Settings",
+    icon: <MdSettings color={ICON_COLOR} size={ICON_SIZE} />,
+    element: <Settings />,
     layout: "/owner",
     roles: ["owner"],
   },

@@ -15,7 +15,9 @@ import DataTable from "components/common/DataTable";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
 import RefreshButton from "components/common/RefreshButton";
 import StatusBadge from "components/common/StatusBadge";
+import ExportCsvButton from "components/common/ExportCsvButton";
 import { MobileCard } from "components/common/MobileCard";
+import useCsvExport from "hooks/useCsvExport";
 import {
   cancelProductBooking,
   completeProductBooking,
@@ -48,6 +50,7 @@ export default function BookingsView({
 }) {
   const toast = useAppToast();
   const navigate = useNavigate();
+  const { exporting, runExport } = useCsvExport();
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("active");
   const [paymentStatus, setPaymentStatus] = useState("all");
@@ -402,6 +405,36 @@ export default function BookingsView({
           {(search || status !== "active" || paymentStatus !== "all" || paymentMode !== "all" || fromDate || toDate) && (
             <Button size="sm" variant="ghost" onClick={clearFilters}>Clear</Button>
           )}
+          <ExportCsvButton
+            onClick={() =>
+              runExport({
+                fileBase: "product_bookings",
+                sheetName: "Product Bookings",
+                load: () => ({ rows: filtered }),
+                columns: [
+                  { label: "Booking #", value: (b) => getBookingNumber(b) },
+                  {
+                    label: "Quotation #",
+                    value: (b) => {
+                      const q = quotationFor(b);
+                      return q ? getQuotationNumber(q) : "—";
+                    },
+                  },
+                  { label: "Customer", value: (b) => getCustomer(b).name || "" },
+                  { label: "Phone", value: (b) => getCustomer(b).phone || "", type: "phone" },
+                  { label: "Product", value: (b) => getProduct(b).name || "" },
+                  { label: "Total (INR)", value: (b) => Number((getBookingTotalPaise(b) / 100).toFixed(2)) },
+                  { label: "Payment Mode", value: (b) => b.paymentMode || b.paymentId?.mode || "online" },
+                  { label: "Payment Status", value: (b) => PAYMENT_STATUS_LABELS[normalize(b.paymentStatus)] || b.paymentStatus || "" },
+                  { label: "Booking Status", value: (b) => BOOKING_STATUS_LABELS[normalize(b.status)] || b.status || "" },
+                  { label: "Created", value: (b) => b.createdAt, type: "date" },
+                ],
+              })
+            }
+            isLoading={exporting}
+            isDisabled={isLoading || filtered.length === 0}
+            aria-label="Export product bookings to Excel"
+          />
           <RefreshButton onClick={refresh} isLoading={isLoading} aria-label="Refresh product bookings" />
         </HStack>
       </Flex>

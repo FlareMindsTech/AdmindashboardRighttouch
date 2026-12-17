@@ -1358,7 +1358,7 @@ export default function BookingDetailDrawer({
                   </Box>
                 </Flex>
 
-                <SimpleGrid columns={{ base: 1, sm: 3 }} spacing={3} mt={4}>
+                <SimpleGrid columns={{ base: 1, sm: isTerminal ? 2 : 3 }} spacing={3} mt={4}>
                   <InfoTile
                     dark={dark}
                     icon={FaCalendarAlt}
@@ -1379,14 +1379,16 @@ export default function BookingDetailDrawer({
                     value={bookingTypeMeta.label}
                     hint={bookingTypeMeta.description}
                   />
-                  <InfoTile
-                    dark={dark}
-                    icon={statusMeta.key === "completed" ? FaCheckCircle : FaRoute}
-                    label="Current status"
-                    value={statusMeta.label}
-                    hint={statusMeta.description}
-                    valueColor={dark ? `${statusMeta.color}.200` : `${statusMeta.color}.600`}
-                  />
+                  {!isTerminal && (
+                    <InfoTile
+                      dark={dark}
+                      icon={statusMeta.key === "completed" ? FaCheckCircle : FaRoute}
+                      label="Current status"
+                      value={statusMeta.label}
+                      hint={statusMeta.description}
+                      valueColor={dark ? `${statusMeta.color}.200` : `${statusMeta.color}.600`}
+                    />
+                  )}
                 </SimpleGrid>
               </Box>
 
@@ -2239,7 +2241,7 @@ export default function BookingDetailDrawer({
         isOpen={isReassignOpen}
         onClose={() => setIsReassignOpen(false)}
         booking={booking}
-        onSuccess={handleActionComplete}
+        onReassignSuccess={handleActionComplete}
       />
 
       <AdminCancelBookingModal

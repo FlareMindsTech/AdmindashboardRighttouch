@@ -9,7 +9,7 @@
 //   localStorage/sessionStorage) keep their exact current behavior.
 // - The stored user may be minimal ({ identifier, role, id }); profile data
 //   stays separate and is NOT merged here.
-import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
+import { createSlice, createAsyncThunk, createSelector } from "@reduxjs/toolkit";
 import axios from "axios";
 import {
   setAuth,
@@ -448,10 +448,14 @@ export const selectIsAdmin = (state) =>
   state.auth.isAuthenticated && isAdminRole(state.auth.role);
 export const selectIsPrivileged = (state) =>
   state.auth.isAuthenticated && isPrivilegedRole(state.auth.role);
-export const selectAssignedDistricts = (state) =>
-  getAdminAssignedDistricts(state.auth.user);
-export const selectAssignedDistrictIds = (state) =>
-  getAdminAssignedDistrictIds(state.auth.user);
+export const selectAssignedDistricts = createSelector(
+  [selectUser],
+  (user) => getAdminAssignedDistricts(user)
+);
+export const selectAssignedDistrictIds = createSelector(
+  [selectUser],
+  (user) => getAdminAssignedDistrictIds(user)
+);
 export const selectAdminPermissions = (state) =>
   state.auth.user?.adminPermissions || null;
 export const selectHasActionPermission = (moduleKey, actionKey) => (state) =>

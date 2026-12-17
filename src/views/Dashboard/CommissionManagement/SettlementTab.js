@@ -13,11 +13,13 @@ import {
 } from "@chakra-ui/react";
 import {
   DataTable,
+  ExportCsvButton,
   FilterBar,
   KpiCard,
   RefreshButton,
   StatusBadge,
 } from "components/common";
+import useCsvExport from "hooks/useCsvExport";
 import ErrorState from "components/feedback/ErrorState";
 import { useAppDispatch, useAppSelector } from "store/hooks";
 import {
@@ -76,6 +78,7 @@ const settlementColor = (status) => {
 
 export default function SettlementTab() {
   const dispatch = useAppDispatch();
+  const { exporting, runExport } = useCsvExport();
 
   const [status, setStatus] = useState("all");
   const [from, setFrom] = useState("");
@@ -297,11 +300,38 @@ export default function SettlementTab() {
             technician payouts from the finance ledger.
           </Text>
         </Box>
-        <RefreshButton
-          onClick={refresh}
-          isLoading={isLoadingSummary || isLoadingLedger}
-          aria-label="Refresh settlement data"
-        />
+        <HStack spacing={2}>
+          <ExportCsvButton
+            onClick={() =>
+              runExport({
+                fileBase: "commission_settlement_ledger",
+                sheetName: "Settlement Ledger",
+                load: () => ({ rows }),
+                columns: [
+                  { label: "Payment ID", value: (r) => r.providerPaymentId || r.paymentId || "" },
+                  { label: "Booking ID", value: (r) => r.bookingId || "" },
+                  { label: "Customer", value: (r) => r.customer?.name || "Customer" },
+                  { label: "Customer Phone", value: (r) => r.customer?.mobile || "", type: "phone" },
+                  { label: "Service", value: (r) => r.service || "" },
+                  { label: "Mode", value: (r) => String(r.mode || "online").replace("_", " ") },
+                  { label: "Collected (INR)", value: (r) => Number(r.totalAmount || 0) },
+                  { label: "Commission (INR)", value: (r) => Number(r.commissionAmount || 0) },
+                  { label: "Technician (INR)", value: (r) => Number(r.technicianAmount || 0) },
+                  { label: "Status", value: (r) => r.status || "" },
+                  { label: "Date", value: (r) => r.paidAt || r.createdAt, type: "date" },
+                ],
+              })
+            }
+            isLoading={exporting}
+            isDisabled={isLoadingLedger || rows.length === 0}
+            aria-label="Export settlement ledger to Excel"
+          />
+          <RefreshButton
+            onClick={refresh}
+            isLoading={isLoadingSummary || isLoadingLedger}
+            aria-label="Refresh settlement data"
+          />
+        </HStack>
       </Flex>
 
       {summaryStatus === "failed" ? (

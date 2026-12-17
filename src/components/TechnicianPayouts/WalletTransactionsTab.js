@@ -26,6 +26,8 @@ import { FaDownload, FaRedo, FaSearch, FaWallet } from "react-icons/fa";
 import { getWalletTransactions } from "api/wallet";
 import { useAppToast } from "components/feedback";
 import { formatInr } from "./FinancialBreakdown";
+import { formatCsvDate } from "utils/exportCsv";
+import { downloadExcelFromGrid } from "utils/exportXlsx";
 
 const SOURCES = ["job", "tip", "withdraw", "adjustment", "bonus", "penalty", "refund", "penalty_reversal"];
 
@@ -38,12 +40,6 @@ const formatSignedInr = (paise) => {
 };
 
 const downloadCsv = (rows) => {
-  const sanitize = (value) => {
-    if (value == null) return "";
-    let str = String(value);
-    if (/^[=+@\-\t\r|]/.test(str)) str = `'${str}`;
-    return `"${str.replace(/"/g, '""')}"`;
-  };
   const headers = [
     "Reference ID",
     "Date",
@@ -67,7 +63,7 @@ const downloadCsv = (rows) => {
     "UTR",
     "Paid At",
   ];
-  const lines = rows.map((row) => {
+  const gridRows = rows.map((row) => {
     const grossPaise = row.grossAmountPaise ?? row.amountPaise ?? 0;
     const commPaise = row.commissionAmountPaise ?? 0;
     const gstPaise = row.gstAmountPaise ?? 0;
@@ -79,37 +75,34 @@ const downloadCsv = (rows) => {
           : -(row.amountPaise || 0);
     return [
       row.referenceId || "",
-      row.createdAt ? new Date(row.createdAt).toISOString() : "",
-      row.technicianName,
-      row.technicianPhone,
-      row.type,
+      formatCsvDate(row.createdAt),
+      row.technicianName || "",
+      row.technicianPhone || "",
+      row.type || "",
       row.entryType || "",
-      row.source,
-      (grossPaise / 100).toFixed(2),
-      (commPaise / 100).toFixed(2),
-      (gstPaise / 100).toFixed(2),
-      (netPaise / 100).toFixed(2),
-      row.balanceAfterPaise != null ? (row.balanceAfterPaise / 100).toFixed(2) : "",
+      row.source || "",
+      Number((grossPaise / 100).toFixed(2)),
+      Number((commPaise / 100).toFixed(2)),
+      Number((gstPaise / 100).toFixed(2)),
+      Number((netPaise / 100).toFixed(2)),
+      row.balanceAfterPaise != null ? Number((row.balanceAfterPaise / 100).toFixed(2)) : "",
       row.createdBy?.label || "SYSTEM",
-      row.withdrawalId,
-      row.bookingId,
-      row.reasonNote || row.note || row.reason,
-      row.payout?.status,
-      row.payout?.approvedBy,
-      row.payout?.paidBy,
-      row.payout?.utr,
-      row.payout?.paidAt ? new Date(row.payout.paidAt).toISOString() : "",
-    ]
-      .map(sanitize)
-      .join(",");
+      row.withdrawalId || "",
+      row.bookingId || "",
+      row.reasonNote || row.note || row.reason || "",
+      row.payout?.status || "",
+      row.payout?.approvedBy || "",
+      row.payout?.paidBy || "",
+      row.payout?.utr || "",
+      formatCsvDate(row.payout?.paidAt),
+    ];
   });
-  const blob = new Blob([[headers.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `RightTouch_Transactions_${new Date().toISOString().slice(0, 10)}.csv`;
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadExcelFromGrid({
+    headers,
+    rows: gridRows,
+    fileBase: "RightTouch_Transactions",
+    sheetName: "Wallet Transactions",
+  });
 };
 
 export default function WalletTransactionsTab() {
@@ -306,7 +299,7 @@ export default function WalletTransactionsTab() {
             onClick={() => downloadCsv(rows)}
             isDisabled={rows.length === 0}
           >
-            Export CSV
+            Export Excel
           </Button>
         </HStack>
       </Flex>

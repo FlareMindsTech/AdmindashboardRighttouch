@@ -76,7 +76,9 @@ import RefreshButton from "components/common/RefreshButton";
 import LiveSocketBadge from "components/common/LiveSocketBadge";
 import StatusBadge from "components/common/StatusBadge";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
-import { KpiCard, SegmentedTabs, PageHeader } from "components/common";
+import { ExportCsvButton, KpiCard, SegmentedTabs, PageHeader } from "components/common";
+import useCsvExport from "hooks/useCsvExport";
+import { fetchAllPages } from "utils/exportCsv";
 
 import {
   getDispatchStats,
@@ -263,6 +265,7 @@ const sortBySchedule = (direction) => (a, b) => {
 
 export default function SchedulingOps() {
   const toast = useAppToast();
+  const { exporting: exportingBookings, runExport: exportBookings } = useCsvExport();
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
   const isOwner = useAppSelector(selectIsOwner);
@@ -312,10 +315,13 @@ export default function SchedulingOps() {
     }
     const assignmentParam = params.get("assignment");
     if (assignmentParam === "unassigned") {
+      setActiveMainTab(1);
       setBookingScope("needs_action");
       setBookingStatusFilter("UNASSIGNED");
       setBookingPage(1);
     } else if (params.get("hasNoShow") === "true") {
+      setActiveMainTab(1);
+      setBookingScope("needs_action");
       setBookingStatusFilter("NOSHOW");
       setBookingPage(1);
     }
@@ -334,6 +340,8 @@ export default function SchedulingOps() {
   const [bookingStatusFilter, setBookingStatusFilter] = useState("ALL");
   const [bookingTypeFilter, setBookingTypeFilter] = useState("ALL");
   const [bookingDistrictFilter, setBookingDistrictFilter] = useState("ALL");
+  const [bookingFromDate, setBookingFromDate] = useState("");
+  const [bookingToDate, setBookingToDate] = useState("");
   const [bookingSort, setBookingSort] = useState("NEWEST");
   const [districts, setDistricts] = useState([]);
   const [bookingPage, setBookingPage] = useState(1);
@@ -417,6 +425,12 @@ export default function SchedulingOps() {
       if (bookingDistrictFilter !== "ALL") {
         params.districtId = bookingDistrictFilter;
       }
+      if (bookingFromDate) {
+        params.from = bookingFromDate;
+      }
+      if (bookingToDate) {
+        params.to = bookingToDate;
+      }
       if (bookingStatusFilter === "STUCK_SLA") {
         params.status = "STUCK_SLA";
       } else if (bookingStatusFilter === "UNASSIGNED") {
@@ -493,7 +507,7 @@ export default function SchedulingOps() {
         setCustomers(customersList);
       }
     },
-    [toast, bookingPage, bookingLimit, bookingScope, bookingSearch, bookingTypeFilter, bookingStatusFilter, bookingDistrictFilter]
+    [toast, bookingPage, bookingLimit, bookingScope, bookingSearch, bookingTypeFilter, bookingStatusFilter, bookingDistrictFilter, bookingFromDate, bookingToDate]
   );
 
   const loadDistricts = useCallback(async () => {
@@ -880,6 +894,19 @@ export default function SchedulingOps() {
       }
       if (bookingStatusFilter === "NOSHOW" && !noShow) return false;
 
+      if (bookingFromDate || bookingToDate) {
+        const refMs = scheduleTimeOf(booking) || createdTimeOf(booking);
+        if (!refMs) return false;
+        if (bookingFromDate) {
+          const fromMs = new Date(`${bookingFromDate}T00:00:00`).getTime();
+          if (Number.isFinite(fromMs) && refMs < fromMs) return false;
+        }
+        if (bookingToDate) {
+          const toMs = new Date(`${bookingToDate}T23:59:59.999`).getTime();
+          if (Number.isFinite(toMs) && refMs > toMs) return false;
+        }
+      }
+
       if (!bookingSearch.trim()) return true;
 
       const query = bookingSearch.toLowerCase().trim();
@@ -905,6 +932,8 @@ export default function SchedulingOps() {
     bookingStatusFilter,
     bookingTypeFilter,
     bookingDistrictFilter,
+    bookingFromDate,
+    bookingToDate,
     districtLookup,
     customerLookup,
   ]);
@@ -942,13 +971,17 @@ export default function SchedulingOps() {
     bookingSearch.trim() !== "" ||
     bookingStatusFilter !== "ALL" ||
     bookingTypeFilter !== "ALL" ||
-    bookingDistrictFilter !== "ALL";
+    bookingDistrictFilter !== "ALL" ||
+    bookingFromDate !== "" ||
+    bookingToDate !== "";
 
   const clearFilters = () => {
     setBookingSearch("");
     setBookingStatusFilter("ALL");
     setBookingTypeFilter("ALL");
     setBookingDistrictFilter("ALL");
+    setBookingFromDate("");
+    setBookingToDate("");
     setBookingSort("NEWEST");
     setBookingPage(1);
   };
@@ -1096,6 +1129,92 @@ export default function SchedulingOps() {
           icon: FaPlay,
         };
 
+  const handleExportBookings = () =>
+    exportBookings({
+      fileBase: `scheduling_${bookingScope}`,
+      sheetName: bookingScope === "history" ? "Booking History" : "Live Bookings",
+      load: () =>
+        fetchAllPages(async (page, limit) => {
+          const params = {
+            page,
+            limit,
+            scope: bookingScope,
+            skipSummary: "true",
+          };
+          if (bookingSearch.trim()) params.search = bookingSearch.trim();
+          if (bookingTypeFilter !== "ALL") {
+            params.bookingType =
+              bookingTypeFilter === "SCHEDULED"
+                ? "schedule"
+                : bookingTypeFilter.toLowerCase();
+          }
+          if (bookingDistrictFilter !== "ALL") {
+            params.districtId = bookingDistrictFilter;
+          }
+          if (bookingFromDate) params.from = bookingFromDate;
+          if (bookingToDate) params.to = bookingToDate;
+          if (bookingStatusFilter === "STUCK_SLA") {
+            params.status = "STUCK_SLA";
+          } else if (bookingStatusFilter === "UNASSIGNED") {
+            params.assignment = "unassigned";
+          } else if (bookingStatusFilter === "ASSIGNED") {
+            params.assignment = "assigned";
+          } else if (bookingStatusFilter === "NOSHOW") {
+            params.hasNoShow = "true";
+          } else if (bookingStatusFilter === "IN_PROGRESS") {
+            params.status = "on_the_way,reached,in_progress";
+          } else if (bookingStatusFilter === "COMPLETED") {
+            params.status = "completed";
+          } else if (bookingStatusFilter === "CANCELLED") {
+            params.status = "cancelled";
+          } else if (bookingStatusFilter === "EXPIRED") {
+            params.status = "expired";
+          }
+
+          const { data, error } = await getAllSchedulingBookings(params);
+          if (error) throw new Error(error);
+          const response = data?.result ?? data?.data ?? data ?? {};
+          const items = Array.isArray(response)
+            ? response
+            : response?.bookings ?? response?.items ?? [];
+          const paginationMeta = response?.pagination || {};
+          const totalFromApi = Number(
+            paginationMeta.total ?? response?.totalBookings ?? data?.total ?? items.length
+          );
+          const totalPagesFromApi = Number(
+            paginationMeta.totalPages ??
+              data?.totalPages ??
+              Math.max(1, Math.ceil(totalFromApi / limit))
+          );
+          return {
+            rows: items,
+            total: totalFromApi,
+            totalPages: totalPagesFromApi,
+          };
+        }),
+      columns: [
+        { label: "Booking ID", value: (b) => bookingIdOf(b) },
+        { label: "Type", value: (b) => (getBookingTypeMeta(b).key === "scheduled" ? "Scheduled" : "Instant") },
+        { label: "District", value: (b) => districtNameOf(b, districtLookup) },
+        { label: "Customer", value: (b) => customerNameOf(b, customerLookup) },
+        { label: "Customer Phone", value: (b) => getBookingCustomerPhone(b, customerLookup) || "", type: "phone" },
+        { label: "Service", value: (b) => serviceNameOf(b) },
+        { label: "Amount (INR)", value: (b) => Number(bookingAmountOf(b) || 0) },
+        { label: "Schedule", value: (b) => scheduleLabelOf(b) },
+        { label: "Status", value: (b) => getBookingPlainStatus(b).label },
+        { label: "SLA", value: (b) => getBookingSlaStatus(b)?.label || "Normal" },
+        {
+          label: "Technician",
+          value: (b) => {
+            const tech = technicianOf(b);
+            if (!tech) return "Unassigned";
+            return tech.isCurrent ? tech.name || "Assigned" : `${tech.name || "Tech"} (Dropped out)`;
+          },
+        },
+        { label: "Created", value: (b) => b?.createdAt || b?.created_at || b?.bookedAt, type: "date" },
+      ],
+    });
+
   return (
     <Box pt={0} px={0} pb="40px">
       <PageHeader
@@ -1151,6 +1270,14 @@ export default function SchedulingOps() {
               Retry {failedCount} failed
             </Button>
           )}
+
+          <ExportCsvButton
+            size="xs"
+            h="28px"
+            onClick={handleExportBookings}
+            isLoading={exportingBookings}
+            aria-label="Export bookings to Excel"
+          />
 
           <RefreshButton
             isLoading={refreshing}
@@ -1482,12 +1609,16 @@ export default function SchedulingOps() {
                           size="sm"
                           variant={
                             bookingDistrictFilter !== "ALL" ||
+                            bookingFromDate !== "" ||
+                            bookingToDate !== "" ||
                             bookingSort !== "NEWEST"
                               ? "solid"
                               : "outline"
                           }
                           colorScheme={
                             bookingDistrictFilter !== "ALL" ||
+                            bookingFromDate !== "" ||
+                            bookingToDate !== "" ||
                             bookingSort !== "NEWEST"
                               ? "teal"
                               : "gray"
@@ -1499,7 +1630,7 @@ export default function SchedulingOps() {
                           More Filters
                         </Button>
                       </PopoverTrigger>
-                      <PopoverContent w="250px" borderRadius="12px" shadow="lg" zIndex={25}>
+                      <PopoverContent w="260px" borderRadius="12px" shadow="lg" zIndex={25}>
                         <PopoverBody p={3}>
                           <VStack align="stretch" spacing={2.5} fontSize="xs">
                             <Box>
@@ -1522,6 +1653,35 @@ export default function SchedulingOps() {
                                   </option>
                                 ))}
                               </Select>
+                            </Box>
+                            <Box>
+                              <Text fontWeight="700" color="gray.600" mb={1}>
+                                Date Range (From / To)
+                              </Text>
+                              <HStack spacing={1.5}>
+                                <Input
+                                  aria-label="Booking from date"
+                                  type="date"
+                                  size="xs"
+                                  value={bookingFromDate}
+                                  onChange={(event) => {
+                                    setBookingFromDate(event.target.value);
+                                    setBookingPage(1);
+                                  }}
+                                  borderRadius="6px"
+                                />
+                                <Input
+                                  aria-label="Booking to date"
+                                  type="date"
+                                  size="xs"
+                                  value={bookingToDate}
+                                  onChange={(event) => {
+                                    setBookingToDate(event.target.value);
+                                    setBookingPage(1);
+                                  }}
+                                  borderRadius="6px"
+                                />
+                              </HStack>
                             </Box>
                             <Box>
                               <Text fontWeight="700" color="gray.600" mb={1}>
@@ -1875,11 +2035,7 @@ export default function SchedulingOps() {
                                       </VStack>
                                     ) : (
                                       <Text fontSize="xs" color="gray.500" fontWeight="600">
-                                        {isExpired
-                                          ? "Expired"
-                                          : isCancelled
-                                          ? "Cancelled"
-                                          : isCompleted
+                                        {isExpired || isCancelled || isCompleted
                                           ? "—"
                                           : "Unassigned"}
                                       </Text>
@@ -2451,7 +2607,7 @@ export default function SchedulingOps() {
         isOpen={Boolean(reassignBookingTarget)}
         onClose={() => setReassignBookingTarget(null)}
         booking={reassignBookingTarget}
-        onSuccess={handleRefreshAll}
+        onReassignSuccess={handleRefreshAll}
       />
 
       <AdminCancelBookingModal

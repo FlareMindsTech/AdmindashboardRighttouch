@@ -6,12 +6,12 @@ import { useCallback, useState } from "react";
 import { useAppToast } from "components/feedback";
 import { useAppSelector } from "store/hooks";
 import { isOwnerRole, selectRole } from "store/slices/authSlice";
+import { CSV_EXPORT_ROW_CAP } from "utils/exportCsv";
 import {
-  CSV_EXPORT_ROW_CAP,
-  buildCsv,
-  csvFileName,
-  downloadCsv,
-} from "utils/exportCsv";
+  buildStyledXlsx,
+  downloadXlsx,
+  xlsxFileName,
+} from "utils/exportXlsx";
 
 export const useCsvExport = () => {
   const toast = useAppToast();
@@ -20,11 +20,12 @@ export const useCsvExport = () => {
 
   /**
    * load: async () => ({ rows, capped? }) — throw on failure.
-   * columns: see utils/exportCsv buildCsv.
-   * fileBase: e.g. "complaints" -> complaints_2026-12-16.csv
+   * columns: see utils/exportCsv buildCsv / utils/exportXlsx buildStyledXlsx.
+   * fileBase: e.g. "complaints" -> complaints_2026-12-16.xlsx
+   * sheetName: optional worksheet tab title.
    */
   const runExport = useCallback(
-    async ({ load, columns, fileBase }) => {
+    async ({ load, columns, fileBase, sheetName }) => {
       if (exporting) return;
       setExporting(true);
       try {
@@ -35,8 +36,11 @@ export const useCsvExport = () => {
           });
           return;
         }
-        const csv = buildCsv(rows, columns, { fullPhones: isOwnerRole(role) });
-        downloadCsv(csv, csvFileName(fileBase));
+        const workbook = buildStyledXlsx(rows, columns, {
+          fullPhones: isOwnerRole(role),
+          sheetName: sheetName || fileBase || "Export",
+        });
+        downloadXlsx(workbook, xlsxFileName(fileBase));
         if (capped) {
           toast.warning(
             `Only the first ${CSV_EXPORT_ROW_CAP.toLocaleString("en-IN")} rows were exported. Narrow the filters to export the rest.`,
@@ -44,7 +48,7 @@ export const useCsvExport = () => {
           );
         } else {
           toast.success(`${rows.length.toLocaleString("en-IN")} rows exported.`, {
-            title: "CSV downloaded",
+            title: "Excel downloaded",
           });
         }
       } catch (err) {

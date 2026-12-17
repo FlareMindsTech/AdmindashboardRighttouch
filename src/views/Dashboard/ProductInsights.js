@@ -5,29 +5,9 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useAppToast } from "components/feedback";
 import AppModal from "components/common/AppModal";
 import ErrorState from "components/feedback/ErrorState";
-import {
-  Box,
-  Button,
-  Flex,
-  Heading,
-  Text,
-  Table,
-  Tbody,
-  Td,
-  Th,
-  Thead,
-  Tr,
-  Spinner,
-  Center,
-  SimpleGrid,
-  Tabs,
-  TabList,
-  TabPanels,
-  Tab,
-  TabPanel,
-  VStack,
-  Divider,
-} from "@chakra-ui/react";
+import { Box, Button, Center, Divider, Flex, Heading, HStack, SimpleGrid, Spinner, Tab, Table, TabList, TabPanel, TabPanels, Tabs, Tbody, Td, Text, Th, Thead, Tr, VStack } from "@chakra-ui/react";
+import ExportCsvButton from "components/common/ExportCsvButton";
+import useCsvExport from "hooks/useCsvExport";
 import Card from "components/Card/Card.js";
 import CardBody from "components/Card/CardBody.js";
 import CardHeader from "components/Card/CardHeader.js";
@@ -48,6 +28,7 @@ const BRAND = "#008080";
 
 export default function ProductInsights() {
   const toast = useAppToast();
+  const { exporting, runExport } = useCsvExport();
   const [tab, setTab] = useState(0);
   const [summary, setSummary] = useState(null);
   const [sales, setSales] = useState([]);
@@ -149,14 +130,51 @@ export default function ProductInsights() {
             <Box>
               <Heading size="md">Product Insights & Audit Ledger</Heading>
             </Box>
-            <RefreshButton
-              isLoading={loading}
-              onClick={() => {
-                loadSummary();
-                loadTab();
-              }}
-              aria-label="Refresh product insights"
-            />
+            <HStack spacing={2}>
+              <ExportCsvButton
+                onClick={() => {
+                  if (tab === 0) {
+                    return runExport({
+                      fileBase: "product_sales_performance",
+                      sheetName: "Sales Performance",
+                      load: () => ({ rows: sales }),
+                      columns: [
+                        { label: "Booking", value: (s) => s?.bookingNumber || s?._id || s?.bookingId || "" },
+                        { label: "Customer", value: (s) => s?.customerName || "" },
+                        { label: "Product", value: (s) => s?.productName || "" },
+                        { label: "Amount (INR)", value: (s) => Number(s?.amount ?? (s?.amountPaise || 0) / 100) },
+                        { label: "Payment", value: (s) => s?.paymentStatus || "pending" },
+                        { label: "Status", value: (s) => s?.status || "active" },
+                        { label: "Date", value: (s) => s?.createdAt, type: "date" },
+                      ],
+                    });
+                  }
+                  return runExport({
+                    fileBase: "product_catalog_audit",
+                    sheetName: "Catalog Audit",
+                    load: () => ({ rows: logs }),
+                    columns: [
+                      { label: "Log ID", value: (l) => l?._id || l?.id || "" },
+                      { label: "Action / Event", value: (l) => l?.action || l?.event || "UPDATE" },
+                      { label: "Product / Target", value: (l) => l?.productName || l?.targetId || "" },
+                      { label: "Actor", value: (l) => l?.actorName || l?.actor || l?.userId || "Admin" },
+                      { label: "Timestamp", value: (l) => l?.createdAt, type: "date" },
+                    ],
+                  });
+                }}
+                isLoading={exporting}
+                isDisabled={loading || (tab === 0 ? sales.length === 0 : logs.length === 0)}
+                aria-label="Export product insights to Excel"
+              />
+              <RefreshButton
+                isLoading={loading}
+                onClick={() => {
+                  loadSummary();
+                  loadTab();
+                }}
+                aria-label="Refresh product insights"
+              />
+            </HStack>
           </Flex>
         </CardHeader>
         <CardBody>

@@ -1,0 +1,64 @@
+{
+  "apiNeg": [
+    {
+      "test": "NoSQL $ne login",
+      "status": 500,
+      "preview": "{\"success\":false,\"message\":\"(identifier || mobileNumber)?.trim is not a function\",\"result\":{},\"code\":\"SERVER_ERROR\"}"
+    },
+    {
+      "test": "Wrong-type login (object/boolean)",
+      "status": 500,
+      "preview": "{\"success\":false,\"message\":\"(identifier || mobileNumber)?.trim is not a function\",\"result\":{},\"code\":\"SERVER_ERROR\"}"
+    },
+    {
+      "test": "Long 2000-char identifier login",
+      "status": 400,
+      "preview": "{\"success\":false,\"message\":\"Valid mobile number required (10 digits, optional +91 prefix)\",\"result\":{},\"code\":\"VALIDATION_ERROR\"}"
+    },
+    {
+      "test": "NoSQL query param /admin/complaints?status[$ne]=none",
+      "status": 200,
+      "preview": "{\"success\":true,\"message\":\"Complaints\",\"result\":{\"reports\":[],\"summary\":{\"total\":0,\"byStatus\":{\"open\":0,\"under_review\":0,\"resolved_refunded\":0,\"resolved_no_refund\":0,\"withdrawn\":0,"
+    },
+    {
+      "test": "SQLi + XSS query param /user/users/user?search=' OR 1=1--<script>",
+      "status": 200,
+      "preview": "{\"success\":true,\"message\":\"Users fetched\",\"result\":[]}"
+    },
+    {
+      "test": "Invalid ObjectId /admin/complaints/invalid-id",
+      "status": 400,
+      "preview": "{\"success\":false,\"message\":\"Invalid complaint id\",\"result\":{}}"
+    },
+    {
+      "test": "Invalid ObjectId /user/users/user/invalid-id",
+      "status": 500,
+      "preview": "{\"success\":false,\"message\":\"Cast to ObjectId failed for value \\\"invalid-id\\\" (type string) at path \\\"_id\\\" for model \\\"User\\\"\",\"result\":{}}"
+    },
+    {
+      "test": "Invalid ObjectId /technician/technicianById/invalid-id",
+      "status": 400,
+      "preview": "{\"success\":false,\"message\":\"Invalid Technician ID\",\"result\":{}}"
+    },
+    {
+      "test": "Invalid ObjectId /user/booking/getBookingById/invalid-id",
+      "status": 400,
+      "preview": "{\"success\":false,\"message\":\"Invalid booking ID\",\"result\":{}}"
+    },
+    {
+      "test": "Nonexistent ObjectId /admin/complaints/000000000000000000000000",
+      "status": 404,
+      "preview": "{\"success\":false,\"message\":\"Complaint not found\",\"result\":{}}"
+    },
+    {
+      "test": "Invalid query /admin/overview?range=INVALID",
+      "status": 404,
+      "preview": "{\"success\":false,\"message\":\"Route not found\",\"result\":{},\"details\":{\"method\":\"GET\",\"path\":\"/api/admin/overview?range=INVALID\"}}"
+    }
+  ],
+  "doubleSubmit": {
+    "loginCallCount": 1,
+    "disabledWhileLoading": false
+  },
+  "pageErrors": []
+}

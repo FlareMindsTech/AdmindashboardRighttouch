@@ -16,10 +16,12 @@ import {
 } from "@chakra-ui/react";
 import {
   DataTable,
+  ExportCsvButton,
   FilterBar,
   RefreshButton,
   StatusBadge,
 } from "components/common";
+import useCsvExport from "hooks/useCsvExport";
 import { useAppToast } from "components/feedback";
 import ErrorState from "components/feedback/ErrorState";
 import { FaEdit, FaHistory } from "react-icons/fa";
@@ -52,6 +54,7 @@ export default function RulesTab({
   onReload,
 }) {
   const toast = useAppToast();
+  const { exporting, runExport } = useCsvExport();
 
   const [search, setSearch] = useState("");
   const [ruleType, setRuleType] = useState("all");
@@ -345,6 +348,28 @@ export default function RulesTab({
           </Text>
         </Box>
         <HStack spacing={2}>
+          <ExportCsvButton
+            onClick={() =>
+              runExport({
+                fileBase: "commission_rules",
+                sheetName: "Commission Rules",
+                load: () => ({ rows: sorted }),
+                columns: [
+                  { label: "Service ID", value: (r) => r.serviceId || r._id || "" },
+                  { label: "Service", value: (r) => r.serviceName || "" },
+                  { label: "Category", value: (r) => r.category || "" },
+                  { label: "Effective Rate (%)", value: (r) => Number(r.effectivePercentage ?? 0) },
+                  { label: "Rule Type", value: (r) => (r.isCustom ? "Custom rule" : "Default fallback") },
+                  { label: "Live Rate (%)", value: (r) => Number(r.livePercentage ?? r.effectivePercentage ?? 0) },
+                  { label: "Effective From", value: (r) => r.ruleEffectiveFrom, type: "date" },
+                  { label: "Status", value: (r) => (r.isActive !== false ? "Active" : "Inactive") },
+                ],
+              })
+            }
+            isLoading={exporting}
+            isDisabled={isLoading || sorted.length === 0}
+            aria-label="Export commission rules to Excel"
+          />
           <Button
             leftIcon={<MdAdd />}
             size="sm"

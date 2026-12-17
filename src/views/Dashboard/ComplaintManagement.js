@@ -1864,7 +1864,7 @@ export default function ComplaintManagement() {
                 <ExportCsvButton
                   onClick={handleExportComplaints}
                   isLoading={exportingComplaints}
-                  aria-label="Export complaints as CSV"
+                  aria-label="Export complaints to Excel"
                 />
               )}
               <RefreshButton

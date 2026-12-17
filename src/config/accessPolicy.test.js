@@ -93,6 +93,7 @@ describe("accessPolicy", () => {
     };
     expect(canAccessPath(techCareAdmin, "/technician-care")).toBe(true);
     expect(canAccessPath(techCareAdmin, "/owner/technician-care")).toBe(true);
+    expect(canAccessPath(techCareAdmin, "/owner/skill-requests")).toBe(true);
     expect(canAccessPath(techCareAdmin, "/owner/insights")).toBe(false);
     expect(canAccessPath("owner", "/owner/technician-care")).toBe(true);
     expect(canAccessPath("admin", "/owner/technician-care")).toBe(true);

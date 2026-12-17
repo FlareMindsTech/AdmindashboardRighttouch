@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Alert,
-  AlertIcon,
   Box,
   Flex,
   Heading,
@@ -62,6 +60,7 @@ import RecentBookingsCard from "components/Dashboard/RecentBookingsCard";
 import {
   buildDomainAnalytics,
   buildMonthlyTrend,
+  buildTimeframeTrend,
   formatCurrency,
   isActiveCatalogItem,
   percentChange,
@@ -124,7 +123,6 @@ export default function Dashboard() {
     attention,
     health,
     loading: overviewLoading,
-    error: overviewError,
     refresh: refreshOverview,
   } = useAdminOverview(timeframe);
 
@@ -296,14 +294,10 @@ export default function Dashboard() {
     });
   }, [serviceBookings, productBookings, insights]);
 
-  const displayedTrend = useMemo(() => {
-    if (!monthlyTrend || monthlyTrend.length === 0) return [];
-    if (timeframe === "today") return monthlyTrend.slice(-1);
-    if (timeframe === "7d") return monthlyTrend.slice(-1);
-    if (timeframe === "30d") return monthlyTrend.slice(-2);
-    if (timeframe === "90d") return monthlyTrend.slice(-3);
-    return monthlyTrend;
-  }, [monthlyTrend, timeframe]);
+  const displayedTrend = useMemo(
+    () => buildTimeframeTrend(serviceBookings, productBookings, timeframe),
+    [serviceBookings, productBookings, timeframe]
+  );
 
   const kpiData = useMemo(() => {
     const apiServiceRevenue = insights?.finance?.revenue || 0;
@@ -628,13 +622,6 @@ export default function Dashboard() {
           />
         </Box>
 
-        {overviewError && (
-          <Alert status="warning" borderRadius="12px" variant="left-accent">
-            <AlertIcon />
-            <Text fontSize="sm">{overviewError}</Text>
-          </Alert>
-        )}
-
         {attentionCards.length > 0 && (
           <Box>
             <Heading
@@ -713,6 +700,7 @@ export default function Dashboard() {
             >
               <RevenueTrendCard
                 months={displayedTrend}
+                timeframe={timeframe}
                 gridColumn={{ xl: "span 2" }}
               />
               <RevenueMixCard

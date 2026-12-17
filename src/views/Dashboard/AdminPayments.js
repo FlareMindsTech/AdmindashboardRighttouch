@@ -84,7 +84,8 @@ import { useAdminLiveSync } from "hooks/useAdminLiveSync";
 import { useAppSelector } from "store/hooks";
 import { selectRole } from "store/slices/authSlice";
 
-import { csvCell } from "utils/csvSafe";
+import { downloadExcelFromGrid } from "utils/exportXlsx";
+import { formatCsvDate } from "utils/exportCsv";
 const BRAND = "#008080";
 
 const useCountUp = (target, duration = 600) => {
@@ -131,8 +132,6 @@ const refundSearchText = (refund) =>
     .filter(Boolean)
     .join(" ")
     .toLowerCase();
-
-const escapeCsv = (value) => csvCell(value ?? "");
 
 function KpiCard({ label, value, hint, icon, accent, softBg, onClick }) {
   return (
@@ -637,7 +636,7 @@ export default function AdminPayments() {
       "Settled",
     ];
 
-    const lines = filteredRefunds.map((refund) => {
+    const rows = filteredRefunds.map((refund) => {
       const customer = getRefundCustomer(refund);
       const status = getRefundStatusMeta(refund);
       return [
@@ -646,35 +645,27 @@ export default function AdminPayments() {
         getRefundPaymentId(refund),
         customer.name,
         customer.contact,
-        (getRefundAmountPaise(refund) / 100).toFixed(2),
-        (Number(refund.grossPaise || 0) / 100).toFixed(2),
+        Number((getRefundAmountPaise(refund) / 100).toFixed(2)),
+        Number((Number(refund.grossPaise || 0) / 100).toFixed(2)),
         status.label,
         getRailLabel(refund.rail),
         refund.reason || "",
         Number(refund.attempts || 0),
-        refund.createdAt ? new Date(refund.createdAt).toISOString() : "",
-        refund.processedAt ? new Date(refund.processedAt).toISOString() : "",
-      ]
-        .map(escapeCsv)
-        .join(",");
+        formatCsvDate(refund.createdAt),
+        formatCsvDate(refund.processedAt),
+      ];
     });
 
-    const blob = new Blob(
-      [`${headers.map(escapeCsv).join(",")}\n${lines.join("\n")}`],
-      { type: "text/csv;charset=utf-8;" }
-    );
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `customer_refunds_${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadExcelFromGrid({
+      headers,
+      rows,
+      fileBase: "customer_refunds",
+      sheetName: "Customer Refunds",
+    });
 
     toast({
       title: "Refund ledger exported",
-      description: `${filteredRefunds.length} refund records exported to CSV.`,
+      description: `${filteredRefunds.length} refund records exported to Excel.`,
       status: "success",
       duration: 2400,
       isClosable: true,
@@ -835,9 +826,10 @@ export default function AdminPayments() {
                   borderRadius="10px"
                   leftIcon={<Icon as={FaDownload} boxSize={3} />}
                   _hover={{ bg: "whiteAlpha.200" }}
+                  isDisabled={loading || filteredRefunds.length === 0}
                   onClick={exportCsv}
                 >
-                  Export CSV
+                  Export Excel
                 </Button>
               </HStack>
             </Box>

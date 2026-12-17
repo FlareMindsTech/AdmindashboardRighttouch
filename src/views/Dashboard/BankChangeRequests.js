@@ -31,7 +31,8 @@ import CardBody from "components/Card/CardBody.js";
 import CardHeader from "components/Card/CardHeader.js";
 import { MobileCard, MobileCardActions } from "components/common/MobileCard";
 import StatusBadge from "components/common/StatusBadge";
-import { TableSkeleton } from "components/common";
+import { ExportCsvButton, TableSkeleton } from "components/common";
+import useCsvExport from "hooks/useCsvExport";
 import { listBankChangeRequests, reviewBankChangeRequest } from "api/bankChangeRequests";
 import { useAppSelector } from "store/hooks";
 import { selectRole } from "store/slices/authSlice";
@@ -65,6 +66,7 @@ function BankBox({ title, bank }) {
 
 export default function BankChangeRequests({ embedded = false }) {
   const toast = useAppToast();
+  const { exporting: exportingBankChanges, runExport: exportBankChanges } = useCsvExport();
   const userRole = useAppSelector(selectRole);
   const canReview = isOwnerRole(userRole);
   const [rows, setRows] = useState([]);
@@ -86,7 +88,7 @@ export default function BankChangeRequests({ embedded = false }) {
     if (error) {
       if (silent) return;
       setLoadError(error);
-      toast.error(error, { title: "Failed to load bank change requests", duration: 3000, isClosable: true });
+      toast.error(error, { id: "bank-change-requests-load-error", title: "Failed to load bank change requests", duration: 3000, isClosable: true });
       return;
     }
     setLoadError(null);
@@ -143,19 +145,52 @@ export default function BankChangeRequests({ embedded = false }) {
 
   const techOf = (r) => r?.technicianName || r?.technicianId || "—";
 
+  const handleExportBankChanges = () =>
+    exportBankChanges({
+      fileBase: "bank_change_requests",
+      sheetName: "Bank Change Requests",
+      load: () => ({ rows }),
+      columns: [
+        { label: "Technician ID", value: (r) => r?.technicianId || "" },
+        { label: "Technician", value: (r) => techOf(r) },
+        { label: "Mobile", value: (r) => r?.technicianMobile || "", type: "phone" },
+        {
+          label: "Current Account",
+          value: (r) => `${r?.current?.bankName || ""} ${r?.current?.accountNumberMasked || ""}`.trim() || "—",
+        },
+        {
+          label: "Requested Account",
+          value: (r) => `${r?.requested?.bankName || ""} ${r?.requested?.accountNumberMasked || ""}`.trim() || "—",
+        },
+        { label: "Requested IFSC", value: (r) => r?.requested?.ifscCode || "" },
+        { label: "Status", value: (r) => r?.status || "pending" },
+        { label: "Requested At", value: (r) => r?.requestedAt, type: "date" },
+      ],
+    });
+
+  const headerControls = (
+    <HStack spacing={2} flexWrap="wrap">
+      <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm">
+        <option value="pending">Pending</option>
+        <option value="approved">Approved</option>
+        <option value="rejected">Rejected</option>
+      </Select>
+      <ExportCsvButton
+        onClick={handleExportBankChanges}
+        isLoading={exportingBankChanges}
+        isDisabled={loading || rows.length === 0}
+        aria-label="Export bank change requests to Excel"
+      />
+      <RefreshButton isLoading={loading} onClick={fetchList} aria-label="Refresh bank change requests" />
+    </HStack>
+  );
+
   return (
     <Box pt={0}>
       <Card>
         {embedded ? (
           <Flex justify="flex-end" px={4} pt={4}>
-            <HStack>
-              <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm">
-                <option value="pending">Pending</option>
-                <option value="approved">Approved</option>
-                <option value="rejected">Rejected</option>
-              </Select>
-              <RefreshButton isLoading={loading} onClick={fetchList} aria-label="Refresh bank change requests" />
-            </HStack>
+            {headerControls}
           </Flex>
         ) : (
           <CardHeader>
@@ -166,14 +201,7 @@ export default function BankChangeRequests({ embedded = false }) {
                   Payouts stay on the current verified account until a change is approved.
                 </Text>
               </Box>
-              <HStack>
-                <Select aria-label="Status filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} maxW="200px" size="sm">
-                  <option value="pending">Pending</option>
-                  <option value="approved">Approved</option>
-                  <option value="rejected">Rejected</option>
-                </Select>
-                <RefreshButton isLoading={loading} onClick={fetchList} aria-label="Refresh bank change requests" />
-              </HStack>
+              {headerControls}
             </Flex>
           </CardHeader>
         )}

@@ -53,6 +53,7 @@ function AdminLogin() {
   const isAuthenticated = useAppSelector(selectIsAuthenticated);
   const authUser = useAppSelector(selectUser);
   const isMountedRef = useRef(true);
+  const isLoggingInRef = useRef(false);
 
   const mobileInputRef = useRef(null);
   const passwordInputRef = useRef(null);
@@ -65,6 +66,7 @@ function AdminLogin() {
 
   // If a valid Owner/Admin session is present, bypass the login screen.
   useEffect(() => {
+    if (isLoggingInRef.current) return;
     if (isPrivileged) {
       navigate(takeReturnPath() || getDefaultLandingPath(authUser), { replace: true });
     } else if (isAuthenticated) {
@@ -213,6 +215,7 @@ function AdminLogin() {
     }
 
     setLoading(true);
+    isLoggingInRef.current = true;
 
     try {
       const result = await dispatch(
@@ -223,6 +226,7 @@ function AdminLogin() {
 
       const role = normalizeRole(result?.role || result?.user?.role);
       if (!isPrivilegedRole(role)) {
+        isLoggingInRef.current = false;
         dispatch(logout());
         showErrorToast({
           title: "Access Restricted",
@@ -241,9 +245,11 @@ function AdminLogin() {
         isClosable: true,
       });
 
-      navigate(takeReturnPath() || getDefaultLandingPath(result?.user || { role }), { replace: true });
+      const targetPath = takeReturnPath() || getDefaultLandingPath(result?.user || { role });
+      navigate(targetPath, { replace: true });
 
     } catch (err) {
+      isLoggingInRef.current = false;
       if (!isMountedRef.current) return;
 
       console.error("Login error:", err);

@@ -38,6 +38,7 @@ import {
   MdReportProblem,
   MdStar,
   MdCardGiftcard,
+  MdSettings,
   MdShield,
   MdAdminPanelSettings,
 } from "react-icons/md";
@@ -142,6 +143,7 @@ const SIDEBAR_GROUPS = [
       { name: "Admin Permissions", path: "/owner/permissions", icon: MdAdminPanelSettings },
       { name: "Credentials", path: "/owner/credentials", icon: MdShield },
       { name: "Support Contacts", path: "/owner/support-contacts", icon: MdSupportAgent },
+      { name: "Settings", path: "/owner/settings", icon: MdSettings },
     ],
   },
 ];
@@ -434,7 +436,7 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
         </Flex>
       )}
 
-      {/* Navigation Groups Container with Bespoke Capsule Scrollbar */}
+      {/* Navigation Groups Container (scrollable without visible scrollbar gutter) */}
       <Box
         flex="1"
         overflowY="auto"
@@ -442,29 +444,10 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
         px={isCollapsed ? 2 : 3}
         py={3.5}
         css={{
-          scrollbarWidth: "thin",
-          scrollbarColor: "#0D9488 #F1F5F9",
-          scrollbarGutter: "stable",
+          scrollbarWidth: "none",
+          msOverflowStyle: "none",
           "&::-webkit-scrollbar": {
-            width: "7px",
-          },
-          "&::-webkit-scrollbar-track": {
-            background: "#F1F5F9",
-            borderRadius: "9999px",
-            margin: "4px 0",
-          },
-          "&::-webkit-scrollbar-thumb": {
-            background: "linear-gradient(180deg, #0D9488 0%, #14B8A6 60%, rgba(13, 148, 136, 0.25) 100%)",
-            borderRadius: "9999px",
-            border: "2px solid transparent",
-            backgroundClip: "content-box",
-            transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
-          },
-          "&::-webkit-scrollbar-thumb:hover": {
-            background: "linear-gradient(180deg, #0F766E 0%, #0D9488 70%, rgba(15, 118, 110, 0.45) 100%)",
-            border: "2px solid transparent",
-            backgroundClip: "content-box",
-            boxShadow: "0 0 8px rgba(13, 148, 136, 0.45)",
+            display: "none",
           },
         }}
       >

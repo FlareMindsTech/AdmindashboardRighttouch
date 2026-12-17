@@ -3,8 +3,8 @@ import PropTypes from "prop-types";
 import { Button } from "@chakra-ui/react";
 import { MdFileDownload } from "react-icons/md";
 
-/** "Export CSV" button used on the admin lists. */
-export default function ExportCsvButton({ onClick, isLoading = false, isDisabled = false, label = "Export CSV", ...rest }) {
+/** "Export Excel" button used on the admin lists. */
+export default function ExportCsvButton({ onClick, isLoading = false, isDisabled = false, label = "Export Excel", ...rest }) {
   return (
     <Button
       size="sm"

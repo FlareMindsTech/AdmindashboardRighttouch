@@ -36,10 +36,11 @@ function ItemFace({ item, isActive, isCollapsed, badgeCount, queueCount }) {
 
       <Box
         flex={isCollapsed ? "0 0 auto" : "1"}
-        ml={isCollapsed ? 0 : 3}
+        ml={isCollapsed ? 0 : 2.5}
+        mr={isCollapsed ? 0 : 1.5}
         w={isCollapsed ? "0px" : undefined}
-        minW={isCollapsed ? "0px" : "150px"}
-        maxW={isCollapsed ? "0px" : "180px"}
+        minW="0"
+        maxW={isCollapsed ? "0px" : "100%"}
         opacity={isCollapsed ? 0 : 1}
         transform={isCollapsed ? "translateX(-10px)" : "translateX(0)"}
         overflow="hidden"
@@ -118,11 +119,14 @@ const SidebarItem = React.forwardRef(function SidebarItem(
       as={Link}
       to={item.path}
       className="rt-side-item"
+      w="100%"
+      maxW="100%"
+      overflow="hidden"
       align="center"
       justify={justify}
       px={isCollapsed ? 2 : 3}
       py={2}
-      borderRadius="2px"
+      borderRadius="10px"
       bg={isActive ? "linear-gradient(135deg, #028A86 0%, #007A78 100%)" : "transparent"}
       color={isActive ? "white" : "gray.700"}
       data-active={isActive ? "" : undefined}

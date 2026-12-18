@@ -96,7 +96,6 @@ export const globalStyles = {
         borderRadius: "9999px",
         border: "2px solid transparent",
         backgroundClip: "content-box",
-        transition: "all 0.2s cubic-bezier(0.4, 0, 0.2, 1)",
       },
       "*::-webkit-scrollbar-thumb:vertical": {
         background: "linear-gradient(180deg, #0D9488 0%, #14B8A6 60%, rgba(13, 148, 136, 0.25) 100%)",

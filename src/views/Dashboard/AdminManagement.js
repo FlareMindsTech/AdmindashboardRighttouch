@@ -60,6 +60,8 @@ import {
   FaUnlock,
   FaMoneyBillWave,
   FaChevronDown,
+  FaMapMarkerAlt,
+  FaBroom,
 } from "react-icons/fa";
 import { freezeTechnicianPayout } from "api/wallet";
 import { getTechnicianById } from "api/technicians";
@@ -1473,6 +1475,7 @@ function AdminManagement() {
         return;
       }
       const updatedAllowed = data?.allowedDistricts || data?.result?.allowedDistricts;
+      const updatedEnabledIds = data?.enabledDistrictIds || data?.result?.enabledDistrictIds;
       toast({
         title: "District Access Granted",
         description: "Operational district coverage has been assigned.",
@@ -1480,9 +1483,15 @@ function AdminManagement() {
         duration: 3000,
         isClosable: true,
       });
-      if (updatedAllowed) {
+      if (updatedAllowed || updatedEnabledIds) {
         const patchTech = (prev) =>
-          prev && prev._id === tech._id ? { ...prev, allowedDistricts: updatedAllowed } : prev;
+          prev && prev._id === tech._id
+            ? {
+                ...prev,
+                ...(updatedAllowed ? { allowedDistricts: updatedAllowed, districts: updatedAllowed } : {}),
+                ...(updatedEnabledIds ? { enabledDistrictIds: updatedEnabledIds } : {}),
+              }
+            : prev;
         setSelectedTechnician(patchTech);
         setWorkStatusPrereqTech(patchTech);
       }
@@ -2094,10 +2103,10 @@ function AdminManagement() {
                   color={bankFilter !== "all" ? customColor : "gray.700"}
                   title={bankFilter !== "all" ? `Bank: ${bankFilter}` : "Filter by Bank Verification"}
                 >
-                  <option value="all">🏦 Bank: All</option>
-                  <option value="verified">✅ Bank Verified</option>
-                  <option value="unverified">⏳ Bank Pending</option>
-                  <option value="rejected">❌ Bank Rejected</option>
+                  <option value="all">Bank: All</option>
+                  <option value="verified">Bank Verified</option>
+                  <option value="unverified">Bank Pending</option>
+                  <option value="rejected">Bank Rejected</option>
                 </Select>
 
                 {/* 2. KYC Status Filter */}
@@ -2125,10 +2134,10 @@ function AdminManagement() {
                   color={kycFilter !== "all" ? customColor : "gray.700"}
                   title={kycFilter !== "all" ? `KYC: ${kycFilter}` : "Filter by KYC Verification"}
                 >
-                  <option value="all">🪪 KYC: All</option>
-                  <option value="verified">✅ KYC Verified</option>
-                  <option value="pending">⏳ KYC Pending</option>
-                  <option value="rejected">❌ KYC Rejected</option>
+                  <option value="all">KYC: All</option>
+                  <option value="verified">KYC Verified</option>
+                  <option value="pending">KYC Pending</option>
+                  <option value="rejected">KYC Rejected</option>
                 </Select>
 
                 {/* 3. Training Status Filter */}
@@ -2156,9 +2165,9 @@ function AdminManagement() {
                   color={trainingFilter !== "all" ? customColor : "gray.700"}
                   title={trainingFilter !== "all" ? `Training: ${trainingFilter}` : "Filter by Gate 1 Training"}
                 >
-                  <option value="all">🎓 Training: All</option>
-                  <option value="completed">✅ Completed</option>
-                  <option value="pending">⏳ Pending</option>
+                  <option value="all">Training: All</option>
+                  <option value="completed">Completed</option>
+                  <option value="pending">Pending</option>
                 </Select>
 
                 {/* 4. Work Status Filter */}
@@ -2186,11 +2195,11 @@ function AdminManagement() {
                   color={workStatusFilter !== "all" ? customColor : "gray.700"}
                   title={workStatusFilter !== "all" ? `Work Status: ${workStatusFilter}` : "Filter by Work Status"}
                 >
-                  <option value="all">⚡ Work: All</option>
-                  <option value="approved">✅ Approved</option>
-                  <option value="pending">⏳ Pending</option>
-                  <option value="trained">🎓 Trained (awaiting approval)</option>
-                  <option value="suspended">🚫 Suspended</option>
+                  <option value="all">Work: All</option>
+                  <option value="approved">Approved</option>
+                  <option value="pending">Pending</option>
+                  <option value="trained">Trained (awaiting approval)</option>
+                  <option value="suspended">Suspended</option>
                 </Select>
 
                 {/* 5. Coverage Area Filter */}
@@ -2219,9 +2228,9 @@ function AdminManagement() {
                   color={districtCategory !== "all" ? customColor : "gray.700"}
                   title={districtCategory !== "all" ? `Coverage: ${districtCategory}` : "Filter by Coverage Area"}
                 >
-                  <option value="all">📍 Coverage: All</option>
-                  <option value="created">✅ Approved ({createdDistrictTechCount})</option>
-                  <option value="non_created">⚠️ Pending ({nonCreatedDistrictTechCount})</option>
+                  <option value="all">Coverage: All</option>
+                  <option value="created">Approved ({createdDistrictTechCount})</option>
+                  <option value="non_created">Pending ({nonCreatedDistrictTechCount})</option>
                 </Select>
 
                 {/* 6. District-Wise Technicians Filter */}
@@ -2249,12 +2258,12 @@ function AdminManagement() {
                   color={districtFilter !== "all" ? customColor : "gray.700"}
                   title={districtFilter !== "all" ? `District: ${districtFilter}` : "Filter by Specific District"}
                 >
-                  <option value="all">🏙️ District: All</option>
+                  <option value="all">District: All</option>
                   {createdDistrictsList.map((d) => {
                     const cleanName = (d.name || "").replace(/\s+Operational\s+Range$/i, "");
                     return (
                       <option key={d.id || d.name} value={d.name} title={d.name}>
-                        📍 {cleanName} {d.count > 0 ? `(${d.count})` : ""}
+                        {cleanName} {d.count > 0 ? `(${d.count})` : ""}
                       </option>
                     );
                   })}
@@ -2423,7 +2432,7 @@ function AdminManagement() {
                                 alignSelf="flex-start"
                                 lineHeight="normal"
                               >
-                                <Text as="span" flexShrink={0}>📍</Text>
+                                <Icon as={FaMapMarkerAlt} boxSize="10px" flexShrink={0} />
                                 <Text as="span" isTruncated maxW="160px">
                                   {cleanName || district.name}
                                 </Text>
@@ -2587,8 +2596,8 @@ function AdminManagement() {
                           </Text>
                           {isFrozen && (
                             <Tooltip label={`Payouts Frozen: ${tech.payoutBlockedReason || "Administrative hold"}`}>
-                              <Badge colorScheme="red" variant="solid" fontSize="3xs" px={1} borderRadius="sm">
-                                🔒
+                              <Badge colorScheme="red" variant="solid" fontSize="3xs" px={1.5} py={0.5} borderRadius="sm" display="inline-flex" alignItems="center">
+                                <Icon as={FaLock} boxSize="9px" />
                               </Badge>
                             </Tooltip>
                           )}
@@ -2847,9 +2856,12 @@ function AdminManagement() {
           <CardHeader p="16px" pb="8px">
             <Flex justify="space-between" align="center" wrap="wrap" gap={2}>
               <Box>
-                <Heading size="sm" color="gray.800">
-                  🧹 Orphaned KYC Records
-                </Heading>
+                <HStack spacing={2}>
+                  <Icon as={FaBroom} color={customColor} boxSize={4} />
+                  <Heading size="sm" color="gray.800">
+                    Orphaned KYC Records
+                  </Heading>
+                </HStack>
               </Box>
               <HStack spacing={2}>
                 <Button

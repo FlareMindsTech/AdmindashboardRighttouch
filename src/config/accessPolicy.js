@@ -10,6 +10,7 @@ export const OWNER_ONLY_PATHS = Object.freeze([
   "/service-management",
   "/finance-tracking",
   "/technician-payouts",
+  "/penalty-management",
   "/commission-management",
   "/admin-payments",
   "/rewards",
@@ -45,7 +46,7 @@ export const ADMIN_PERMISSION_MODULES = Object.freeze([
     label: "Technician Management",
     description:
       "Manage technicians, KYC/bank verification, training, base location, district coverage, and work status inside assigned districts.",
-    paths: ["/admin-management", "/technician-care", "/skill-requests"],
+    paths: ["/admin-management", "/skill-requests"],
     actions: [
       {
         key: "view",

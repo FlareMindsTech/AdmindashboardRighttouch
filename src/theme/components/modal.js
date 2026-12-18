@@ -3,13 +3,14 @@ export const modalStyles = {
     Modal: {
       baseStyle: {
         overlay: {
-          bg: "blackAlpha.700",
-          backdropFilter: "blur(6px)",
+          bg: "blackAlpha.600",
+          backdropFilter: "none",
         },
         dialog: {
           borderRadius: "10px",
           boxShadow: "2xl",
           bg: "white",
+          willChange: "transform, opacity",
         },
         header: {
           fontWeight: "800",
@@ -36,6 +37,18 @@ export const modalStyles = {
           right: 3,
           borderRadius: "full",
           _hover: { bg: "blackAlpha.50" },
+        },
+      },
+    },
+    Drawer: {
+      baseStyle: {
+        overlay: {
+          bg: "blackAlpha.600",
+          backdropFilter: "none",
+        },
+        dialog: {
+          willChange: "transform",
+          transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
         },
       },
     },

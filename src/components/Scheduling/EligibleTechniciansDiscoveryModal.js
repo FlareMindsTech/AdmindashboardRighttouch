@@ -112,11 +112,21 @@ export default function EligibleTechniciansDiscoveryModal({
         return;
       }
 
-      const normalized = normalizeEligibleTechniciansResponse(data, "", {
+      const currentTechId =
+        techInfo?.technicianId ||
+        booking?.technicianId?._id ||
+        booking?.technicianId ||
+        "";
+      const normalized = normalizeEligibleTechniciansResponse(data, currentTechId, {
         radiusOnly: false,
       });
+      const eligibleRaw = (normalized.eligible || []).filter((t) => {
+        const tId = String(t.technicianId || t._id || t.id || "");
+        if (currentTechId && tId === String(currentTechId)) return false;
+        return isInstant ? isTechnicianWithinRadius(t) : true;
+      });
       setDiscoveryData({
-        eligible: (normalized.eligible || []).filter(isTechnicianWithinRadius),
+        eligible: eligibleRaw,
         ineligible: normalized.ineligible || [],
       });
     } catch (err) {
@@ -341,39 +351,6 @@ export default function EligibleTechniciansDiscoveryModal({
         <ModalCloseButton top={4} right={4} />
 
         <ModalBody pt={1} pb={4}>
-          {/* Booking Context Banner */}
-          <Box
-            p={3}
-            mb={4}
-            borderRadius="10px"
-            bg={isDark ? "gray.800" : "gray.50"}
-            border="1px solid"
-            borderColor={isDark ? "gray.700" : "gray.200"}
-          >
-            <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3} fontSize="xs">
-              <HStack align="flex-start" spacing={2}>
-                <Icon as={FaCalendarAlt} color="purple.600" mt={0.5} />
-                <Box>
-                  <Text fontWeight="700" color={isDark ? "gray.300" : "gray.700"}>
-                    {slotLabel}
-                  </Text>
-                  <Text color="gray.500">{scheduledDate}</Text>
-                </Box>
-              </HStack>
-              <HStack align="flex-start" spacing={2}>
-                <Icon as={FaMapMarkerAlt} color="teal.600" mt={0.5} />
-                <Box>
-                  <Text fontWeight="700" color={isDark ? "gray.300" : "gray.700"}>
-                    {customerName} • {customerPhone}
-                  </Text>
-                  <Text color="gray.500" noOfLines={1} title={address}>
-                    {address || "Address unavailable"}
-                  </Text>
-                </Box>
-              </HStack>
-            </SimpleGrid>
-          </Box>
-
           {isBlockedClosed && (
             <Alert status="warning" borderRadius="10px" mb={3} fontSize="xs">
               <AlertIcon />
@@ -447,20 +424,6 @@ export default function EligibleTechniciansDiscoveryModal({
                 <strong>Live GPS &amp; Online check enforced:</strong> For instant bookings, only technicians who are online with a fresh GPS ping and no active job can be assigned.
               </Text>
             </Alert>
-          )}
-
-          {!isBlockedClosed && (
-            <Box mb={3}>
-              <Input
-                size="sm"
-                placeholder="Optional note for audit trail (e.g., Closest verified tech for urgent slot)..."
-                value={assignReason}
-                onChange={(e) => setAssignReason(e.target.value)}
-                borderRadius="8px"
-                bg={isDark ? "gray.800" : "white"}
-                fontSize="xs"
-              />
-            </Box>
           )}
 
           {/* Discovery Tabs */}
@@ -607,11 +570,6 @@ export default function EligibleTechniciansDiscoveryModal({
                       {tech.activeJobsCount ?? tech.committedJobsCount} jobs committed
                     </Text>
                   </HStack>
-                )}
-                {tech.locationUpdatedAt && (
-                  <Text fontSize="2xs" color="gray.500">
-                    GPS: {formatFriendlyRelativeTime(tech.locationUpdatedAt)}
-                  </Text>
                 )}
               </HStack>
                             </Box>

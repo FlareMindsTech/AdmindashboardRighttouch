@@ -78,7 +78,7 @@ describe("accessPolicy", () => {
     expect(canAccessPath(dispatchLead, "/owner/user-management")).toBe(true);
     expect(canAccessPath(dispatchLead, "/owner/complaints")).toBe(false);
     expect(canAccessPath(dispatchLead, "/owner/admin-management")).toBe(false);
-    expect(canAccessPath(dispatchLead, "/owner/technician-care")).toBe(false);
+    expect(canAccessPath(dispatchLead, "/owner/penalty-management")).toBe(false);
     expect(canAccessPath(dispatchLead, "/owner/profile")).toBe(true);
     // Insights follows the dashboard screen permission.
     expect(canAccessPath(dispatchLead, "/owner/insights")).toBe(true);
@@ -91,12 +91,12 @@ describe("accessPolicy", () => {
         technicians: { enabled: true, actions: ["view"] },
       },
     };
-    expect(canAccessPath(techCareAdmin, "/technician-care")).toBe(true);
-    expect(canAccessPath(techCareAdmin, "/owner/technician-care")).toBe(true);
+    expect(canAccessPath(techCareAdmin, "/admin-management")).toBe(true);
+    expect(canAccessPath(techCareAdmin, "/owner/admin-management")).toBe(true);
     expect(canAccessPath(techCareAdmin, "/owner/skill-requests")).toBe(true);
     expect(canAccessPath(techCareAdmin, "/owner/insights")).toBe(false);
-    expect(canAccessPath("owner", "/owner/technician-care")).toBe(true);
-    expect(canAccessPath("admin", "/owner/technician-care")).toBe(true);
+    expect(canAccessPath("owner", "/owner/penalty-management")).toBe(true);
+    expect(canAccessPath("admin", "/owner/penalty-management")).toBe(false);
 
     expect(hasActionPermission(dispatchLead, "scheduling", "assign_dispatch")).toBe(true);
     expect(hasActionPermission(dispatchLead, "technicians", "manage_work_status")).toBe(false);

@@ -338,7 +338,7 @@ export default function SchedulingOps() {
   }, [location.search]);
   const [bookingScope, setBookingScope] = useState("needs_action"); // 'needs_action' | 'history'
   const [bookingStatusFilter, setBookingStatusFilter] = useState("ALL");
-  const [bookingTypeFilter, setBookingTypeFilter] = useState("ALL");
+  const [bookingTypeFilter, setBookingTypeFilter] = useState("INSTANT");
   const [bookingDistrictFilter, setBookingDistrictFilter] = useState("ALL");
   const [bookingFromDate, setBookingFromDate] = useState("");
   const [bookingToDate, setBookingToDate] = useState("");
@@ -978,7 +978,7 @@ export default function SchedulingOps() {
   const clearFilters = () => {
     setBookingSearch("");
     setBookingStatusFilter("ALL");
-    setBookingTypeFilter("ALL");
+    setBookingTypeFilter("INSTANT");
     setBookingDistrictFilter("ALL");
     setBookingFromDate("");
     setBookingToDate("");
@@ -1312,42 +1312,7 @@ export default function SchedulingOps() {
         </Alert>
       )}
 
-      {/* Clean 4-Card Summary Strip (hover for detail) */}
-      <SimpleGrid columns={{ base: 2, xl: 4 }} spacing={3} mb={4}>
-        {summaryCards.map((card) => {
-          const isSelected = activeMainTab === card.tab;
-          return (
-            <Tooltip key={card.label} label={card.tooltip} hasArrow placement="top">
-              <Box>
-                <KpiCard
-                  title={card.label}
-                  value={card.value}
-                  icon={card.icon}
-                  iconBg={card.iconBg}
-                  iconColor={card.iconColor}
-                  isLoading={overviewLoading}
-                  cursor="pointer"
-                  onClick={() =>
-                    card.onSelect ? card.onSelect() : setActiveMainTab(card.tab)
-                  }
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
-                      event.preventDefault();
-                      if (card.onSelect) card.onSelect();
-                      else setActiveMainTab(card.tab);
-                    }
-                  }}
-                  borderColor={isSelected ? (isDark ? "teal.400" : "teal.500") : undefined}
-                  boxShadow={isSelected ? "md" : undefined}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Switch to ${card.label} tab`}
-                />
-              </Box>
-            </Tooltip>
-          );
-        })}
-      </SimpleGrid>
+      {/* Summary strip removed per Scheduling & Dispatch cleanup */}
 
       <Card
         bg={isDark ? "gray.800" : "white"}
@@ -1502,44 +1467,9 @@ export default function SchedulingOps() {
                       </Button>
                     </HStack>
 
-                    <HStack
-                      spacing={1}
-                      p={0.5}
-                      borderRadius="8px"
-                      bg={isDark ? "gray.800" : "white"}
-                      border="1px solid"
-                      borderColor={isDark ? "gray.700" : "gray.200"}
-                      flexShrink={0}
-                    >
-                      {[
-                        { id: "ALL", label: "All" },
-                        { id: "INSTANT", label: "Instant" },
-                        { id: "SCHEDULED", label: "Scheduled" },
-                      ].map((opt) => (
-                        <Button
-                          key={opt.id}
-                          size="xs"
-                          variant={bookingTypeFilter === opt.id ? "solid" : "ghost"}
-                          colorScheme={
-                            bookingTypeFilter === opt.id
-                              ? opt.id === "INSTANT"
-                                ? "cyan"
-                                : opt.id === "SCHEDULED"
-                                ? "purple"
-                                : "teal"
-                              : "gray"
-                          }
-                          borderRadius="6px"
-                          fontWeight="700"
-                          onClick={() => {
-                            setBookingTypeFilter(opt.id);
-                            setBookingPage(1);
-                          }}
-                        >
-                          {opt.label}
-                        </Button>
-                      ))}
-                    </HStack>
+                    <Badge colorScheme="cyan" variant="subtle" px={2.5} py={1} borderRadius="full" fontSize="xs">
+                      Instant Bookings Only
+                    </Badge>
 
                     <InputGroup size="sm" minW={{ base: "100%", md: "220px" }} flex="1">
                       <InputLeftElement pointerEvents="none">

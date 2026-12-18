@@ -144,6 +144,7 @@ export default function BankChangeRequests({ embedded = false }) {
   };
 
   const techOf = (r) => r?.technicianName || r?.technicianId || "—";
+  const isReadOnlyTarget = Boolean(target && target.status !== "pending");
 
   const handleExportBankChanges = () =>
     exportBankChanges({
@@ -218,10 +219,11 @@ export default function BankChangeRequests({ embedded = false }) {
                 <Table variant="simple" size="sm">
                   <Thead>
                     <Tr>
-                      <Th>Technician</Th>
+                      <Th>Requester (Technician)</Th>
                       <Th>Current account</Th>
                       <Th>Requested account</Th>
                       <Th>Requested</Th>
+                      <Th>Reviewed By</Th>
                       <Th>Status</Th>
                       <Th>Actions</Th>
                     </Tr>
@@ -230,17 +232,35 @@ export default function BankChangeRequests({ embedded = false }) {
                     {rows.map((r) => (
                       <Tr key={r.technicianId}>
                         <Td>
-                          {techOf(r)}
-                          {r.technicianMobile ? <Text fontSize="xs" color="gray.500">{r.technicianMobile}</Text> : null}
+                          <Text fontSize="sm" fontWeight="600">{techOf(r)}</Text>
+                          <Text fontSize="xs" color="gray.500">
+                            {[r.technicianMobile, r.technicianEmail].filter(Boolean).join(" • ") || "—"}
+                          </Text>
                         </Td>
                         <Td fontSize="sm">{r.current?.bankName || "—"} {r.current?.accountNumberMasked || ""}</Td>
                         <Td fontSize="sm">{r.requested?.bankName || "—"} {r.requested?.accountNumberMasked || ""}</Td>
                         <Td fontSize="xs">{fmtDate(r.requestedAt)}</Td>
+                        <Td>
+                          {r.status === "pending" ? (
+                            <Text fontSize="xs" color="gray.400">Pending review</Text>
+                          ) : (
+                            <Box>
+                              <Text fontSize="xs" fontWeight="600">{r.reviewedByName || r.reviewedBy || "Owner"}</Text>
+                              <Text fontSize="2xs" color="gray.500">{fmtDate(r.reviewedAt)}</Text>
+                            </Box>
+                          )}
+                        </Td>
                         <Td><StatusBadge colorScheme={statusColor(r.status)} label={r.status} variant="subtle" /></Td>
                         <Td>
-                          <Button size="xs" variant="brand" isDisabled={!canReview || r.status !== "pending"} onClick={() => openReview(r)}>
-                            Review
-                          </Button>
+                          {r.status === "pending" ? (
+                            <Button size="xs" variant="brand" isDisabled={!canReview} onClick={() => openReview(r)}>
+                              Review
+                            </Button>
+                          ) : (
+                            <Button size="xs" variant="outline" colorScheme="teal" onClick={() => openReview(r)}>
+                              View
+                            </Button>
+                          )}
                         </Td>
                       </Tr>
                     ))}
@@ -251,9 +271,13 @@ export default function BankChangeRequests({ embedded = false }) {
                 {rows.map((r) => (
                   <MobileCard key={r.technicianId} title={techOf(r)} subtitle={`${r.requested?.bankName || ""} ${r.requested?.accountNumberMasked || ""}`}>
                     <StatusBadge colorScheme={statusColor(r.status)} label={r.status} variant="subtle" />
-                    {canReview && r.status === "pending" && (
-                      <MobileCardActions actions={[{ label: "Review", colorScheme: "teal", onClick: () => openReview(r) }]} />
-                    )}
+                    <MobileCardActions
+                      actions={[
+                        r.status === "pending" && canReview
+                          ? { label: "Review", colorScheme: "teal", onClick: () => openReview(r) }
+                          : { label: "View Details", colorScheme: "gray", onClick: () => openReview(r) },
+                      ]}
+                    />
                   </MobileCard>
                 ))}
               </Box>
@@ -265,33 +289,51 @@ export default function BankChangeRequests({ embedded = false }) {
       <AppModal
         isOpen={Boolean(target)}
         onClose={() => setTarget(null)}
-        title="Review bank change"
+        title={isReadOnlyTarget ? "Bank change request details" : "Review bank change"}
         size="lg"
-        primaryAction={{ label: "Submit", onClick: submitReview, isLoading: submitting, colorScheme: "teal" }}
-        secondaryAction={{ label: "Cancel", onClick: () => setTarget(null) }}
+        primaryAction={
+          isReadOnlyTarget
+            ? undefined
+            : { label: "Submit", onClick: submitReview, isLoading: submitting, colorScheme: "teal" }
+        }
+        secondaryAction={{ label: isReadOnlyTarget ? "Close" : "Cancel", onClick: () => setTarget(null) }}
       >
         {target && (
           <>
-            <Text mb={3} fontSize="sm">
-              <b>Technician:</b> {techOf(target)}{target.technicianMobile ? ` (${target.technicianMobile})` : ""}
-            </Text>
+            <Box mb={3} fontSize="sm">
+              <Text><b>Requester:</b> {techOf(target)}{target.technicianMobile ? ` (${target.technicianMobile})` : ""}</Text>
+              {target.technicianEmail && <Text><b>Email:</b> {target.technicianEmail}</Text>}
+              <Text><b>Requested At:</b> {fmtDate(target.requestedAt)}</Text>
+              {isReadOnlyTarget && (
+                <>
+                  <Text><b>Status:</b> {target.status}</Text>
+                  <Text><b>Reviewed By:</b> {target.reviewedByName || target.reviewedBy || "Owner"}{target.reviewedByEmail ? ` (${target.reviewedByEmail})` : ""}</Text>
+                  <Text><b>Reviewed At:</b> {fmtDate(target.reviewedAt)}</Text>
+                  {target.rejectionReason && <Text><b>Rejection Reason:</b> {target.rejectionReason}</Text>}
+                </>
+              )}
+            </Box>
             <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3} mb={4}>
-              <BankBox title="Current (verified)" bank={target.current} />
+              <BankBox title={target.status === "approved" ? "Previous verified account" : "Current (verified)"} bank={target.current} />
               <BankBox title="Requested" bank={target.requested} />
             </SimpleGrid>
           </>
         )}
-        <FormControl mb={3}>
-          <FormLabel>Decision</FormLabel>
-          <Select value={decision} onChange={(e) => setDecision(e.target.value)}>
-            <option value="approve">Approve: payouts move to the new account</option>
-            <option value="reject">Reject: keep the current account</option>
-          </Select>
-        </FormControl>
-        <FormControl>
-          <FormLabel>Reason {decision === "reject" ? "(required)" : "(optional)"}</FormLabel>
-          <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Shown to the technician when rejected" />
-        </FormControl>
+        {!isReadOnlyTarget && (
+          <>
+            <FormControl mb={3}>
+              <FormLabel>Decision</FormLabel>
+              <Select value={decision} onChange={(e) => setDecision(e.target.value)}>
+                <option value="approve">Approve: payouts move to the new account</option>
+                <option value="reject">Reject: keep the current account</option>
+              </Select>
+            </FormControl>
+            <FormControl>
+              <FormLabel>Reason {decision === "reject" ? "(required)" : "(optional)"}</FormLabel>
+              <Textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Shown to the technician when rejected" />
+            </FormControl>
+          </>
+        )}
       </AppModal>
     </Box>
   );

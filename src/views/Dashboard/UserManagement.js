@@ -48,6 +48,9 @@ import {
   FaTimes,
   FaUndo,
   FaCalendarAlt,
+  FaPhoneAlt,
+  FaMapMarkerAlt,
+  FaBolt,
 } from "react-icons/fa";
 import {
   getAllCurrentTechJob,
@@ -200,10 +203,14 @@ const UserMobileCard = React.memo(({
       </Flex>
 
       <HStack spacing={2} mb={2.5} fontSize="2xs" color="gray.600" flexWrap="wrap">
-        <Text fontFamily="mono" fontWeight="medium">📞 {maskPhone(userPhone)}</Text>
+        <HStack spacing={1}>
+          <Icon as={FaPhoneAlt} boxSize="10px" color="teal.600" />
+          <Text fontFamily="mono" fontWeight="medium">{maskPhone(userPhone)}</Text>
+        </HStack>
         {user.primaryCity && (
-          <Badge colorScheme="teal" variant="subtle" fontSize="3xs" px={1.5} py={0.2} borderRadius="md">
-            📍 {user.primaryCity}
+          <Badge colorScheme="teal" variant="subtle" fontSize="3xs" px={1.5} py={0.2} borderRadius="md" display="inline-flex" alignItems="center" gap={1}>
+            <Icon as={FaMapMarkerAlt} boxSize="9px" />
+            <Text as="span">{user.primaryCity}</Text>
           </Badge>
         )}
       </HStack>
@@ -214,8 +221,9 @@ const UserMobileCard = React.memo(({
             {user.bookingCount} {user.bookingCount === 1 ? "Booking" : "Bookings"}
           </Badge>
           {user.hasActiveJob && (
-            <Badge colorScheme="purple" fontSize="3xs" px={1.5} py={0.2} borderRadius="full">
-              ⚡ Active
+            <Badge colorScheme="purple" fontSize="3xs" px={1.5} py={0.2} borderRadius="full" display="inline-flex" alignItems="center" gap={1}>
+              <Icon as={FaBolt} boxSize="8px" />
+              <Text as="span">Active</Text>
             </Badge>
           )}
         </HStack>
@@ -795,8 +803,9 @@ export default function UserManagement() {
               gap={2}
             >
               <HStack spacing={2}>
+                <Icon as={FaUsers} color={customColor} boxSize={4} />
                 <Heading size="sm" color="gray.800">
-                  👥 Customer Accounts
+                  Customer Accounts
                 </Heading>
                 <Badge colorScheme="teal" variant="subtle" fontSize="xs" px={2} py={0.5} borderRadius="full">
                   {filteredData.length} {filteredData.length === 1 ? "Customer" : "Customers"}
@@ -880,10 +889,10 @@ export default function UserManagement() {
                 fontWeight={statusFilter !== "all" ? "bold" : "normal"}
                 color={statusFilter !== "all" ? customColor : "gray.700"}
               >
-                <option value="all">⚡ Status: All</option>
-                <option value="active">✅ Active Accounts</option>
-                <option value="inactive">🚫 Inactive / Suspended</option>
-                <option value="blocked">⛔ Blocked</option>
+                <option value="all">Status: All</option>
+                <option value="active">Active Accounts</option>
+                <option value="inactive">Inactive / Suspended</option>
+                <option value="blocked">Blocked</option>
               </Select>
 
               {/* 3. Service Activity */}
@@ -902,10 +911,10 @@ export default function UserManagement() {
                 fontWeight={activityFilter !== "all" ? "bold" : "normal"}
                 color={activityFilter !== "all" ? customColor : "gray.700"}
               >
-                <option value="all">📅 Orders: All</option>
-                <option value="active_jobs">⚡ Has Active Orders</option>
-                <option value="completed">✅ Completed Orders</option>
-                <option value="no_bookings">⚪ Zero Bookings</option>
+                <option value="all">Orders: All</option>
+                <option value="active_jobs">Has Active Orders</option>
+                <option value="completed">Completed Orders</option>
+                <option value="no_bookings">Zero Bookings</option>
               </Select>
 
               {/* 4. Technician Allocation */}
@@ -924,9 +933,9 @@ export default function UserManagement() {
                 fontWeight={techFilter !== "all" ? "bold" : "normal"}
                 color={techFilter !== "all" ? customColor : "gray.700"}
               >
-                <option value="all">🛠️ Tech: All</option>
-                <option value="assigned">👤 Tech Assigned</option>
-                <option value="unassigned">⚪ Unassigned / Pool</option>
+                <option value="all">Tech: All</option>
+                <option value="assigned">Tech Assigned</option>
+                <option value="unassigned">Unassigned / Pool</option>
               </Select>
 
               {/* 5. City Filter */}
@@ -945,10 +954,10 @@ export default function UserManagement() {
                 fontWeight={cityFilter !== "all" ? "bold" : "normal"}
                 color={cityFilter !== "all" ? customColor : "gray.700"}
               >
-                <option value="all">📍 City: All ({availableCities.length})</option>
+                <option value="all">City: All ({availableCities.length})</option>
                 {availableCities.map((c) => (
                   <option key={c.key} value={c.name}>
-                    📍 {c.name} ({c.count})
+                    {c.name} ({c.count})
                   </option>
                 ))}
               </Select>
@@ -969,10 +978,10 @@ export default function UserManagement() {
                 fontWeight={sortBy !== "newest" ? "bold" : "normal"}
                 color={sortBy !== "newest" ? customColor : "gray.700"}
               >
-                <option value="newest">↕️ Sort: Newest First</option>
-                <option value="name_asc">↕️ Name (A to Z)</option>
-                <option value="bookings_desc">↕️ Most Bookings</option>
-                <option value="spend_desc">↕️ Highest Spend (LTV)</option>
+                <option value="newest">Sort: Newest First</option>
+                <option value="name_asc">Name (A to Z)</option>
+                <option value="bookings_desc">Most Bookings</option>
+                <option value="spend_desc">Highest Spend (LTV)</option>
               </Select>
             </SimpleGrid>
           </CardHeader>
@@ -1054,8 +1063,9 @@ export default function UserManagement() {
                                 {maskPhone(phone)}
                               </Text>
                               {city ? (
-                                <Badge colorScheme="teal" variant="subtle" fontSize="3xs" px={1.5} py={0.2} borderRadius="md" mt={0.5}>
-                                  📍 {city}
+                                <Badge colorScheme="teal" variant="subtle" fontSize="3xs" px={1.5} py={0.2} borderRadius="md" mt={0.5} display="inline-flex" alignItems="center" gap={1}>
+                                  <Icon as={FaMapMarkerAlt} boxSize="9px" />
+                                  <Text as="span">{city}</Text>
                                 </Badge>
                               ) : (
                                 <Text fontSize="3xs" color="gray.500" mt={0.5}>
@@ -1091,8 +1101,9 @@ export default function UserManagement() {
                               {user.bookingCount || 0} {user.bookingCount === 1 ? "Booking" : "Bookings"}
                             </Badge>
                             {user.hasActiveJob && (
-                              <Badge colorScheme="purple" fontSize="3xs" px={1.5} py={0.2} borderRadius="full">
-                                ⚡ Active Order
+                              <Badge colorScheme="purple" fontSize="3xs" px={1.5} py={0.2} borderRadius="full" display="inline-flex" alignItems="center" gap={1}>
+                                <Icon as={FaBolt} boxSize="8px" />
+                                <Text as="span">Active Order</Text>
                               </Badge>
                             )}
                           </VStack>

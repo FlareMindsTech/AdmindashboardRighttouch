@@ -221,8 +221,8 @@ export default function RefundDetailsDrawer({
 
   return (
     <Drawer isOpen={isOpen} placement="right" size="md" onClose={onClose}>
-      <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.500" />
-      <DrawerContent borderLeftRadius="20px" overflow="hidden">
+      <DrawerOverlay bg="blackAlpha.500" />
+      <DrawerContent borderLeftRadius="20px" overflow="hidden" willChange="transform">
         <DrawerHeader
           px={6}
           py={5}

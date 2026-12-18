@@ -118,8 +118,9 @@ export default function PaymentDetailsDrawer({
 
   return (
     <Drawer isOpen={isOpen} placement="right" size="md" onClose={onClose}>
-      <DrawerOverlay backdropFilter="blur(3px)" />
+      <DrawerOverlay bg="blackAlpha.600" />
       <DrawerContent
+        willChange="transform"
         bg={isDark ? "gray.900" : "white"}
         color={isDark ? "white" : "gray.800"}
       >

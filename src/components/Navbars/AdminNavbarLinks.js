@@ -9,9 +9,11 @@ import {
   PopoverContent,
   PopoverHeader,
   PopoverBody,
+  IconButton,
   Badge,
   VStack,
   HStack,
+  Skeleton,
   Menu,
   MenuButton,
   MenuList,
@@ -24,6 +26,7 @@ import {
 import { useAppToast } from "components/feedback";
 import { NavLink, useNavigate } from "react-router-dom";
 import { ChevronDownIcon } from "@chakra-ui/icons";
+import { FaBell } from "react-icons/fa";
 import { MdPerson, MdLogout, MdSettings, MdShield, MdPhone, MdAdminPanelSettings, MdLocationCity } from "react-icons/md";
 import ConfirmActionModal from "components/common/ConfirmActionModal";
 import LiveSocketBadge from "components/common/LiveSocketBadge";
@@ -41,6 +44,14 @@ import {
   isOwnerRole,
   normalizeRole,
 } from "config/accessPolicy";
+import {
+  fetchInboxList,
+  markInboxRead as markInboxReadThunk,
+  markAllInboxRead as markAllInboxReadThunk,
+  selectInbox,
+  selectInboxUnreadCount,
+  selectInboxLoading,
+} from "store/slices/notificationsSlice";
 
 const BRAND_TEAL = "#0F766E";
 
@@ -57,8 +68,38 @@ export default function AdminNavbarLinks() {
   const assignedDistricts = isAdmin ? getAdminAssignedDistricts(user) : [];
   const roleLabel = isOwner ? "Owner" : isAdmin ? "Admin" : "Account";
 
+  const unreadCount = useAppSelector(selectInboxUnreadCount);
+  const notifications = useAppSelector(selectInbox);
+  const notificationsLoading = useAppSelector(selectInboxLoading);
+
   const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const [logoutLoading, setLogoutLoading] = useState(false);
+
+  const fetchNotificationsList = () => {
+    dispatch(fetchInboxList());
+  };
+
+  const handleMarkRead = async (id) => {
+    try {
+      await dispatch(markInboxReadThunk(id)).unwrap();
+    } catch (err) {
+      toast.error(err, { title: "Error", description: "Failed to mark notification read", duration: 2000 });
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await dispatch(markAllInboxReadThunk()).unwrap();
+      toast({
+        title: "All caught up",
+        description: "All notifications marked as read.",
+        status: "success",
+        duration: 2000,
+      });
+    } catch (err) {
+      toast.error(err, { title: "Error", description: "Failed to mark all as read", duration: 2000 });
+    }
+  };
 
   const handleConfirmLogout = async () => {
     setLogoutLoading(true);
@@ -238,6 +279,128 @@ export default function AdminNavbarLinks() {
           </PopoverContent>
         </Popover>
       )}
+
+      {/* Notifications Hub */}
+      <Popover placement="bottom-end" onOpen={fetchNotificationsList} isLazy>
+        <Box position="relative">
+          <PopoverTrigger>
+            <IconButton
+              aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+              icon={<Icon as={FaBell} boxSize="17px" color="white" />}
+              variant="outline"
+              size="sm"
+              w="36px"
+              h="36px"
+              borderRadius="10px"
+              bg={btnBg}
+              borderColor={btnBorder}
+              _hover={{ bg: hoverBg, borderColor: "whiteAlpha.400" }}
+              _active={{ bg: "whiteAlpha.400" }}
+              transition="all 0.15s ease"
+            />
+          </PopoverTrigger>
+          {unreadCount > 0 && (
+            <Badge
+              aria-hidden="true"
+              pointerEvents="none"
+              bg="#EF4444"
+              color="white"
+              borderRadius="full"
+              position="absolute"
+              top="-4px"
+              right="-4px"
+              fontSize="3xs"
+              px={1.5}
+              py={0.2}
+              boxShadow="0 0 0 2px #007474"
+            >
+              {unreadCount > 99 ? "99+" : unreadCount}
+            </Badge>
+          )}
+        </Box>
+
+        <PopoverContent
+          borderRadius="12px"
+          boxShadow="xl"
+          border="1px solid"
+          borderColor="gray.200"
+          bg="white"
+          backgroundColor="#ffffff !important"
+          w="340px"
+          zIndex={1500}
+        >
+          <PopoverHeader borderBottom="1px solid" borderColor="gray.100" py={3} px={4}>
+            <Flex justify="space-between" align="center">
+              <HStack spacing={2}>
+                <Text fontWeight="700" fontSize="xs" color="gray.800">
+                  Notifications
+                </Text>
+                {unreadCount > 0 && (
+                  <Badge colorScheme="teal" borderRadius="full" fontSize="3xs" px={2}>
+                    {unreadCount} new
+                  </Badge>
+                )}
+              </HStack>
+              {unreadCount > 0 && (
+                <Button size="xs" colorScheme="teal" variant="ghost" fontSize="3xs" onClick={handleMarkAllRead}>
+                  Mark all read
+                </Button>
+              )}
+            </Flex>
+          </PopoverHeader>
+
+          <PopoverBody maxH="320px" overflowY="auto" p={2}>
+            {notificationsLoading ? (
+              <VStack spacing={2} p={1}>
+                <Skeleton height="36px" width="100%" borderRadius="8px" />
+                <Skeleton height="36px" width="100%" borderRadius="8px" />
+                <Skeleton height="36px" width="100%" borderRadius="8px" />
+              </VStack>
+            ) : notifications.length > 0 ? (
+              <VStack align="stretch" spacing={2}>
+                {notifications.map((item) => {
+                  const id = item._id || item.id;
+                  const isRead = item.isRead || item.read;
+                  return (
+                    <Box
+                      key={id}
+                      p={3}
+                      bg={isRead ? "gray.50" : "teal.50"}
+                      borderRadius="8px"
+                      borderLeft="3px solid"
+                      borderLeftColor={isRead ? "gray.300" : BRAND_TEAL}
+                      cursor="pointer"
+                      onClick={() => !isRead && handleMarkRead(id)}
+                      _hover={{ bg: isRead ? "gray.100" : "teal.100" }}
+                      transition="background 0.15s"
+                    >
+                      <Flex justify="space-between" align="start" mb={1}>
+                        <Text fontWeight={isRead ? "500" : "700"} fontSize="xs" color="gray.800" noOfLines={1}>
+                          {item.title || "Notification"}
+                        </Text>
+                        <Text fontSize="3xs" color="gray.500" flexShrink={0} ml={2}>
+                          {item.createdAt
+                            ? new Date(item.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+                            : ""}
+                        </Text>
+                      </Flex>
+                      <Text fontSize="2xs" color="gray.500" noOfLines={2}>
+                        {item.message || item.body || item.content || ""}
+                      </Text>
+                    </Box>
+                  );
+                })}
+              </VStack>
+            ) : (
+              <Box textAlign="center" py={8}>
+                <Text fontSize="xs" color="gray.500">
+                  All caught up! No new notifications.
+                </Text>
+              </Box>
+            )}
+          </PopoverBody>
+        </PopoverContent>
+      </Popover>
 
       {/* User Profile Capsule */}
       <Menu placement="bottom-end">

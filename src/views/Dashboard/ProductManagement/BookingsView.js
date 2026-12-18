@@ -24,6 +24,7 @@ import {
 } from "api/quotations";
 import { BookingDetailModal } from "./ProductFlowModals";
 import ProductPaymentModal from "./ProductPaymentModal";
+import ProductRefundModal from "./ProductRefundModal";
 import {
   BOOKING_STATUS_COLORS,
   BOOKING_STATUS_LABELS,
@@ -61,6 +62,7 @@ export default function BookingsView({
   const [rowsPerPage, setRowsPerPage] = useState(10);
   const [selected, setSelected] = useState(null);
   const [paymentBooking, setPaymentBooking] = useState(null);
+  const [refundBooking, setRefundBooking] = useState(null);
   const [confirmCancel, setConfirmCancel] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -264,8 +266,8 @@ export default function BookingsView({
                 Complete
               </Button>
             )}
-            {bookingStatus === "active" && payStatus === "paid" && (
-              <Button size="xs" variant="ghost" onClick={() => navigate("/owner/admin-payments")}>
+            {bookingStatus !== "cancelled" && payStatus === "paid" && (
+              <Button size="xs" variant="outline" colorScheme="orange" onClick={() => setRefundBooking(row)}>
                 Refund
               </Button>
             )}
@@ -333,6 +335,9 @@ export default function BookingsView({
           )}
           {canComplete && (
             <Button size="xs" colorScheme="teal" onClick={() => handleComplete(row)} isDisabled={busy}>Complete</Button>
+          )}
+          {bookingStatus !== "cancelled" && payStatus === "paid" && (
+            <Button size="xs" variant="outline" colorScheme="orange" onClick={() => setRefundBooking(row)}>Refund</Button>
           )}
           {bookingStatus === "active" && payStatus !== "paid" && (
             <Button size="xs" variant="ghost" colorScheme="red" onClick={() => setConfirmCancel(row)}>Cancel</Button>
@@ -481,6 +486,10 @@ export default function BookingsView({
           setSelected(null);
           setPaymentBooking(booking);
         }}
+        onRefund={(booking) => {
+          setSelected(null);
+          setRefundBooking(booking);
+        }}
         onComplete={handleComplete}
         onCancel={(booking) => {
           setSelected(null);
@@ -496,13 +505,20 @@ export default function BookingsView({
         onSaved={refresh}
       />
 
+      <ProductRefundModal
+        isOpen={Boolean(refundBooking)}
+        onClose={() => setRefundBooking(null)}
+        booking={refundBooking}
+        onSaved={refresh}
+      />
+
       <ConfirmActionModal
         isOpen={Boolean(confirmCancel)}
         onClose={() => setConfirmCancel(null)}
         onConfirm={handleCancel}
         isLoading={busy}
         title="Cancel product booking"
-        description="Cancelling an unpaid booking cannot be undone. Paid bookings must be refunded through Admin Payments first."
+        description="Cancelling an unpaid booking cannot be undone. Paid bookings must be refunded before cancellation."
         confirmText="Cancel booking"
         confirmColorScheme="red"
       />

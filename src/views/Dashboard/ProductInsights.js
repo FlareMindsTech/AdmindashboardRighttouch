@@ -5,7 +5,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { useAppToast } from "components/feedback";
 import AppModal from "components/common/AppModal";
 import ErrorState from "components/feedback/ErrorState";
-import { Box, Button, Center, Divider, Flex, Heading, HStack, SimpleGrid, Spinner, Tab, Table, TabList, TabPanel, TabPanels, Tabs, Tbody, Td, Text, Th, Thead, Tr, VStack } from "@chakra-ui/react";
+import { Box, Button, Center, Divider, Flex, Heading, HStack, Input, SimpleGrid, Tab, Table, TabList, TabPanel, TabPanels, Tabs, Tbody, Td, Text, Th, Thead, Tr, VStack } from "@chakra-ui/react";
 import ExportCsvButton from "components/common/ExportCsvButton";
 import useCsvExport from "hooks/useCsvExport";
 import Card from "components/Card/Card.js";
@@ -24,12 +24,11 @@ import {
 import { ADMIN_FINANCE_EVENT, ADMIN_PRODUCT_FLOW_EVENT } from "hooks/useAdminSocket";
 import { useAdminLiveSync } from "hooks/useAdminLiveSync";
 
-const BRAND = "#008080";
-
 export default function ProductInsights() {
   const toast = useAppToast();
   const { exporting, runExport } = useCsvExport();
   const [tab, setTab] = useState(0);
+  const [search, setSearch] = useState("");
   const [summary, setSummary] = useState(null);
   const [sales, setSales] = useState([]);
   const [logs, setLogs] = useState([]);
@@ -53,8 +52,9 @@ export default function ProductInsights() {
 
   const loadTab = useCallback(async (isMounted = { current: true }) => {
     if (isMounted.current) setLoading(true);
+    const params = search.trim() ? { search: search.trim() } : {};
     if (tab === 0) {
-      const { data, error } = await getSalesReport();
+      const { data, error } = await getSalesReport(params);
       if (!isMounted.current) return;
       if (error) {
         setLoadError(error);
@@ -65,7 +65,7 @@ export default function ProductInsights() {
         setSales(Array.isArray(list) ? list : list?.rows ?? list?.sales ?? []);
       }
     } else {
-      const { data, error } = await listProductAuditLogs();
+      const { data, error } = await listProductAuditLogs(params);
       if (!isMounted.current) return;
       if (error) {
         setLoadError(error);
@@ -77,7 +77,7 @@ export default function ProductInsights() {
       }
     }
     if (isMounted.current) setLoading(false);
-  }, [tab, toast]);
+  }, [search, tab, toast]);
 
   useEffect(() => {
     const isMounted = { current: true };
@@ -118,7 +118,7 @@ export default function ProductInsights() {
     <Box pt={0}>
       {/* Standardized 105px KPI Cards */}
       <SimpleGrid columns={{ base: 1, sm: 2, md: 4 }} spacing={{ base: 3, md: 4 }} mb={{ base: 3, md: 4 }}>
-        <SharedStatCard kpi title="Active Products" value={String(summary?.totalProductsCount ?? "—")} />
+        <SharedStatCard kpi title="Active Products" value={String(summary?.activeProductsCount ?? summary?.totalProductsCount ?? "—")} />
         <SharedStatCard kpi title="Product Bookings" value={String(summary?.totalBookingsCount ?? "—")} />
         <SharedStatCard kpi title="Collected Sales" value={`₹${Number(summary?.totalPaid ?? (summary?.paidPaise || 0) / 100).toLocaleString("en-IN")}`} />
         <SharedStatCard kpi title="Unpaid Amount" value={`₹${Number(summary?.totalUnpaid ?? (summary?.unpaidPaise || 0) / 100).toLocaleString("en-IN")}`} />
@@ -126,11 +126,18 @@ export default function ProductInsights() {
 
       <Card>
         <CardHeader>
-          <Flex justify="space-between" align="center" w="100%">
+          <Flex justify="space-between" align={{ base: "stretch", md: "center" }} direction={{ base: "column", md: "row" }} gap={3} w="100%">
             <Box>
               <Heading size="md">Product Insights & Audit Ledger</Heading>
             </Box>
-            <HStack spacing={2}>
+            <HStack spacing={2} flexWrap="wrap">
+              <Input
+                size="sm"
+                w={{ base: "100%", sm: "220px" }}
+                placeholder={tab === 0 ? "Search customer, product, ref..." : "Search action, target..."}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
               <ExportCsvButton
                 onClick={() => {
                   if (tab === 0) {
@@ -219,7 +226,13 @@ export default function ProductInsights() {
                             </Td>
                             <Td>
                               <StatusBadge
-                                colorScheme={s?.paymentStatus === "paid" ? "green" : "yellow"}
+                                colorScheme={
+                                  s?.paymentStatus === "paid"
+                                    ? "green"
+                                    : s?.paymentStatus === "refunded"
+                                    ? "orange"
+                                    : "yellow"
+                                }
                                 label={s?.paymentStatus || "pending"}
                                 variant="subtle"
                               />
@@ -263,12 +276,19 @@ export default function ProductInsights() {
                       <Tbody>
                         {logs.map((log, i) => {
                           const logId = log?._id || log?.id;
+                          const actionText = String(log?.action || log?.event || "UPDATE");
+                          const actionLower = actionText.toLowerCase();
+                          const actionScheme = actionLower.includes("create")
+                            ? "green"
+                            : actionLower.includes("delete") || actionLower.includes("cancel")
+                            ? "red"
+                            : "blue";
                           return (
                             <Tr key={logId || i}>
                               <Td>
                                 <StatusBadge
-                                  colorScheme={log?.action === "create" ? "green" : log?.action === "delete" ? "red" : "blue"}
-                                  label={log?.action || log?.event || "UPDATE"}
+                                  colorScheme={actionScheme}
+                                  label={actionText}
                                   variant="subtle"
                                 />
                               </Td>
@@ -325,7 +345,7 @@ export default function ProductInsights() {
                 </Flex>
                 <Flex justify="space-between">
                   <Text color="gray.500">Performed By:</Text>
-                  <Text fontWeight="semibold">{selectedLog.actor || selectedLog.userId || "Admin"}</Text>
+                  <Text fontWeight="semibold">{selectedLog.actorName || selectedLog.actor || selectedLog.userId || "Admin"}</Text>
                 </Flex>
                 <Flex justify="space-between">
                   <Text color="gray.500">Timestamp:</Text>

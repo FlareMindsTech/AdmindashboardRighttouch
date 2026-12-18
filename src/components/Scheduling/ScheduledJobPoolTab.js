@@ -116,6 +116,8 @@ export default function ScheduledJobPoolTab({
 
   const [statusFilter, setStatusFilter] = useState("all");
   const [districtFilter, setDistrictFilter] = useState("ALL");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [limit, setLimit] = useState(15);
@@ -180,17 +182,12 @@ export default function ScheduledJobPoolTab({
         };
         if (search.trim()) params.search = search.trim();
         if (districtFilter !== "ALL") params.districtId = districtFilter;
+        if (fromDate) params.from = fromDate;
+        if (toDate) params.to = toDate;
 
-        const [{ data: responseBody, error: requestError }, metricsRes] =
-          await Promise.all([
-            getScheduledPoolBookings(params),
-            getScheduledPoolMetrics().catch(() => ({ data: null })),
-          ]);
+        const { data: responseBody, error: requestError } =
+          await getScheduledPoolBookings(params);
         if (requestError) throw new Error(requestError);
-
-        if (metricsRes?.data) {
-          setPoolMetrics(unwrapSchedulingPayload(metricsRes.data));
-        }
 
         const data = unwrapSchedulingPayload(responseBody);
         const docs = Array.isArray(data.docs)
@@ -491,6 +488,13 @@ export default function ScheduledJobPoolTab({
         if (dId !== districtFilter) return false;
       }
 
+      if (fromDate || toDate) {
+        const tMs = new Date(b.scheduledAt || b.bookingDate || 0).getTime();
+        if (!tMs) return false;
+        if (fromDate && tMs < new Date(`${fromDate}T00:00:00`).getTime()) return false;
+        if (toDate && tMs > new Date(`${toDate}T23:59:59.999`).getTime()) return false;
+      }
+
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         const bId = String(b._id || b.bookingId || b.id || "").toLowerCase();
@@ -504,13 +508,15 @@ export default function ScheduledJobPoolTab({
 
       return true;
     });
-  }, [bookings, scheduledLiveBookings, statusFilter, districtFilter, search]);
+  }, [bookings, scheduledLiveBookings, statusFilter, districtFilter, fromDate, toDate, search]);
 
     const hasPoolFilters =
-    statusFilter !== "all" || districtFilter !== "ALL" || Boolean(search.trim());
+    statusFilter !== "all" || districtFilter !== "ALL" || Boolean(fromDate) || Boolean(toDate) || Boolean(search.trim());
   const resetPoolFilters = () => {
     setStatusFilter("all");
     setDistrictFilter("ALL");
+    setFromDate("");
+    setToDate("");
     setSearch("");
     setPage(1);
   };
@@ -625,6 +631,37 @@ export default function ScheduledJobPoolTab({
             ))}
           </Select>
 
+          <Input
+            type="date"
+            size="sm"
+            maxW="140px"
+            borderRadius="8px"
+            value={fromDate}
+            onChange={(e) => {
+              setFromDate(e.target.value);
+              setPage(1);
+            }}
+            bg={isDark ? "gray.800" : "white"}
+            fontSize="xs"
+            aria-label="Scheduled from date"
+            title="Scheduled from date"
+          />
+          <Input
+            type="date"
+            size="sm"
+            maxW="140px"
+            borderRadius="8px"
+            value={toDate}
+            onChange={(e) => {
+              setToDate(e.target.value);
+              setPage(1);
+            }}
+            bg={isDark ? "gray.800" : "white"}
+            fontSize="xs"
+            aria-label="Scheduled to date"
+            title="Scheduled to date"
+          />
+
           {hasPoolFilters && (
             <Button
               size="sm"
@@ -645,46 +682,6 @@ export default function ScheduledJobPoolTab({
             iconOnly
             aria-label="Refresh scheduled bookings"
           />
-
-          {poolMetrics && (
-            <Popover placement="bottom-end" isLazy>
-              <PopoverTrigger>
-                <IconButton
-                  size="sm"
-                  variant="outline"
-                  borderRadius="8px"
-                  icon={<FaChartBar />}
-                  aria-label="View pool metrics"
-                />
-              </PopoverTrigger>
-              <PopoverContent w="260px" borderRadius="12px" shadow="lg">
-                <PopoverBody fontSize="xs" p={3}>
-                  <VStack align="stretch" spacing={2}>
-                    <Flex justify="space-between">
-                      <Text color="gray.500" fontWeight="600">Avg Wait</Text>
-                      <Badge colorScheme={(poolMetrics.unclaimedPoolAge?.maxMinutes || 0) > 60 ? "orange" : "teal"}>
-                        {poolMetrics.unclaimedPoolAge?.avgMinutes ?? 0}m avg · {poolMetrics.unclaimedPoolAge?.maxMinutes ?? 0}m max
-                      </Badge>
-                    </Flex>
-                    <Flex justify="space-between">
-                      <Text color="gray.500" fontWeight="600">Assign Speed (30d)</Text>
-                      <Badge colorScheme="purple">
-                        {poolMetrics.timeToAssign?.avgMinutes ?? 0}m ({poolMetrics.timeToAssign?.sampleSize ?? 0})
-                      </Badge>
-                    </Flex>
-                    {Array.isArray(poolMetrics.topReleaseTechnicians) && poolMetrics.topReleaseTechnicians.length > 0 && (
-                      <Flex justify="space-between">
-                        <Text color="gray.500" fontWeight="600">Most Dropped</Text>
-                        <Badge colorScheme="red" variant="subtle">
-                          {poolMetrics.topReleaseTechnicians[0].name} ({poolMetrics.topReleaseTechnicians[0].releaseCount}x)
-                        </Badge>
-                      </Flex>
-                    )}
-                  </VStack>
-                </PopoverBody>
-              </PopoverContent>
-            </Popover>
-          )}
 
           <Tooltip
             label={
@@ -1178,16 +1175,6 @@ export default function ScheduledJobPoolTab({
                                 <>
                                   <MenuDivider />
 
-                                  <MenuItem
-                                    icon={<FaCalendarAlt />}
-                                    onClick={() => {
-                                      setSelectedReviewBooking(booking);
-                                      setIsReviewOpen(true);
-                                    }}
-                                  >
-                                    Add follow-up note
-                                  </MenuItem>
-
                                   {!isClosed && !["on_the_way", "reached", "in_progress"].includes(rawStatus) && (
                                     <MenuItem
                                       icon={<FaClock />}
@@ -1204,16 +1191,6 @@ export default function ScheduledJobPoolTab({
                                       onClick={() => setCancelBooking(booking)}
                                     >
                                       Cancel booking
-                                    </MenuItem>
-                                  )}
-
-                                  {isClosed && !booking?.isArchived && (
-                                    <MenuItem
-                                      icon={<FaArchive />}
-                                      color="purple.600"
-                                      onClick={() => setArchiveBooking(booking)}
-                                    >
-                                      Archive booking
                                     </MenuItem>
                                   )}
                                 </>

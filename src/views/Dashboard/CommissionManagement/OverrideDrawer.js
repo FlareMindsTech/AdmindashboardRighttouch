@@ -176,8 +176,8 @@ export default function OverrideDrawer({
         closeOnOverlayClick={!isSubmitting}
         closeOnEsc={!isSubmitting}
       >
-        <DrawerOverlay backdropFilter="blur(3px)" />
-        <DrawerContent>
+        <DrawerOverlay bg="blackAlpha.600" />
+        <DrawerContent willChange="transform">
           <DrawerHeader
             borderBottomWidth="1px"
             borderColor="gray.100"

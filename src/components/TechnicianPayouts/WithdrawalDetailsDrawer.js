@@ -80,11 +80,13 @@ export default function WithdrawalDetailsDrawer({
   useEffect(() => {
     if (isOpen && withdrawalId) {
       fetchDetails(withdrawalId);
-    } else {
-      setDetails(null);
-      setErrorMsg("");
     }
   }, [isOpen, withdrawalId]);
+
+  const handleCloseComplete = () => {
+    setDetails(null);
+    setErrorMsg("");
+  };
 
   const fetchDetails = async (id) => {
     setLoading(true);
@@ -165,13 +167,14 @@ export default function WithdrawalDetailsDrawer({
   };
 
   return (
-    <Drawer isOpen={isOpen} placement="right" size="xl" onClose={onClose}>
-      <DrawerOverlay backdropFilter="blur(4px)" />
+    <Drawer isOpen={isOpen} placement="right" size="lg" onClose={onClose} onCloseComplete={handleCloseComplete}>
+      <DrawerOverlay bg="blackAlpha.600" />
       <DrawerContent
-        minW={{ base: "100%", md: "680px", lg: "780px" }}
-        maxW={{ base: "100%", md: "820px" }}
+        maxW={{ base: "100%", md: "720px", lg: "780px" }}
         bg={isDark ? "gray.900" : "white"}
         color={isDark ? "gray.100" : "gray.800"}
+        overflowX="hidden"
+        willChange="transform"
       >
         <DrawerHeader
           borderBottomWidth="1px"
@@ -217,7 +220,7 @@ export default function WithdrawalDetailsDrawer({
                 <Text fontSize="3xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.5px" color="teal.700" mb={2}>
                   Payment Lifecycle Progression
                 </Text>
-                <HStack spacing={1} justify="space-between" fontSize="3xs" fontWeight="700">
+                <HStack spacing={1.5} justify="space-between" fontSize="3xs" fontWeight="700" flexWrap="wrap">
                   <Badge
                     colorScheme={isCancelled ? "red" : "green"}
                     px={2}
@@ -763,7 +766,11 @@ export default function WithdrawalDetailsDrawer({
           bg={isDark ? "gray.800" : "gray.50"}
           p={4}
         >
-          <HStack spacing={2} justify="flex-end" w="full" flexWrap="wrap">
+          <Flex justify="space-between" align="center" w="full" flexWrap="wrap" gap={2}>
+            <Button size="sm" variant="ghost" onClick={onClose}>
+              Close
+            </Button>
+            <HStack spacing={2} justify="flex-end" flexWrap="wrap">
             {details && !loading && (
               <>
                 {/* Official Receipt View for Paid Withdrawals */}
@@ -876,11 +883,8 @@ export default function WithdrawalDetailsDrawer({
                 )}
               </>
             )}
-
-            <Button size="sm" variant="ghost" onClick={onClose}>
-              Close
-            </Button>
-          </HStack>
+            </HStack>
+          </Flex>
         </DrawerFooter>
       </DrawerContent>
     </Drawer>

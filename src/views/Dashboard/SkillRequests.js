@@ -158,6 +158,8 @@ export default function SkillRequests({ embedded = false }) {
   const techOf = (r) =>
     r?.technicianName || r?.technician?.name || r?.technicianId || "—";
   const skillOf = (r) => r?.skill || r?.serviceName || r?.serviceId || "—";
+  const fmtDate = (d) => (d ? new Date(d).toLocaleString() : "—");
+  const isReadOnlyTarget = Boolean(reviewTarget && reviewTarget.status !== "pending");
 
   const handleExportSkills = () =>
     exportSkills({
@@ -243,8 +245,10 @@ export default function SkillRequests({ embedded = false }) {
                   <Thead>
                     <Tr>
                       <Th>Request</Th>
-                      <Th>Technician</Th>
+                      <Th>Requester (Technician)</Th>
                       <Th>Skill / Service</Th>
+                      <Th>Submitted</Th>
+                      <Th>Reviewed By</Th>
                       <Th>Status</Th>
                       <Th>Actions</Th>
                     </Tr>
@@ -252,9 +256,28 @@ export default function SkillRequests({ embedded = false }) {
                   <Tbody>
                     {pageRows.map((r) => (
                       <Tr key={idOf(r)}>
-                        <Td fontSize="xs">{idOf(r)}</Td>
-                        <Td>{techOf(r)}</Td>
-                        <Td>{skillOf(r)}</Td>
+                        <Td fontSize="xs" fontFamily="mono">{String(idOf(r)).slice(-8)}</Td>
+                        <Td>
+                          <Text fontSize="sm" fontWeight="600">{techOf(r)}</Text>
+                          <Text fontSize="xs" color="gray.500">
+                            {[r.technicianMobile, r.technicianEmail].filter(Boolean).join(" • ") || "—"}
+                          </Text>
+                        </Td>
+                        <Td>
+                          <Text fontSize="sm" fontWeight="600">{skillOf(r)}</Text>
+                          <Text fontSize="xs" color="gray.500">{r.experienceYears ?? 0} yrs exp</Text>
+                        </Td>
+                        <Td fontSize="xs">{fmtDate(r.createdAt || r.requestedAt)}</Td>
+                        <Td>
+                          {r.status === "pending" ? (
+                            <Text fontSize="xs" color="gray.400">Pending review</Text>
+                          ) : (
+                            <Box>
+                              <Text fontSize="xs" fontWeight="600">{r.reviewedByName || r.reviewedBy || "Admin"}</Text>
+                              <Text fontSize="2xs" color="gray.500">{fmtDate(r.reviewedAt)}</Text>
+                            </Box>
+                          )}
+                        </Td>
                         <Td>
                           <StatusBadge
                             colorScheme={statusColor(r.status)}
@@ -263,7 +286,11 @@ export default function SkillRequests({ embedded = false }) {
                           />
                         </Td>
                         <Td>
-                          <Button size="xs" variant="brand" isDisabled={!canReview || r.status !== "pending"} onClick={() => openReview(r)}>Review</Button>
+                          {r.status === "pending" ? (
+                            <Button size="xs" variant="brand" isDisabled={!canReview} onClick={() => openReview(r)}>Review</Button>
+                          ) : (
+                            <Button size="xs" variant="outline" colorScheme="teal" onClick={() => openReview(r)}>View</Button>
+                          )}
                         </Td>
                       </Tr>
                     ))}
@@ -278,9 +305,13 @@ export default function SkillRequests({ embedded = false }) {
                       label={r.status || "pending"}
                       variant="subtle"
                     />
-                    {canReview && r.status === "pending" && (
-                      <MobileCardActions actions={[{ label: "Review", colorScheme: "teal", onClick: () => openReview(r) }]} />
-                    )}
+                    <MobileCardActions
+                      actions={[
+                        r.status === "pending" && canReview
+                          ? { label: "Review", colorScheme: "teal", onClick: () => openReview(r) }
+                          : { label: "View Details", colorScheme: "gray", onClick: () => openReview(r) },
+                      ]}
+                    />
                   </MobileCard>
                 ))}
               </Box>
@@ -299,42 +330,60 @@ export default function SkillRequests({ embedded = false }) {
       <AppModal
         isOpen={Boolean(reviewTarget)}
         onClose={() => setReviewTarget(null)}
-        title="Review skill request"
+        title={isReadOnlyTarget ? "Skill request details" : "Review skill request"}
         size="md"
-        primaryAction={{
-          label: "Submit",
-          onClick: submitReview,
-          isLoading: submitting,
-          colorScheme: "teal",
-        }}
-        secondaryAction={{ label: "Cancel", onClick: () => setReviewTarget(null) }}
+        primaryAction={
+          isReadOnlyTarget
+            ? undefined
+            : {
+                label: "Submit",
+                onClick: submitReview,
+                isLoading: submitting,
+                colorScheme: "teal",
+              }
+        }
+        secondaryAction={{ label: isReadOnlyTarget ? "Close" : "Cancel", onClick: () => setReviewTarget(null) }}
       >
         {reviewTarget && (
           <Box mb={4} fontSize="sm">
-            <Text><b>Technician:</b> {techOf(reviewTarget)}{reviewTarget.technicianMobile ? ` (${reviewTarget.technicianMobile})` : ""}</Text>
+            <Text><b>Requester:</b> {techOf(reviewTarget)}{reviewTarget.technicianMobile ? ` (${reviewTarget.technicianMobile})` : ""}</Text>
+            {reviewTarget.technicianEmail && <Text><b>Email:</b> {reviewTarget.technicianEmail}</Text>}
             <Text><b>Skill:</b> {skillOf(reviewTarget)}</Text>
             <Text><b>Experience:</b> {reviewTarget.experienceYears ?? 0} yrs</Text>
             <Text><b>Reason:</b> {reviewTarget.reason || "—"}</Text>
+            <Text><b>Submitted At:</b> {fmtDate(reviewTarget.createdAt || reviewTarget.requestedAt)}</Text>
+            {isReadOnlyTarget && (
+              <>
+                <Text><b>Status:</b> {reviewTarget.status}</Text>
+                <Text><b>Reviewed By:</b> {reviewTarget.reviewedByName || reviewTarget.reviewedBy || "Admin"}{reviewTarget.reviewedByEmail ? ` (${reviewTarget.reviewedByEmail})` : ""}</Text>
+                <Text><b>Reviewed At:</b> {fmtDate(reviewTarget.reviewedAt)}</Text>
+                <Text><b>Admin Remarks:</b> {reviewTarget.adminRemarks || reviewTarget.remarks || "—"}</Text>
+              </>
+            )}
             {Array.isArray(reviewTarget.documentUrls) && reviewTarget.documentUrls.length > 0 && (
               <Text><b>Documents:</b> {reviewTarget.documentUrls.length} attached</Text>
             )}
           </Box>
         )}
-        <FormControl mb={3}>
-          <FormLabel>Decision</FormLabel>
-          <Select value={action} onChange={(e) => setAction(e.target.value)}>
-            <option value="accept">Accept</option>
-            <option value="reject">Reject</option>
-          </Select>
-        </FormControl>
-        <FormControl mb={3}>
-          <FormLabel>Admin remarks</FormLabel>
-          <Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Reason / notes" />
-        </FormControl>
-        <FormControl display="flex" alignItems="center" gap={2}>
-          <FormLabel mb={0}>Auto-enable in zone</FormLabel>
-          <Switch isChecked={autoEnable} onChange={(e) => setAutoEnable(e.target.checked)} colorScheme="teal" />
-        </FormControl>
+        {!isReadOnlyTarget && (
+          <>
+            <FormControl mb={3}>
+              <FormLabel>Decision</FormLabel>
+              <Select value={action} onChange={(e) => setAction(e.target.value)}>
+                <option value="accept">Accept</option>
+                <option value="reject">Reject</option>
+              </Select>
+            </FormControl>
+            <FormControl mb={3}>
+              <FormLabel>Admin remarks</FormLabel>
+              <Textarea value={remarks} onChange={(e) => setRemarks(e.target.value)} placeholder="Reason / notes" />
+            </FormControl>
+            <FormControl display="flex" alignItems="center" gap={2}>
+              <FormLabel mb={0}>Auto-enable in zone</FormLabel>
+              <Switch isChecked={autoEnable} onChange={(e) => setAutoEnable(e.target.checked)} colorScheme="teal" />
+            </FormControl>
+          </>
+        )}
       </AppModal>
     </Box>
   );

@@ -246,7 +246,11 @@ export default function ComplaintManagement() {
 
   // Action state in drawer
   const [resolutionNote, setResolutionNote] = useState("");
+  const [lifecycleNote, setLifecycleNote] = useState("");
   const [faultParty, setFaultParty] = useState("technician");
+  const [includeOptionalRefund, setIncludeOptionalRefund] = useState(false);
+  const [includeOptionalPenalty, setIncludeOptionalPenalty] = useState(false);
+  const [gatewayRefundAmount, setGatewayRefundAmount] = useState("");
   const [reversalAmount, setReversalAmount] = useState("");
   const [reversalNote, setReversalNote] = useState("");
   const [penaltyAmount, setPenaltyAmount] = useState("");
@@ -599,6 +603,10 @@ export default function ComplaintManagement() {
       setIsLoadingDetail(true);
       setIsDrawerOpen(true);
       setResolutionNote("");
+      setLifecycleNote("");
+      setIncludeOptionalRefund(false);
+      setIncludeOptionalPenalty(false);
+      setGatewayRefundAmount("");
       setReversalAmount("");
       setReversalNote("");
       setPenaltyAmount("");
@@ -966,17 +974,27 @@ export default function ComplaintManagement() {
 
     try {
       setIsSubmitting(true);
+      const payload = {
+        status: newStatus,
+        resolutionNote: resolutionNote.trim() || "Moved by admin",
+        faultParty,
+      };
+      if (newStatus === "resolved_refunded") {
+        const rupees = Number(gatewayRefundAmount);
+        if (!Number.isFinite(rupees) || rupees <= 0) {
+          toast.error("Enter a valid refund amount in ₹ before resolving with refund");
+          setIsSubmitting(false);
+          return;
+        }
+        payload.refundAmountPaise = Math.round(rupees * 100);
+      }
       apiData(
-        await updateComplaintStatus(selectedComplaint._id, {
-          status: newStatus,
-          resolutionNote: resolutionNote.trim() || "Moved by admin",
-          faultParty,
-        })
+        await updateComplaintStatus(selectedComplaint._id, payload)
       );
       toast.success(
         `Complaint updated to ${newStatus.replace(/_/g, " ").toUpperCase()}`
       );
-      setIsDrawerOpen(false);
+      handleCloseComplaintDrawer();
       loadAllData(true);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to update complaint status"));
@@ -1150,15 +1168,15 @@ export default function ComplaintManagement() {
 
   // Investigation / lifecycle actions
   const handleAddInternalNote = async () => {
-    if (!resolutionNote.trim()) {
+    if (!lifecycleNote.trim()) {
       toast.error("Write a note before saving");
       return;
     }
     try {
       setIsSubmitting(true);
-      apiData(await addComplaintNote(selectedComplaint._id, { note: resolutionNote }));
+      apiData(await addComplaintNote(selectedComplaint._id, { note: lifecycleNote }));
       toast.success("Internal note added");
-      setResolutionNote("");
+      setLifecycleNote("");
       loadAllData(true);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to add note"));
@@ -1168,15 +1186,15 @@ export default function ComplaintManagement() {
   };
 
   const handleRequestInfo = async () => {
-    if (!resolutionNote.trim()) {
+    if (!lifecycleNote.trim()) {
       toast.error("Describe the information required");
       return;
     }
     try {
       setIsSubmitting(true);
-      apiData(await requestComplaintInfo(selectedComplaint._id, { note: resolutionNote }));
+      apiData(await requestComplaintInfo(selectedComplaint._id, { note: lifecycleNote }));
       toast.success("Additional information requested from customer");
-      setIsDrawerOpen(false);
+      handleCloseComplaintDrawer();
       loadAllData(true);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to request information"));
@@ -1191,11 +1209,11 @@ export default function ComplaintManagement() {
       apiData(
         await decideAppeal(selectedComplaint._id, {
           decision,
-          note: resolutionNote || `Appeal ${decision} by Owner`,
+          note: lifecycleNote || `Appeal ${decision} by Owner`,
         })
       );
       toast.success(`Appeal ${decision}`);
-      setIsDrawerOpen(false);
+      handleCloseComplaintDrawer();
       loadAllData(true);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to decide appeal"));
@@ -1209,11 +1227,11 @@ export default function ComplaintManagement() {
       setIsSubmitting(true);
       apiData(
         await reopenComplaint(selectedComplaint._id, {
-          reason: resolutionNote || "Reopened for further investigation",
+          reason: lifecycleNote || "Reopened for further investigation",
         })
       );
       toast.success("Complaint reopened");
-      setIsDrawerOpen(false);
+      handleCloseComplaintDrawer();
       loadAllData(true);
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to reopen complaint"));
@@ -2422,7 +2440,7 @@ export default function ComplaintManagement() {
                   </SimpleGrid>
                 </Box>
 
-                {/* Customer Refund Status */}
+                {/* Customer Refund Status (Optional Resolution Action) */}
                 <Box
                   p={4}
                   borderRadius="xl"
@@ -2430,13 +2448,25 @@ export default function ComplaintManagement() {
                   border="1px solid"
                   borderColor="green.200"
                 >
-                  <Flex justify="space-between" align="center" mb={2}>
+                  <Flex justify="space-between" align="center" mb={2} flexWrap="wrap" gap={2}>
                     <HStack spacing={2}>
                       <Icon as={FaMoneyBillWave} color="green.700" />
                       <Text fontSize="xs" fontWeight="800" color="green.800" textTransform="uppercase">
                         Customer Refund
                       </Text>
+                      <Badge colorScheme="gray" variant="subtle" fontSize="3xs">Optional</Badge>
                     </HStack>
+                    <HStack spacing={2}>
+                      {!selectedComplaint.refund?.status && ["open", "under_review"].includes(selectedComplaint.status) && (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          colorScheme="green"
+                          onClick={() => setIncludeOptionalRefund((v) => !v)}
+                        >
+                          {includeOptionalRefund ? "Hide Refund Options" : "Issue Refund (Optional)"}
+                        </Button>
+                      )}
                     {selectedComplaint.refund?.status && (
                       <Badge
                         colorScheme={
@@ -2452,6 +2482,7 @@ export default function ComplaintManagement() {
                         {String(selectedComplaint.refund.status).replace(/_/g, " ").toUpperCase()}
                       </Badge>
                     )}
+                    </HStack>
                   </Flex>
                   <SimpleGrid columns={2} spacing={2} fontSize="xs" mb={3}>
                     <Box>
@@ -2496,17 +2527,51 @@ export default function ComplaintManagement() {
                         Refund transferred to the customer. The complaint resolves automatically after the UTR is recorded.
                       </Text>
                     </Alert>
-                  ) : canRecordManualRefund &&
+                  ) : (canRecordManualRefund || isOwner) &&
                     ["open", "under_review"].includes(selectedComplaint.status) ? (
-                    <Button
-                      size="sm"
-                      colorScheme="green"
-                      borderRadius="md"
-                      leftIcon={<FaMoneyBillWave size={12} />}
-                      onClick={openManualRefundModal}
-                    >
-                      Record Manual Refund
-                    </Button>
+                    (includeOptionalRefund || selectedComplaint.refund?.status) ? (
+                      <VStack align="stretch" spacing={2.5}>
+                        {isOwner && (
+                          <HStack spacing={2}>
+                            <Input
+                              size="sm"
+                              type="number"
+                              min={1}
+                              placeholder="Draft refund amount (₹)"
+                              value={gatewayRefundAmount}
+                              onChange={(e) => setGatewayRefundAmount(e.target.value)}
+                              bg="white"
+                              borderRadius="md"
+                            />
+                            <Button
+                              size="sm"
+                              colorScheme="teal"
+                              variant="outline"
+                              flexShrink={0}
+                              isLoading={isSubmitting}
+                              onClick={() => handleExecuteStatusUpdate("resolved_refunded", true)}
+                            >
+                              Draft Standard Refund
+                            </Button>
+                          </HStack>
+                        )}
+                        {canRecordManualRefund && (
+                          <Button
+                            size="sm"
+                            colorScheme="green"
+                            borderRadius="md"
+                            leftIcon={<FaMoneyBillWave size={12} />}
+                            onClick={openManualRefundModal}
+                          >
+                            Record Manual Bank Refund
+                          </Button>
+                        )}
+                      </VStack>
+                    ) : (
+                      <Text fontSize="2xs" color="gray.600">
+                        Refunds are optional. Resolve without refund below, or click &quot;Issue Refund (Optional)&quot; if compensation is needed.
+                      </Text>
+                    )
                   ) : (
                     <Text fontSize="2xs" color="gray.500" fontStyle="italic">
                       Owner or an admin with &quot;record manual refund&quot; permission can record the transfer.
@@ -2529,6 +2594,7 @@ export default function ComplaintManagement() {
                         <Text fontSize="xs" fontWeight="800" color="purple.800" textTransform="uppercase">
                           Technician Penalty Discipline
                         </Text>
+                        <Badge colorScheme="gray" variant="subtle" fontSize="3xs">Optional</Badge>
                       </HStack>
                       <Badge
                         colorScheme={
@@ -2968,8 +3034,8 @@ export default function ComplaintManagement() {
                       <Textarea
                         size="sm"
                         placeholder="Internal note, information request, appeal or reopen reason..."
-                        value={resolutionNote}
-                        onChange={(e) => setResolutionNote(e.target.value)}
+                        value={lifecycleNote}
+                        onChange={(e) => setLifecycleNote(e.target.value)}
                         borderRadius="md"
                         rows={2}
                       />
@@ -3087,8 +3153,19 @@ export default function ComplaintManagement() {
             ) : null}
           </DrawerBody>
 
-          <DrawerFooter borderTopWidth="1px" borderColor={isDark ? "gray.800" : "gray.100"}>
-            <Button size="sm" variant="outline" onClick={() => setIsDrawerOpen(false)} borderRadius="8px">
+          <DrawerFooter borderTopWidth="1px" borderColor={isDark ? "gray.800" : "gray.100"} justifyContent="space-between">
+            <Button
+              size="xs"
+              variant="ghost"
+              colorScheme="purple"
+              onClick={() => {
+                handleCloseComplaintDrawer();
+                navigate("/owner/penalty-management");
+              }}
+            >
+              Penalty Management &amp; Policy
+            </Button>
+            <Button size="sm" variant="outline" onClick={handleCloseComplaintDrawer} borderRadius="8px">
               Close Dossier
             </Button>
           </DrawerFooter>

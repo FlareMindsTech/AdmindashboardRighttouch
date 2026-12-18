@@ -96,11 +96,13 @@ export default function TechnicianProfileDrawer({
   useEffect(() => {
     if (isOpen && technicianId) {
       fetchOverview(technicianId);
-    } else {
-      setOverview(null);
-      setErrorMsg("");
     }
   }, [isOpen, technicianId, fetchOverview]);
+
+  const handleCloseComplete = () => {
+    setOverview(null);
+    setErrorMsg("");
+  };
 
   const copyToClipboard = (text, label = "Details") => {
     if (!text) return;
@@ -151,13 +153,14 @@ export default function TechnicianProfileDrawer({
   const upiId = bank.upiId || "";
 
   return (
-    <Drawer isOpen={isOpen} placement="right" size="xl" onClose={onClose}>
-      <DrawerOverlay backdropFilter="blur(4px)" />
+    <Drawer isOpen={isOpen} placement="right" size="xl" onClose={onClose} onCloseComplete={handleCloseComplete}>
+      <DrawerOverlay bg="blackAlpha.600" />
       <DrawerContent
-        minW={{ base: "100%", md: "740px", lg: "880px" }}
-        maxW={{ base: "100%", md: "900px" }}
+        maxW={{ base: "100%", md: "820px", lg: "880px" }}
         bg={isDark ? "gray.900" : "white"}
         color={isDark ? "gray.100" : "gray.800"}
+        overflowX="hidden"
+        willChange="transform"
       >
         {/* Header */}
         <DrawerHeader

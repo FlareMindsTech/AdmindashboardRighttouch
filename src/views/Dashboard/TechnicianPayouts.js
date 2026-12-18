@@ -64,6 +64,7 @@ import {
   TechnicianWalletDetailsCard,
   TechnicianSearchCombobox,
   SendMoneyModal,
+  RecordManualPaymentModal,
   TechnicianWalletAdjustmentModal,
   PenaltyPolicyTab,
   WalletTransactionsTab,
@@ -182,6 +183,8 @@ export default function TechnicianPayouts() {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isSendMoneyOpen, setIsSendMoneyOpen] = useState(false);
   const [sendMoneyInitialTechId, setSendMoneyInitialTechId] = useState("");
+  const [isRecordManualOpen, setIsRecordManualOpen] = useState(false);
+  const [recordManualTechId, setRecordManualTechId] = useState("");
   const [isWalletAdjustmentOpen, setIsWalletAdjustmentOpen] = useState(false);
   const [walletAdjustmentInitialSource, setWalletAdjustmentInitialSource] = useState("bonus");
   const [walletAdjustmentInitialTechId, setWalletAdjustmentInitialTechId] = useState("");
@@ -557,6 +560,22 @@ export default function TechnicianPayouts() {
 
           {/* Header Action Buttons */}
           <HStack spacing={3} flexWrap="wrap">
+            {isOwner && (
+              <Button
+                size="sm"
+                colorScheme="teal"
+                borderRadius="10px"
+                fontWeight="700"
+                leftIcon={<FaMoneyBillWave size={13} />}
+                onClick={() => {
+                  setRecordManualTechId(selectedTechFilter || "");
+                  setIsRecordManualOpen(true);
+                }}
+              >
+                Record Manual Payment
+              </Button>
+            )}
+
             {/* Payout Policy & Limits Modal Button */}
             {isOwner && (
               <Button
@@ -999,6 +1018,7 @@ export default function TechnicianPayouts() {
                     onFreezeTechnician={(tech) => setTargetFreezeTech(tech)}
                     onRetry={fetchWithdrawalsList}
                     onResetFilters={handleResetFilters}
+                    onOpenDirectPayout={() => handleOpenSendMoney(null)}
                   />
                 </VStack>
               </CardBody>
@@ -1161,6 +1181,22 @@ export default function TechnicianPayouts() {
           technicians={techniciansList}
           initialTechnicianId={sendMoneyInitialTechId}
           onSuccess={handleSendMoneySuccess}
+        />
+      )}
+
+      {/* Bookkeeping Manual Payment Entry Modal */}
+      {isRecordManualOpen && (
+        <RecordManualPaymentModal
+          isOpen={isRecordManualOpen}
+          onClose={() => setIsRecordManualOpen(false)}
+          technicians={techniciansList}
+          initialTechnicianId={recordManualTechId}
+          onSuccess={() => {
+            setWalletRefreshKey((key) => key + 1);
+            fetchWithdrawalsList();
+            refreshSummaries();
+            dispatch(fetchTechniciansShared({ force: true }));
+          }}
         />
       )}
 

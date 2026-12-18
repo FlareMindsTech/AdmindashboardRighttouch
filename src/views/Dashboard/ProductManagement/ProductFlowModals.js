@@ -288,6 +288,7 @@ export function BookingDetailModal({
   booking,
   quotation,
   onRecordPayment,
+  onRefund,
   onComplete,
   onCancel,
   isBusy,
@@ -315,8 +316,13 @@ export function BookingDetailModal({
         booking ? (
           <HStack spacing={2} flexWrap="wrap" justify="flex-end">
             {paymentStatus === "paid" && (
-              <Button size="sm" variant="ghost" onClick={() => navigate("/owner/admin-payments")}>
-                Open payments
+              <Button
+                size="sm"
+                variant="outline"
+                colorScheme="orange"
+                onClick={() => (onRefund ? onRefund(booking) : navigate("/owner/admin-payments"))}
+              >
+                Issue refund
               </Button>
             )}
             {canCancel && (

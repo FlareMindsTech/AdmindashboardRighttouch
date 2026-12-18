@@ -34,6 +34,10 @@ export const technicianWalletTransaction = (body) =>
 export const sendMoneyToTechnician = (technicianId, body, config) =>
   handle(apiClient.post(`/admin/wallet/technician/${technicianId}/send-money`, body, config));
 
+// Admin Offline Payment Bookkeeping Entry (strictly records entry without transfer)
+export const recordOfflineTechnicianPayment = (technicianId, body, config) =>
+  handle(apiClient.post(`/admin/wallet/technician/${technicianId}/record-payment`, body, config));
+
 // Approve Admin Manual Payout
 export const approveManualPayout = (id, body) =>
   handle(apiClient.put(`/admin/wallet/withdrawal/${id}/approve-manual-payout`, body));

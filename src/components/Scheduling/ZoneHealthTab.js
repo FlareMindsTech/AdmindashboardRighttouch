@@ -241,7 +241,7 @@ export default function ZoneHealthTab() {
                   <Tr>
                     <Th py={3.5}>OPERATIONAL ZONE / DISTRICT</Th>
                     <Th py={3.5}>ACTIVE TECHNICIANS</Th>
-                    <Th py={3.5}>SCHEDULED BOOKING DEMAND</Th>
+                    <Th py={3.5}>ACTIVE BOOKING DEMAND</Th>
                     <Th py={3.5}>SUPPLY HEALTH</Th>
                     <Th py={3.5}>DISPATCH RECOMMENDATION</Th>
                   </Tr>

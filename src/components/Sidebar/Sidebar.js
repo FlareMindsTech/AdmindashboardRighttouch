@@ -28,11 +28,11 @@ import {
   MdEngineering,
   MdBuild,
   MdAccountBalance,
-  MdInbox,
   MdLocationCity,
   MdCalendarMonth,
   MdAccountBalanceWallet,
   MdPayments,
+  MdGavel,
   MdPercent,
   MdCancel,
   MdReportProblem,
@@ -82,12 +82,6 @@ const SIDEBAR_GROUPS = [
     title: "Technician Care",
     items: [
       {
-        name: "Care Inbox",
-        path: "/owner/technician-care",
-        icon: MdInbox,
-        queueKey: "careInbox",
-      },
-      {
         name: "Technicians",
         path: "/owner/admin-management",
         icon: MdEngineering,
@@ -111,6 +105,11 @@ const SIDEBAR_GROUPS = [
         path: "/owner/technician-payouts",
         icon: MdPayments,
         queueKey: "pendingWithdrawals",
+      },
+      {
+        name: "Penalty Management",
+        path: "/owner/penalty-management",
+        icon: MdGavel,
       },
     ],
   },
@@ -502,7 +501,7 @@ export function SidebarResponsive({ isOpen = false, onClose = () => {} }) {
 
   return (
     <Drawer isOpen={isOpen} placement="left" onClose={onClose} size="xs">
-      <DrawerOverlay bg="blackAlpha.400" backdropFilter="blur(2px)" />
+      <DrawerOverlay bg="blackAlpha.400" />
       <DrawerContent bg={bg}>
         <DrawerCloseButton />
         <Box
@@ -523,7 +522,16 @@ export function SidebarResponsive({ isOpen = false, onClose = () => {} }) {
             objectFit="contain"
           />
         </Box>
-        <DrawerBody p={3}>
+        <DrawerBody
+          p={3}
+          css={{
+            scrollbarWidth: "none",
+            msOverflowStyle: "none",
+            "&::-webkit-scrollbar": {
+              display: "none",
+            },
+          }}
+        >
           {visibleGroups.map((group) => (
             <Box key={group.title} mb={4}>
               <Text fontSize="11px" fontWeight="700" textTransform="uppercase" letterSpacing="0.06em" color="gray.500" px={3} mb={1.5}>

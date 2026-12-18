@@ -13,14 +13,15 @@ import {
   syncCountsFromStorage,
   COUNTS_STORAGE_KEY,
 } from "store/slices/notificationsSlice";
-import { selectAuthInitialized, selectIsPrivileged } from "store/slices/authSlice";
+import { selectAuthInitialized, selectIsPrivileged, selectSessionVerified } from "store/slices/authSlice";
 import { ADMIN_SOCKET_STATUS_EVENT } from "./useAdminSocket";
 
 export const useNotificationCoordinator = () => {
   const dispatch = useAppDispatch();
   const authInitialized = useAppSelector(selectAuthInitialized);
   const isPrivileged = useAppSelector(selectIsPrivileged);
-  const canSync = authInitialized && isPrivileged;
+  const sessionVerified = useAppSelector(selectSessionVerified);
+  const canSync = authInitialized && isPrivileged && sessionVerified;
 
   const refreshCounts = useCallback(() => {
     if (!canSync) return;

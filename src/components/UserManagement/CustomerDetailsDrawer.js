@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Drawer,
@@ -87,25 +87,24 @@ export default function CustomerDetailsDrawer({
   const shortId = userId ? String(userId).slice(-8).toUpperCase() : "UNKNOWN";
 
   // Match all bookings for this customer
-  const userBookings = (allBookings || []).filter((b) => {
+  const userBookings = useMemo(() => (allBookings || []).filter((b) => {
     const custId = b.customerId?._id || b.customerId;
     return String(custId) === String(userId);
-  });
+  }), [allBookings, userId]);
 
   // Calculate customer financial metrics
-  const successfulBookings = userBookings.filter(
-    (b) => b.paymentStatus === "paid" || b.paymentStatus === "success"
-  );
-  const totalPaidAmount = successfulBookings.reduce((sum, b) => {
-    const amount = parseFloat(b.paidAmount || b.totalAmount || 0);
-    return sum + (isNaN(amount) ? 0 : amount);
-  }, 0);
+  const totalPaidAmount = useMemo(() => userBookings
+    .filter((b) => b.paymentStatus === "paid" || b.paymentStatus === "success")
+    .reduce((sum, b) => {
+      const amount = parseFloat(b.paidAmount || b.totalAmount || 0);
+      return sum + (isNaN(amount) ? 0 : amount);
+    }, 0), [userBookings]);
 
-  const completedCount = userBookings.filter((b) => b.status === "completed").length;
-  const activeCount = userBookings.filter(
+  const completedCount = useMemo(() => userBookings.filter((b) => b.status === "completed").length, [userBookings]);
+  const activeCount = useMemo(() => userBookings.filter(
     (b) => b.status === "pending" || b.status === "confirmed" || b.status === "in-progress"
-  ).length;
-  const cancelledCount = userBookings.filter((b) => b.status === "cancelled").length;
+  ).length, [userBookings]);
+  const cancelledCount = useMemo(() => userBookings.filter((b) => b.status === "cancelled").length, [userBookings]);
 
   const handleCopy = (text, type) => {
     if (!text) return;
@@ -121,8 +120,8 @@ export default function CustomerDetailsDrawer({
 
   return (
     <Drawer isOpen={isOpen} placement="right" onClose={onClose} size="lg">
-      <DrawerOverlay bg="blackAlpha.600" backdropFilter="blur(3px)" />
-      <DrawerContent maxW={{ base: "100%", md: "640px", lg: "700px" }} bg="gray.50">
+      <DrawerOverlay bg="blackAlpha.600" />
+      <DrawerContent maxW={{ base: "100%", md: "640px", lg: "700px" }} bg="gray.50" overflowX="hidden" willChange="transform">
         <DrawerCloseButton zIndex="10" color="white" top={4} right={4} />
 
         {/* ==================== DRAWER HEADER ==================== */}
@@ -212,7 +211,7 @@ export default function CustomerDetailsDrawer({
         </DrawerHeader>
 
         {/* ==================== DRAWER BODY & TABS ==================== */}
-        <DrawerBody p={0} overflowY="auto">
+        <DrawerBody p={0} overflowY="auto" overflowX="hidden">
           <Tabs
             colorScheme="teal"
             index={activeTab}
@@ -228,7 +227,13 @@ export default function CustomerDetailsDrawer({
               top={0}
               zIndex={5}
               overflowX="auto"
+              overflowY="hidden"
               whiteSpace="nowrap"
+              css={{
+                scrollbarWidth: "none",
+                msOverflowStyle: "none",
+                "&::-webkit-scrollbar": { display: "none" },
+              }}
             >
               <Tab fontWeight="bold" fontSize="xs" py={3} flexShrink={0}>
                 <HStack spacing={1.5}>

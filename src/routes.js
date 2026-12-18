@@ -11,7 +11,6 @@ import {
   MdInsights,
   MdSupportAgent,
   MdReportProblem,
-  MdInbox,
 } from "react-icons/md";
 import {
   FaUserGear,
@@ -25,7 +24,7 @@ import {
   FaUserShield,
 } from "react-icons/fa6";
 import { FaBan } from "react-icons/fa";
-import { MdSettings } from "react-icons/md";
+import { MdSettings, MdGavel } from "react-icons/md";
 import { HiDocumentChartBar } from "react-icons/hi2";
 
 import {
@@ -41,7 +40,6 @@ const Dashboard = lazy(() => import("views/Dashboard/Dashboard.js"));
 const Profile = lazy(() => import("views/Dashboard/Profile.js"));
 const SignIn = lazy(() => import("views/Pages/SignIn.js"));
 const AdminManagement = lazy(() => import("views/Dashboard/AdminManagement.js"));
-const TechnicianCare = lazy(() => import("views/Dashboard/TechnicianCare.js"));
 const SkillRequests = lazy(() => import("views/Dashboard/SkillRequests.js"));
 const BankChangeRequests = lazy(() => import("views/Dashboard/BankChangeRequests.js"));
 const UserManagement = lazy(() => import("views/Dashboard/UserManagement.js"));
@@ -53,6 +51,7 @@ const CancellationManagement = lazy(() => import("views/Dashboard/CancellationMa
 const CityZones = lazy(() => import("views/Dashboard/CityZones.js"));
 const FinanceTracking = lazy(() => import("views/Dashboard/FinanceTracking.js"));
 const TechnicianPayouts = lazy(() => import("views/Dashboard/TechnicianPayouts.js"));
+const PenaltyManagement = lazy(() => import("views/Dashboard/PenaltyManagement.js"));
 const ProductManagement = lazy(() => import("views/Dashboard/ProductManagement"));
 const SchedulingOps = lazy(() => import("views/Dashboard/SchedulingOps.js"));
 const RewardsManagement = lazy(() => import("views/Dashboard/RewardsManagement.js"));
@@ -129,16 +128,6 @@ const dashRoutes = [
     roles: ["owner"],
   },
   {
-    path: "/technician-care",
-    name: "Care Inbox",
-    icon: <MdInbox color={ICON_COLOR} size={ICON_SIZE} />,
-    element: <TechnicianCare />,
-    layout: "/owner",
-    roles: ["owner", "admin"],
-    moduleKey: "technicians",
-    requiredAction: "view",
-  },
-  {
     path: "/admin-management",
     name: "Technicians",
     icon: <FaUserGear color={ICON_COLOR} size={ICON_SIZE} />,
@@ -211,6 +200,14 @@ const dashRoutes = [
     name: "Pay to Technician",
     icon: <MdPayments color={ICON_COLOR} size={ICON_SIZE} />,
     element: <TechnicianPayouts />,
+    layout: "/owner",
+    roles: ["owner"],
+  },
+  {
+    path: "/penalty-management",
+    name: "Penalty Management",
+    icon: <MdGavel color={ICON_COLOR} size={ICON_SIZE} />,
+    element: <PenaltyManagement />,
     layout: "/owner",
     roles: ["owner"],
   },

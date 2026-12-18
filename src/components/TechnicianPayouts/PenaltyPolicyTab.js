@@ -34,9 +34,14 @@ import {
 import { useAppToast } from "components/feedback";
 import {
   getPenaltyPolicy,
-  listComplaints,
   updatePenaltyPolicy,
 } from "api/refundsComplaints";
+import {
+  getReacceptPenalty,
+  getTechnicianCancelPolicy,
+  listPenalties,
+} from "api/penalties";
+import { Link as RouterLink } from "react-router-dom";
 import { parseRupeesToPaise } from "utils/money";
 import { formatInr } from "./FinancialBreakdown";
 import TechnicianSearchCombobox from "./TechnicianSearchCombobox";
@@ -63,17 +68,15 @@ const STATUS_META = {
   waived: { label: "Waived", color: "gray" },
 };
 
-const resolveTechnician = (report) => {
-  const technician = report?.technicianId;
+const resolveTechnician = (row) => {
+  const technician = row?.technicianId;
   if (!technician || typeof technician !== "object") {
     return { technicianId: technician || "", name: "Technician", mobile: "" };
   }
   const user = technician.userId || {};
   const name =
     technician.name ||
-    (user.fname
-      ? `${user.fname} ${user.lname || ""}`.trim()
-      : "") ||
+    (user.fname ? `${user.fname} ${user.lname || ""}`.trim() : "") ||
     "Technician";
   return {
     technicianId: technician._id || technician.id || "",
@@ -133,6 +136,8 @@ export default function PenaltyPolicyTab({
   const [policyPaise, setPolicyPaise] = useState(0);
   const [policyDraft, setPolicyDraft] = useState("");
   const [policySource, setPolicySource] = useState("");
+  const [cancelPolicy, setCancelPolicy] = useState(null);
+  const [reacceptPercent, setReacceptPercent] = useState(null);
   const [policyLoading, setPolicyLoading] = useState(true);
   const [savingPolicy, setSavingPolicy] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -143,18 +148,14 @@ export default function PenaltyPolicyTab({
     setLoading(true);
     setErrorMsg("");
     try {
-      const { data, error } = await listComplaints({ status: "all" });
+      const { data, error } = await listPenalties({ page: 1, limit: 100 });
       if (error) {
         setErrorMsg(error);
         setCases([]);
         return;
       }
-      const reports = data?.result?.reports || data?.reports || [];
-      setCases(
-        reports.filter(
-          (report) => report.penaltyStatus && report.penaltyStatus !== "none"
-        )
-      );
+      const list = data?.result ?? data?.rows ?? [];
+      setCases(Array.isArray(list) ? list : []);
     } catch (err) {
       setErrorMsg(err?.message || "Failed to load penalty cases.");
       setCases([]);
@@ -166,16 +167,23 @@ export default function PenaltyPolicyTab({
   const loadPolicy = useCallback(async () => {
     setPolicyLoading(true);
     try {
-      const { data, error } = await getPenaltyPolicy();
-      if (error) {
-        toast.error(error, { title: "Penalty policy", duration: 4000 });
+      const [policyRes, cancelPolicyRes, reacceptRes] = await Promise.all([
+        getPenaltyPolicy(),
+        getTechnicianCancelPolicy().catch(() => ({ data: null })),
+        getReacceptPenalty().catch(() => ({ data: null })),
+      ]);
+      if (policyRes.error) {
+        toast.error(policyRes.error, { title: "Penalty policy", duration: 4000 });
         return;
       }
-      const policy = data?.result?.policy || data?.policy || null;
+      const policy = policyRes.data?.result?.policy || policyRes.data?.policy || null;
       const amount = Number(policy?.amountPaise || 0);
       setPolicyPaise(Number.isFinite(amount) ? amount : 0);
       setPolicyDraft(String(Number.isFinite(amount) ? amount / 100 : 0));
       setPolicySource(policy?.source || "");
+      setCancelPolicy(cancelPolicyRes?.data?.result?.policy || cancelPolicyRes?.data?.result || null);
+      const reaccept = reacceptRes?.data?.result?.percent ?? reacceptRes?.data?.result?.reacceptPenaltyPercent;
+      if (reaccept != null) setReacceptPercent(Number(reaccept));
     } catch (err) {
       toast.error(getErrorMessage(err, "Failed to load penalty policy."), {
         title: "Penalty policy",
@@ -245,12 +253,18 @@ export default function PenaltyPolicyTab({
 
   const stats = useMemo(() => {
     return cases.reduce(
-      (acc, report) => {
+      (acc, item) => {
+        const status = String(item.status || item.penaltyStatus || "applied").toLowerCase();
+        const totalPaise = Number(item.totalAmountPaise ?? item.baseAmountPaise ?? item.approvedPenaltyPaise ?? 0);
+        const duesPaise = Number(item.technicianOutstandingDuesPaise ?? item.penaltyDuesPaise ?? 0);
         acc.total += 1;
-        acc.duesPaise += Number(report.penaltyDuesPaise || 0);
-        acc.recoveredPaise += Number(report.payoutRecoveredPaise || 0);
-        acc.appliedPaise += Number(report.penaltyAppliedPaise || 0);
-        if (String(report.penaltyStatus || "").startsWith("pending")) {
+        if (status !== "reversed" && status !== "waived") {
+          acc.appliedPaise += totalPaise;
+        }
+        if (item.recoveryStatus === "pending_dues_recovery" || duesPaise > 0) {
+          acc.duesPaise += duesPaise;
+        }
+        if (status.startsWith("pending") || item.disputeStatus === "open") {
           acc.pending += 1;
         }
         return acc;
@@ -261,9 +275,10 @@ export default function PenaltyPolicyTab({
 
   const filteredCases = useMemo(() => {
     const query = searchTerm.trim().toLowerCase();
-    return cases.filter((report) => {
-      if (!matchesStatus(report.penaltyStatus, statusFilter)) return false;
-      const tech = resolveTechnician(report);
+    return cases.filter((item) => {
+      const status = item.status || item.penaltyStatus || "applied";
+      if (!matchesStatus(status, statusFilter)) return false;
+      const tech = resolveTechnician(item);
       if (
         selectedTechId &&
         String(tech.technicianId) !== String(selectedTechId)
@@ -274,9 +289,11 @@ export default function PenaltyPolicyTab({
       return [
         tech.name,
         tech.mobile,
-        report.complaint,
-        report.category,
-        report._id,
+        item.description,
+        item.reason,
+        item.category,
+        item.referenceCode,
+        item._id,
       ]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(query));
@@ -345,7 +362,7 @@ export default function PenaltyPolicyTab({
                 </FormHelperText>
               </FormControl>
 
-              <HStack spacing={3}>
+              <HStack spacing={3} flexWrap="wrap">
                 <Button
                   size="sm"
                   colorScheme="teal"
@@ -367,7 +384,48 @@ export default function PenaltyPolicyTab({
                 >
                   Reload
                 </Button>
+                <Button
+                  as={RouterLink}
+                  to="/owner/cancellation-management"
+                  size="sm"
+                  variant="outline"
+                  colorScheme="teal"
+                  borderRadius="10px"
+                >
+                  Edit Cancellation Penalty Rules
+                </Button>
+                <Button
+                  as={RouterLink}
+                  to="/owner/penalty-management"
+                  size="sm"
+                  variant="outline"
+                  colorScheme="purple"
+                  borderRadius="10px"
+                >
+                  Open Penalty Management
+                </Button>
               </HStack>
+
+              {(cancelPolicy || reacceptPercent != null) && (
+                <Box p={3} bg={borderedBg} borderRadius="12px" border="1px solid" borderColor={borderColor} fontSize="xs">
+                  <Text fontWeight="800" color="teal.700" mb={1}>
+                    Synced Technician Cancellation &amp; Re-accept Policy
+                  </Text>
+                  <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={1.5} color="gray.600">
+                    {cancelPolicy && (
+                      <>
+                        <Text>Instant Accepted Penalty: <b>{formatInr(cancelPolicy.instantAcceptedPenaltyPaise || 0)}</b></Text>
+                        <Text>Instant Travelling Penalty: <b>{formatInr(cancelPolicy.instantTravellingPenaltyPaise || 0)}</b></Text>
+                        <Text>Scheduled Standard Penalty: <b>{formatInr(cancelPolicy.scheduledStandardPenaltyPaise || 0)}</b></Text>
+                        <Text>Scheduled Late Penalty: <b>{formatInr(cancelPolicy.scheduledLatePenaltyPaise || 0)}</b></Text>
+                      </>
+                    )}
+                    {reacceptPercent != null && (
+                      <Text>Re-accept Job Penalty: <b>{reacceptPercent}%</b> of booking total</Text>
+                    )}
+                  </SimpleGrid>
+                </Box>
+              )}
 
               {!isOwner && (
                 <Alert status="warning" borderRadius="10px">
@@ -527,26 +585,36 @@ export default function PenaltyPolicyTab({
           </Box>
         ) : (
           <VStack spacing={3} align="stretch">
-            {filteredCases.map((report) => {
-              const tech = resolveTechnician(report);
+            {filteredCases.map((item) => {
+              const tech = resolveTechnician(item);
+              const statusKey = item.status || item.penaltyStatus || "applied";
               const meta =
-                STATUS_META[report.penaltyStatus] || {
-                  label: report.penaltyStatus,
+                STATUS_META[statusKey] || {
+                  label: statusKey,
                   color: "gray",
                 };
-              const approvedPaise = Number(
-                report.approvedPenaltyPaise ||
-                  report.penaltyAmountPaise ||
-                  report.policyAmountPaise ||
+              const totalPaise = Number(
+                item.totalAmountPaise ??
+                  item.baseAmountPaise ??
+                  item.approvedPenaltyPaise ??
+                  item.penaltyAmountPaise ??
                   0
               );
-              const appliedPaise = Number(report.penaltyAppliedPaise || 0);
-              const duesPaise = Number(report.penaltyDuesPaise || 0);
-              const recoveredPaise = Number(report.payoutRecoveredPaise || 0);
+              const duesPaise = Number(
+                item.technicianOutstandingDuesPaise ?? item.penaltyDuesPaise ?? 0
+              );
+              const recoveryLabel =
+                statusKey === "reversed"
+                  ? "Reversed"
+                  : statusKey === "waived"
+                  ? "Waived"
+                  : item.recoveryStatus === "pending_dues_recovery" || duesPaise > 0
+                  ? "Pending Dues Recovery"
+                  : "Recovered from Wallet";
 
               return (
                 <Box
-                  key={report._id}
+                  key={item._id || item.id}
                   p={4}
                   borderRadius="14px"
                   bg={borderedBg}
@@ -567,6 +635,11 @@ export default function PenaltyPolicyTab({
                         <Badge colorScheme={meta.color} fontSize="3xs">
                           {meta.label}
                         </Badge>
+                        {item.origin && (
+                          <Badge colorScheme="purple" variant="outline" fontSize="3xs">
+                            {item.origin === "ledger" ? "Auto Cancellation" : "Structured"}
+                          </Badge>
+                        )}
                         {tech.mobile && (
                           <Text fontSize="2xs" color="gray.500">
                             {tech.mobile}
@@ -574,71 +647,63 @@ export default function PenaltyPolicyTab({
                         )}
                       </HStack>
                       <Text fontSize="2xs" color="gray.500">
-                        Case #{String(report._id).slice(-8).toUpperCase()} •{" "}
-                        {report.category || "Complaint"} •{" "}
-                        {formatCaseDate(report.createdAt)}
+                        {item.referenceCode || `Ref #${String(item._id || "").slice(-8).toUpperCase()}`} •{" "}
+                        {String(item.category || "OTHER").replace(/_/g, " ")} •{" "}
+                        {formatCaseDate(item.createdAt)}
                       </Text>
                       <Text fontSize="xs" color="gray.600" noOfLines={2}>
-                        {report.complaint || "No complaint summary provided."}
+                        {item.description || item.reason || "No reason provided."}
                       </Text>
                     </VStack>
 
                     <VStack align="flex-end" spacing={0}>
                       <Text fontSize="3xs" color="gray.500" textTransform="uppercase" fontWeight="700">
-                        Dues remaining
+                        Recovery Status
                       </Text>
                       <Text
-                        fontSize="md"
+                        fontSize="xs"
                         fontWeight="800"
-                        color={duesPaise > 0 ? "red.500" : "green.600"}
+                        color={duesPaise > 0 && statusKey === "applied" ? "orange.600" : "green.600"}
                       >
-                        {formatInr(duesPaise)}
+                        {recoveryLabel}
                       </Text>
                     </VStack>
                   </Flex>
 
                   <SimpleGrid
-                    columns={{ base: 2, md: 4 }}
+                    columns={{ base: 2, md: 3 }}
                     spacing={2.5}
                     mt={3}
                   >
                     <Metric
-                      label="Approved penalty"
-                      value={formatInr(approvedPaise)}
+                      label="Penalty Amount"
+                      value={formatInr(totalPaise)}
+                      tone="red.600"
                     />
                     <Metric
-                      label="Wallet applied"
-                      value={formatInr(appliedPaise)}
-                      tone="green.600"
-                    />
-                    <Metric
-                      label="Payout recovered"
-                      value={formatInr(recoveredPaise)}
-                      tone="purple.600"
-                    />
-                    <Metric
-                      label="Dues remaining"
+                      label="Tech Dues Remaining"
                       value={formatInr(duesPaise)}
-                      tone={duesPaise > 0 ? "red.500" : "green.600"}
+                      tone={duesPaise > 0 ? "orange.600" : "green.600"}
+                    />
+                    <Metric
+                      label="Dispute Status"
+                      value={String(item.disputeStatus || "none").toUpperCase()}
+                      tone={item.disputeStatus === "open" ? "red.500" : "gray.700"}
                     />
                   </SimpleGrid>
 
-                  {duesPaise > 0 && onRecordManualPenalty && (
-                    <HStack justify="flex-end" mt={3}>
-                      <Button
-                        size="xs"
-                        variant="outline"
-                        colorScheme="red"
-                        borderRadius="8px"
-                        leftIcon={<FaRupeeSign />}
-                        onClick={() =>
-                          onRecordManualPenalty(tech.technicianId)
-                        }
-                      >
-                        Record manual penalty
-                      </Button>
-                    </HStack>
-                  )}
+                  <HStack justify="flex-end" mt={3}>
+                    <Button
+                      as={RouterLink}
+                      to="/owner/penalty-management"
+                      size="xs"
+                      variant="outline"
+                      colorScheme="purple"
+                      borderRadius="8px"
+                    >
+                      Manage in Penalty Console
+                    </Button>
+                  </HStack>
                 </Box>
               );
             })}

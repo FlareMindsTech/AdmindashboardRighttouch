@@ -101,9 +101,12 @@ const readUnreadCount = (body) => {
 
 const readInboxList = (body) => {
   const list =
+    body?.result?.items ||
+    body?.items ||
     body?.notifications ||
-    body?.result ||
-    body?.data ||
+    (Array.isArray(body?.result) ? body.result : null) ||
+    (Array.isArray(body?.data) ? body.data : null) ||
+    body?.data?.items ||
     (Array.isArray(body) ? body : []);
   return Array.isArray(list) ? list : [];
 };

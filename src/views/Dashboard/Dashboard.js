@@ -1,6 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  Alert,
+  AlertIcon,
   Box,
   Flex,
   Heading,
@@ -123,6 +125,7 @@ export default function Dashboard() {
     attention,
     health,
     loading: overviewLoading,
+    error: overviewError,
     refresh: refreshOverview,
   } = useAdminOverview(timeframe);
 
@@ -622,6 +625,20 @@ export default function Dashboard() {
           />
         </Box>
 
+        {overviewError && (
+          <Alert status="warning" borderRadius="12px" variant="left-accent">
+            <AlertIcon />
+            <Flex justify="space-between" align="center" flex="1" gap={3} wrap="wrap">
+              <Text fontSize="sm" fontWeight="600">
+                Could not load live Today overview ({overviewError}). Metrics may be incomplete.
+              </Text>
+              <Button size="xs" colorScheme="teal" onClick={refreshOverview}>
+                Retry
+              </Button>
+            </Flex>
+          </Alert>
+        )}
+
         {attentionCards.length > 0 && (
           <Box>
             <Heading
@@ -649,7 +666,7 @@ export default function Dashboard() {
                   onClick={() => navigate(card.to)}
                   _hover={{ borderColor: "teal.400", boxShadow: "sm" }}
                   title={card.title}
-                  value={overviewLoading && !attention ? "—" : card.value}
+                  value={(overviewLoading || Boolean(overviewError)) && !attention ? "—" : card.value}
                   delta={card.delta}
                   deltaType={card.deltaType}
                   footnote={card.footnote}
@@ -681,7 +698,7 @@ export default function Dashboard() {
               <KpiCard
                 key={card.key}
                 title={card.title}
-                value={overviewLoading && !health ? "—" : card.value}
+                value={(overviewLoading || Boolean(overviewError)) && !health ? "—" : card.value}
                 footnote={card.footnote}
                 icon={card.icon}
                 iconBg={card.iconBg}

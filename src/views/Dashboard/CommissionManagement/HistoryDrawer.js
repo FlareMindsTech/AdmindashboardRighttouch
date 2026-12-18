@@ -90,8 +90,8 @@ export default function HistoryDrawer({
 
   return (
     <Drawer isOpen={isOpen} placement="right" size="md" onClose={onClose}>
-      <DrawerOverlay backdropFilter="blur(3px)" />
-      <DrawerContent>
+      <DrawerOverlay bg="blackAlpha.600" />
+      <DrawerContent willChange="transform">
         <DrawerHeader borderBottomWidth="1px" borderColor="gray.100" bg="gray.50" py={4}>
           <HStack spacing={3}>
             <Flex

@@ -55,6 +55,8 @@ import {
   resetScheduleSlotSettings,
 } from "api/scheduling";
 import { formatIstDateKey } from "./schedulingFormatters";
+import { useAppSelector } from "store/hooks";
+import { selectIsOwner } from "store/slices/authSlice";
 
 // Preset configurations for convenience
 const PRESET_WINDOWS = [
@@ -93,6 +95,7 @@ const format12Time = (h, m = 0) => {
 
 export default function ScheduleSlotSettingsTab() {
   const toast = useAppToast();
+  const isOwner = useAppSelector(selectIsOwner);
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
 
@@ -519,7 +522,7 @@ export default function ScheduleSlotSettingsTab() {
             Refresh
           </Button>
 
-          {isDirty && (
+          {isOwner && isDirty && (
             <Button
               size="sm"
               variant="ghost"
@@ -532,30 +535,34 @@ export default function ScheduleSlotSettingsTab() {
             </Button>
           )}
 
-          <Button
-            size="sm"
-            variant="outline"
-            colorScheme="orange"
-            borderRadius="8px"
-            leftIcon={<Icon as={FaUndo} boxSize={3} />}
-            onClick={() => setIsResetConfirmOpen(true)}
-            isLoading={resetting}
-          >
-            Reset defaults
-          </Button>
+          {isOwner && (
+            <>
+              <Button
+                size="sm"
+                variant="outline"
+                colorScheme="orange"
+                borderRadius="8px"
+                leftIcon={<Icon as={FaUndo} boxSize={3} />}
+                onClick={() => setIsResetConfirmOpen(true)}
+                isLoading={resetting}
+              >
+                Reset defaults
+              </Button>
 
-          <Button
-            size="sm"
-            colorScheme="teal"
-            borderRadius="8px"
-            leftIcon={<Icon as={FaSave} boxSize={3} />}
-            onClick={handleSaveConfig}
-            isLoading={saving}
-            isDisabled={!validation.isValid || !isDirty}
-            fontWeight="600"
-          >
-            Save changes
-          </Button>
+              <Button
+                size="sm"
+                colorScheme="teal"
+                borderRadius="8px"
+                leftIcon={<Icon as={FaSave} boxSize={3} />}
+                onClick={handleSaveConfig}
+                isLoading={saving}
+                isDisabled={!validation.isValid || !isDirty}
+                fontWeight="600"
+              >
+                Save changes
+              </Button>
+            </>
+          )}
         </HStack>
       </Flex>
 
@@ -564,10 +571,10 @@ export default function ScheduleSlotSettingsTab() {
         {/* Left Column: Structured FormSections (7 cols) */}
         <Box gridColumn={{ xl: "span 7" }}>
           <FormSection
-            title="1. Quick Presets & Booking Horizon"
-            description="Choose a recommended operating template or adjust how many days ahead customers can book"
+            title="Booking Window & Presets"
+            description="Pick a schedule preset or set how many days ahead customers can book"
             icon={<FaCalendarAlt />}
-            mb={5}
+            mb={4}
           >
             <VStack spacing={5} align="stretch">
               {/* Quick Preset Buttons */}
@@ -677,8 +684,8 @@ export default function ScheduleSlotSettingsTab() {
           </FormSection>
 
           <FormSection
-            title="2. Daily Operating Hours & Slot Splits"
-            description="Set opening and closing hours and specify how many equal appointment intervals to create"
+            title="Hours, Slots & Capacity"
+            description="Set daily service hours, number of slots, and booking limit per slot"
             icon={<FaSlidersH />}
             mb={0}
           >

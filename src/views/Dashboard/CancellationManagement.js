@@ -33,8 +33,10 @@ import {
   ModalFooter,
   ModalHeader,
   ModalOverlay,
+  Select,
   SimpleGrid,
   Skeleton,
+  Switch,
   Table,
   Tbody,
   Td,
@@ -53,6 +55,7 @@ import {
   FaEye,
   FaInfoCircle,
   FaSearch,
+  FaShieldAlt,
   FaSyncAlt,
   FaUndoAlt,
   FaWallet,
@@ -86,10 +89,17 @@ import {
   updateCancellationNote,
   waiveCancellationFee,
 } from "api/cancellations";
+import {
+  getReacceptPenalty,
+  getTechnicianCancelPolicy,
+  updateReacceptPenalty,
+  updateTechnicianCancelPolicy,
+} from "api/penalties";
 
 const TABS = [
   { id: "instant", label: "Instant jobs", icon: FaBolt },
   { id: "scheduled", label: "Scheduled jobs", icon: FaCalendarAlt },
+  { id: "technician", label: "Technician rules & penalties", icon: FaShieldAlt },
 ];
 
 const TAB_STORAGE_KEY = "cancellation-management-tab";
@@ -121,6 +131,13 @@ const GROUP_ORDER = {
 
 const FIELDS = {
   instant: [
+    {
+      key: "acceptedFeePaise",
+      group: "visit",
+      label: "Fee after acceptance",
+      type: "money",
+      help: "Applies if customer cancels after a technician accepts the instant job.",
+    },
     {
       key: "travellingFeePaise",
       group: "visit",
@@ -171,6 +188,13 @@ const FIELDS = {
       label: "Late cancellation fee",
       type: "money",
       help: "Charged inside the reduced-fee window.",
+    },
+    {
+      key: "acceptedFeePaise",
+      group: "visit",
+      label: "Fee after acceptance",
+      type: "money",
+      help: "Applies once a technician is assigned before travel starts.",
     },
     {
       key: "travellingFeePaise",
@@ -454,7 +478,14 @@ function CancellationManagementContent() {
   const [listTotalPages, setListTotalPages] = useState(1);
   const [listTotal, setListTotal] = useState(0);
   const [listFilter, setListFilter] = useState("all");
+  const [cancelledByFilter, setCancelledByFilter] = useState("all");
+  const [bookingTypeFilter, setBookingTypeFilter] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
+  const [techCancelPolicy, setTechCancelPolicy] = useState(null);
+  const [techCancelDraft, setTechCancelDraft] = useState({});
+  const [reacceptPercent, setReacceptPercent] = useState("0");
+  const [techPolicyLoading, setTechPolicyLoading] = useState(false);
+  const [techPolicySaving, setTechPolicySaving] = useState(false);
   // Sent to the server 400 ms after typing stops, so search covers every
   // cancellation, not just the pages already loaded.
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -516,15 +547,74 @@ function CancellationManagementContent() {
 
   const loadPolicies = useCallback(async () => {
     setLoading(true);
+    setTechPolicyLoading(true);
     setErrorMsg("");
-    const { data, error } = await getCancellationPolicies();
-    if (error) {
-      setErrorMsg(error);
+    const [policyRes, techPolicyRes, reacceptRes] = await Promise.all([
+      getCancellationPolicies(),
+      getTechnicianCancelPolicy().catch(() => ({ data: null })),
+      getReacceptPenalty().catch(() => ({ data: null })),
+    ]);
+    if (policyRes.error) {
+      setErrorMsg(policyRes.error);
     } else {
-      applyOverview(data?.result);
+      applyOverview(policyRes.data?.result);
     }
+    const tp = techPolicyRes?.data?.result?.policy || techPolicyRes?.data?.result || null;
+    if (tp) {
+      setTechCancelPolicy(tp);
+      setTechCancelDraft({
+        instantFreeWindowSeconds: String(tp.instantFreeWindowSeconds ?? 120),
+        instantAcceptedPenaltyPaise: String((tp.instantAcceptedPenaltyPaise ?? 0) / 100),
+        instantTravellingPenaltyPaise: String((tp.instantTravellingPenaltyPaise ?? 0) / 100),
+        instantArrivedPenaltyPaise: String((tp.instantArrivedPenaltyPaise ?? 0) / 100),
+        blockInProgressCancel: tp.blockInProgressCancel !== false,
+        scheduledFreeWindowSeconds: String(tp.scheduledFreeWindowSeconds ?? 120),
+        scheduledAdvanceNoticeHours: String(tp.scheduledAdvanceNoticeHours ?? 4),
+        scheduledLateWindowHours: String(tp.scheduledLateWindowHours ?? 1),
+        scheduledStandardPenaltyPaise: String((tp.scheduledStandardPenaltyPaise ?? 0) / 100),
+        scheduledLatePenaltyPaise: String((tp.scheduledLatePenaltyPaise ?? 0) / 100),
+        emergencyFreeDays: String(tp.emergencyFreeDays ?? 30),
+        disputeHours: String(tp.disputeHours ?? 48),
+        allowCustomerUnreachableFree: tp.allowCustomerUnreachableFree !== false,
+        allowSafetyReviewFree: tp.allowSafetyReviewFree !== false,
+      });
+    }
+    const rp = reacceptRes?.data?.result?.percent ?? reacceptRes?.data?.result?.reacceptPenaltyPercent;
+    if (rp != null) setReacceptPercent(String(rp));
+    setTechPolicyLoading(false);
     setLoading(false);
   }, [applyOverview]);
+
+  const handleSaveTechCancelPolicy = async () => {
+    setTechPolicySaving(true);
+    const payload = {
+      instantFreeWindowSeconds: Math.max(0, Number(techCancelDraft.instantFreeWindowSeconds || 0)),
+      instantAcceptedPenaltyPaise: Math.max(0, Math.round(Number(techCancelDraft.instantAcceptedPenaltyPaise || 0) * 100)),
+      instantTravellingPenaltyPaise: Math.max(0, Math.round(Number(techCancelDraft.instantTravellingPenaltyPaise || 0) * 100)),
+      instantArrivedPenaltyPaise: Math.max(0, Math.round(Number(techCancelDraft.instantArrivedPenaltyPaise || 0) * 100)),
+      blockInProgressCancel: Boolean(techCancelDraft.blockInProgressCancel),
+      scheduledFreeWindowSeconds: Math.max(0, Number(techCancelDraft.scheduledFreeWindowSeconds || 0)),
+      scheduledAdvanceNoticeHours: Math.max(0, Number(techCancelDraft.scheduledAdvanceNoticeHours || 0)),
+      scheduledLateWindowHours: Math.max(0, Number(techCancelDraft.scheduledLateWindowHours || 0)),
+      scheduledStandardPenaltyPaise: Math.max(0, Math.round(Number(techCancelDraft.scheduledStandardPenaltyPaise || 0) * 100)),
+      scheduledLatePenaltyPaise: Math.max(0, Math.round(Number(techCancelDraft.scheduledLatePenaltyPaise || 0) * 100)),
+      emergencyFreeDays: Math.max(0, Number(techCancelDraft.emergencyFreeDays || 0)),
+      disputeHours: Math.max(0, Number(techCancelDraft.disputeHours || 0)),
+      allowCustomerUnreachableFree: Boolean(techCancelDraft.allowCustomerUnreachableFree),
+      allowSafetyReviewFree: Boolean(techCancelDraft.allowSafetyReviewFree),
+    };
+    const [tpRes, rpRes] = await Promise.all([
+      updateTechnicianCancelPolicy(payload),
+      updateReacceptPenalty({ percent: Math.max(0, Math.min(100, Number(reacceptPercent || 0))) }),
+    ]);
+    setTechPolicySaving(false);
+    if (tpRes.error || rpRes.error) {
+      toast.error(tpRes.error || rpRes.error, { title: "Failed to save technician rules" });
+      return;
+    }
+    toast({ title: "Technician cancellation & penalty rules updated", status: "success" });
+    loadPolicies();
+  };
 
   // `live` = background refresh from a socket event: reload page 1 quietly
   // (no spinner, no error toast) and merge it into the rows already loaded, so
@@ -535,8 +625,10 @@ function CancellationManagementContent() {
     if (debouncedQuery) params.search = debouncedQuery;
     if (listFilter === "needs_action") params.needsAction = "true";
     if (listFilter === "refunds") params.hasRefund = "true";
+    if (cancelledByFilter !== "all") params.cancelledBy = cancelledByFilter;
+    if (bookingTypeFilter !== "all") params.bookingType = bookingTypeFilter;
     return params;
-  }, [debouncedQuery, listFilter]);
+  }, [debouncedQuery, listFilter, cancelledByFilter, bookingTypeFilter]);
 
   const { exporting: exportingCancellations, runExport } = useCsvExport();
 
@@ -848,7 +940,11 @@ function CancellationManagementContent() {
     [listFilter, listLoading, listTotal]
   );
 
-  const hasListFilters = listFilter !== "all" || searchQuery.trim().length > 0;
+  const hasListFilters =
+    listFilter !== "all" ||
+    cancelledByFilter !== "all" ||
+    bookingTypeFilter !== "all" ||
+    searchQuery.trim().length > 0;
 
   const setField = (key, value) => {
     setForms((prev) => ({
@@ -922,6 +1018,8 @@ function CancellationManagementContent() {
 
   const clearListFilters = () => {
     setListFilter("all");
+    setCancelledByFilter("all");
+    setBookingTypeFilter("all");
     setSearchQuery("");
     setDebouncedQuery("");
   };
@@ -959,6 +1057,137 @@ function CancellationManagementContent() {
         </Alert>
       ) : null}
 
+      {activeTab === "technician" ? (
+        <SimpleGrid columns={{ base: 1, xl: 3 }} spacing={5} alignItems="start">
+          <SectionCard gridColumn={{ base: "auto", xl: "span 2" }}>
+            <HStack justify="space-between" align="flex-start" flexWrap="wrap" gap={3}>
+              <Box>
+                <Text fontSize="md" fontWeight="800">
+                  Technician cancellation &amp; penalty policy
+                </Text>
+                <Text fontSize="sm" color="gray.500" mt={1}>
+                  Penalties debit from the technician&apos;s available wallet first and roll any shortfall into outstanding dues (recovered automatically from future earnings).
+                </Text>
+              </Box>
+              <Button size="xs" variant="outline" colorScheme="purple" onClick={() => navigate("/owner/penalty-management")}>
+                View Penalty Ledger
+              </Button>
+            </HStack>
+
+            <Divider my={4} />
+
+            {techPolicyLoading ? (
+              <Skeleton height="220px" borderRadius="12px" />
+            ) : (
+              <VStack align="stretch" spacing={5}>
+                <Box>
+                  <Text fontSize="sm" fontWeight="700" mb={2}>Instant Job Cancellation Penalties</Text>
+                  <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">Free Grace Window (sec)</FormLabel>
+                      <Input size="sm" type="number" min={0} value={techCancelDraft.instantFreeWindowSeconds ?? ""} onChange={(e) => setTechCancelDraft((p) => ({ ...p, instantFreeWindowSeconds: e.target.value }))} />
+                    </FormControl>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">After Acceptance Penalty (₹)</FormLabel>
+                      <Input size="sm" type="number" min={0} value={techCancelDraft.instantAcceptedPenaltyPaise ?? ""} onChange={(e) => setTechCancelDraft((p) => ({ ...p, instantAcceptedPenaltyPaise: e.target.value }))} />
+                    </FormControl>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">While Travelling Penalty (₹)</FormLabel>
+                      <Input size="sm" type="number" min={0} value={techCancelDraft.instantTravellingPenaltyPaise ?? ""} onChange={(e) => setTechCancelDraft((p) => ({ ...p, instantTravellingPenaltyPaise: e.target.value }))} />
+                    </FormControl>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">After Arrival Penalty (₹)</FormLabel>
+                      <Input size="sm" type="number" min={0} value={techCancelDraft.instantArrivedPenaltyPaise ?? ""} onChange={(e) => setTechCancelDraft((p) => ({ ...p, instantArrivedPenaltyPaise: e.target.value }))} />
+                    </FormControl>
+                  </SimpleGrid>
+                </Box>
+
+                <Box>
+                  <Text fontSize="sm" fontWeight="700" mb={2}>Scheduled Job Cancellation Penalties</Text>
+                  <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">Free Grace Window After Claim (sec)</FormLabel>
+                      <Input size="sm" type="number" min={0} value={techCancelDraft.scheduledFreeWindowSeconds ?? ""} onChange={(e) => setTechCancelDraft((p) => ({ ...p, scheduledFreeWindowSeconds: e.target.value }))} />
+                    </FormControl>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">Advance Notice Threshold (hours)</FormLabel>
+                      <Input size="sm" type="number" min={0} value={techCancelDraft.scheduledAdvanceNoticeHours ?? ""} onChange={(e) => setTechCancelDraft((p) => ({ ...p, scheduledAdvanceNoticeHours: e.target.value }))} />
+                    </FormControl>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">Late Window Before Slot (hours)</FormLabel>
+                      <Input size="sm" type="number" min={0} value={techCancelDraft.scheduledLateWindowHours ?? ""} onChange={(e) => setTechCancelDraft((p) => ({ ...p, scheduledLateWindowHours: e.target.value }))} />
+                    </FormControl>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">Standard Scheduled Penalty (₹)</FormLabel>
+                      <Input size="sm" type="number" min={0} value={techCancelDraft.scheduledStandardPenaltyPaise ?? ""} onChange={(e) => setTechCancelDraft((p) => ({ ...p, scheduledStandardPenaltyPaise: e.target.value }))} />
+                    </FormControl>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">Late Scheduled Penalty (₹)</FormLabel>
+                      <Input size="sm" type="number" min={0} value={techCancelDraft.scheduledLatePenaltyPaise ?? ""} onChange={(e) => setTechCancelDraft((p) => ({ ...p, scheduledLatePenaltyPaise: e.target.value }))} />
+                    </FormControl>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">Re-accept Cancelled Job Penalty (%)</FormLabel>
+                      <Input size="sm" type="number" min={0} max={100} value={reacceptPercent} onChange={(e) => setReacceptPercent(e.target.value)} />
+                    </FormControl>
+                  </SimpleGrid>
+                </Box>
+
+                <Box>
+                  <Text fontSize="sm" fontWeight="700" mb={2}>Exemptions, Disputes &amp; Safeguards</Text>
+                  <SimpleGrid columns={{ base: 1, md: 2 }} spacing={3}>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">Emergency Free Allowance Cooldown (days)</FormLabel>
+                      <Input size="sm" type="number" min={0} value={techCancelDraft.emergencyFreeDays ?? ""} onChange={(e) => setTechCancelDraft((p) => ({ ...p, emergencyFreeDays: e.target.value }))} />
+                    </FormControl>
+                    <FormControl>
+                      <FormLabel fontSize="xs" fontWeight="600">Dispute Submission Window (hours)</FormLabel>
+                      <Input size="sm" type="number" min={0} value={techCancelDraft.disputeHours ?? ""} onChange={(e) => setTechCancelDraft((p) => ({ ...p, disputeHours: e.target.value }))} />
+                    </FormControl>
+                    <FormControl display="flex" alignItems="center" justifyContent="space-between" p={2.5} bg="gray.50" borderRadius="10px">
+                      <FormLabel fontSize="xs" fontWeight="600" mb={0}>Block In-Progress Cancel</FormLabel>
+                      <Switch colorScheme="teal" isChecked={Boolean(techCancelDraft.blockInProgressCancel)} onChange={(e) => setTechCancelDraft((p) => ({ ...p, blockInProgressCancel: e.target.checked }))} />
+                    </FormControl>
+                    <FormControl display="flex" alignItems="center" justifyContent="space-between" p={2.5} bg="gray.50" borderRadius="10px">
+                      <FormLabel fontSize="xs" fontWeight="600" mb={0}>Free if Customer Unreachable</FormLabel>
+                      <Switch colorScheme="teal" isChecked={Boolean(techCancelDraft.allowCustomerUnreachableFree)} onChange={(e) => setTechCancelDraft((p) => ({ ...p, allowCustomerUnreachableFree: e.target.checked }))} />
+                    </FormControl>
+                    <FormControl display="flex" alignItems="center" justifyContent="space-between" p={2.5} bg="gray.50" borderRadius="10px">
+                      <FormLabel fontSize="xs" fontWeight="600" mb={0}>Free on Safety Review</FormLabel>
+                      <Switch colorScheme="teal" isChecked={Boolean(techCancelDraft.allowSafetyReviewFree)} onChange={(e) => setTechCancelDraft((p) => ({ ...p, allowSafetyReviewFree: e.target.checked }))} />
+                    </FormControl>
+                  </SimpleGrid>
+                </Box>
+
+                <Flex justify="flex-end" gap={2}>
+                  <Button variant="ghost" size="sm" onClick={loadPolicies}>Reset</Button>
+                  <Button colorScheme="teal" size="sm" isLoading={techPolicySaving} onClick={handleSaveTechCancelPolicy}>
+                    Save Technician Rules
+                  </Button>
+                </Flex>
+              </VStack>
+            )}
+          </SectionCard>
+
+          <SectionCard>
+            <Text fontSize="md" fontWeight="800">Technician Payout &amp; Refund Policy</Text>
+            <Text fontSize="xs" color="gray.500" mt={1}>Consistent rules shared across Cancellations, Pay to Technician, and Penalty Management.</Text>
+            <Divider my={4} />
+            <VStack align="stretch" spacing={2.5} fontSize="xs" color="gray.700">
+              <Box p={3} bg="teal.50" borderRadius="10px">
+                <Text fontWeight="700" color="teal.800">Customer Fee Share to Technician</Text>
+                <Text mt={0.5}>When a customer cancels after travel/arrival and a cancellation fee is collected, 80% of the fee is credited to the assigned technician&apos;s wallet.</Text>
+              </Box>
+              <Box p={3} bg="purple.50" borderRadius="10px">
+                <Text fontWeight="700" color="purple.800">Penalty Recovery &amp; Tracking</Text>
+                <Text mt={0.5}>Technician cancellation penalties debit wallet balance immediately; any shortfall becomes outstanding dues recovered from future job payouts. When a technician cancels, customer prepaid funds are eligible for full refund.</Text>
+              </Box>
+              <Button size="xs" colorScheme="teal" variant="outline" onClick={() => navigate("/owner/technician-payouts")}>
+                Open Pay to Technician Console
+              </Button>
+            </VStack>
+          </SectionCard>
+        </SimpleGrid>
+      ) : (
       <SimpleGrid columns={{ base: 1, xl: 3 }} spacing={5} alignItems="start">
         <SectionCard gridColumn={{ base: "auto", xl: "span 2" }}>
           {loading ? (
@@ -1230,6 +1459,7 @@ function CancellationManagementContent() {
           </Box>
         </SectionCard>
       </SimpleGrid>
+      )}
         </>
       ) : null}
 
@@ -1326,18 +1556,45 @@ function CancellationManagementContent() {
             onChange={setListFilter}
             size="sm"
           />
-          <InputGroup size="sm" maxW={{ base: "100%", md: "280px" }}>
-            <InputLeftElement pointerEvents="none">
-              <Icon as={FaSearch} color="gray.500" />
-            </InputLeftElement>
-            <Input
-              placeholder="Search booking, customer, technician, service"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
+          <HStack spacing={2} flexWrap="wrap">
+            <Select
+              size="sm"
+              maxW="150px"
               borderRadius="10px"
               bg="white"
-            />
-          </InputGroup>
+              value={cancelledByFilter}
+              onChange={(e) => setCancelledByFilter(e.target.value)}
+            >
+              <option value="all">Cancelled By: All</option>
+              <option value="customer">Customer</option>
+              <option value="technician">Technician</option>
+              <option value="admin">Admin</option>
+            </Select>
+            <Select
+              size="sm"
+              maxW="140px"
+              borderRadius="10px"
+              bg="white"
+              value={bookingTypeFilter}
+              onChange={(e) => setBookingTypeFilter(e.target.value)}
+            >
+              <option value="all">Type: All</option>
+              <option value="instant">Instant</option>
+              <option value="schedule">Scheduled</option>
+            </Select>
+            <InputGroup size="sm" maxW={{ base: "100%", md: "260px" }}>
+              <InputLeftElement pointerEvents="none">
+                <Icon as={FaSearch} color="gray.500" />
+              </InputLeftElement>
+              <Input
+                placeholder="Search booking, customer, technician, service"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                borderRadius="10px"
+                bg="white"
+              />
+            </InputGroup>
+          </HStack>
         </Flex>
 
         {listError ? (
@@ -1487,6 +1744,20 @@ function CancellationManagementContent() {
                       >
                         {feeMeta.label}
                       </Badge>
+                      {item.technicianPenaltyPaise > 0 && (
+                        <Badge
+                          colorScheme="purple"
+                          variant="subtle"
+                          borderRadius="full"
+                          px={2}
+                          py={0.5}
+                          mt={1}
+                          display="block"
+                          w="fit-content"
+                        >
+                          Tech Penalty: {formatMoney(item.technicianPenaltyPaise)}
+                        </Badge>
+                      )}
                     </Td>
 
                     <Td py={3.5}>
@@ -1558,8 +1829,8 @@ function CancellationManagementContent() {
         placement="right"
         size="md"
       >
-        <DrawerOverlay />
-        <DrawerContent>
+        <DrawerOverlay bg="blackAlpha.600" />
+        <DrawerContent overflowX="hidden" willChange="transform">
           <DrawerCloseButton />
           <DrawerHeader borderBottomWidth="1px" borderColor="gray.100">
             <HStack spacing={2.5} pr={8} flexWrap="wrap">
@@ -1721,6 +1992,44 @@ function CancellationManagementContent() {
                     />
                   ) : null}
                 </Box>
+
+                {detail.technicianPenaltyPaise > 0 && (
+                  <Box p={3.5} bg="purple.50" borderRadius="12px" border="1px solid" borderColor="purple.200">
+                    <Text fontSize="xs" fontWeight="800" color="purple.800" textTransform="uppercase" mb={2}>
+                      Technician Cancellation Penalty
+                    </Text>
+                    <DetailRow
+                      label="Penalty Charged"
+                      value={formatMoney(detail.technicianPenaltyPaise)}
+                    />
+                    <DetailRow
+                      label="Debited from Wallet"
+                      value={formatMoney(detail.technicianPenaltyDebitedPaise || 0)}
+                    />
+                    <DetailRow
+                      label="Added to Dues"
+                      value={formatMoney(detail.technicianPenaltyDuesPaise || 0)}
+                    />
+                    {detail.technicianCancelPenaltyRule && (
+                      <DetailRow
+                        label="Applied Rule"
+                        value={titleCase(detail.technicianCancelPenaltyRule)}
+                      />
+                    )}
+                    <Button
+                      size="xs"
+                      mt={2}
+                      variant="outline"
+                      colorScheme="purple"
+                      onClick={() => {
+                        closeDetail();
+                        navigate("/owner/penalty-management");
+                      }}
+                    >
+                      Open in Penalty Management
+                    </Button>
+                  </Box>
+                )}
 
                 <Box>
                   <Text fontSize="xs" fontWeight="800" color="gray.500" textTransform="uppercase" mb={2}>

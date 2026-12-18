@@ -942,7 +942,7 @@ export default function TechnicianDetailsDrawer({
   return (
     <>
       <Drawer isOpen={isOpen} placement="right" size="xl" onClose={onClose}>
-      <DrawerOverlay backdropFilter="blur(4px)" bg="blackAlpha.600" />
+      <DrawerOverlay bg="blackAlpha.600" />
       <DrawerContent
         minW={{ base: "100%", md: "720px", lg: "840px" }}
         maxW={{ base: "100%", md: "920px" }}
@@ -951,6 +951,8 @@ export default function TechnicianDetailsDrawer({
         flexDirection="column"
         h="100vh"
         boxShadow="2xl"
+        overflowX="hidden"
+        willChange="transform"
       >
         {/* STICKY 360° DRAWER HEADER */}
         <DrawerHeader
@@ -995,14 +997,17 @@ export default function TechnicianDetailsDrawer({
                     {isOnline ? "Online Now" : "Offline"}
                   </Badge>
                 </HStack>
-                <HStack spacing={1} mt={0.5}>
+                <HStack spacing={1.5} mt={0.5} align="center">
                   <Text fontSize="2xs" color="gray.500" fontFamily="mono" isTruncated>
                     ID: #{techId.slice(-10)}
                   </Text>
-                  <Tooltip label={copiedId ? "Copied!" : "Copy technician ID"} hasArrow>
+                  <Tooltip label={copiedId ? "Copied full ID!" : "Copy full technician ID"} hasArrow>
                     <IconButton
-                      size="2xs"
-                      icon={copiedId ? <FaCheck size="9px" color="#16a34a" /> : <FaCopy size="9px" />}
+                      size="xs"
+                      minW="18px"
+                      h="18px"
+                      p={0}
+                      icon={copiedId ? <FaCheck size="10px" color="#16a34a" /> : <FaCopy size="10px" />}
                       variant="ghost"
                       colorScheme={copiedId ? "green" : "gray"}
                       onClick={() => handleCopy(techId, "id")}
@@ -1392,7 +1397,13 @@ export default function TechnicianDetailsDrawer({
                 borderBottom="2px solid"
                 borderColor="gray.100"
                 overflowX="auto"
+                overflowY="hidden"
                 whiteSpace="nowrap"
+                css={{
+                  scrollbarWidth: "none",
+                  msOverflowStyle: "none",
+                  "&::-webkit-scrollbar": { display: "none" },
+                }}
               >
                 <Tab fontWeight="semibold" flexShrink={0}>
                   <HStack spacing={1.5}>
@@ -1819,7 +1830,7 @@ export default function TechnicianDetailsDrawer({
                                       alignSelf="flex-start"
                                       title={district.name}
                                     >
-                                      <Text as="span" flexShrink={0}>📍</Text>
+                                      <Icon as={FaMapMarkerAlt} boxSize="11px" flexShrink={0} />
                                       <Text as="span" isTruncated maxW="280px">{displayLabel}</Text>
                                     </Badge>
                                   );
@@ -2579,8 +2590,11 @@ export default function TechnicianDetailsDrawer({
                               {bankDetails.accountNumber && (
                                 <Tooltip label={copiedAccount ? "Copied!" : "Copy Account"} hasArrow>
                                   <IconButton
-                                    size="2xs"
-                                    icon={copiedAccount ? <FaCheck size="9px" color="#16a34a" /> : <FaCopy size="9px" />}
+                                    size="xs"
+                                    minW="18px"
+                                    h="18px"
+                                    p={0}
+                                    icon={copiedAccount ? <FaCheck size="10px" color="#16a34a" /> : <FaCopy size="10px" />}
                                     variant="ghost"
                                     colorScheme={copiedAccount ? "green" : "gray"}
                                     onClick={() => {
@@ -2636,8 +2650,11 @@ export default function TechnicianDetailsDrawer({
                               {bankDetails.upiId && canViewFullBank && (
                                 <Tooltip label={copiedUpi ? "Copied!" : "Copy UPI"} hasArrow>
                                   <IconButton
-                                    size="2xs"
-                                    icon={copiedUpi ? <FaCheck size="9px" color="#16a34a" /> : <FaCopy size="9px" />}
+                                    size="xs"
+                                    minW="18px"
+                                    h="18px"
+                                    p={0}
+                                    icon={copiedUpi ? <FaCheck size="10px" color="#16a34a" /> : <FaCopy size="10px" />}
                                     variant="ghost"
                                     colorScheme={copiedUpi ? "green" : "gray"}
                                     onClick={() => handleCopy(bankDetails.upiId, "upi")}

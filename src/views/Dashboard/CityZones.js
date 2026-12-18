@@ -593,7 +593,7 @@ import { getErrorMessage } from "errors/normalizeError";
     const [techVerificationNotes, setTechVerificationNotes] = useState("");
 
     // --- DIAGNOSTICS & MONITORING STATES (TAB 4) ---
-    const [subDiagnosticsTab, setSubDiagnosticsTab] = useState(0); // 0: Spatial Hierarchy, 1: District Live Dashboard, 2: Zone Health & Monitor, 3: 12-Step Eligibility & Inspect, 4: Dispatch Debug & Rollback
+    const [subDiagnosticsTab, setSubDiagnosticsTab] = useState(1); // 1: District Live Dashboard & Impact
 
     // Spatial Hierarchy Tree
     const [spatialTree, setSpatialTree] = useState([]);
@@ -1851,28 +1851,28 @@ import { getErrorMessage } from "errors/normalizeError";
     const filteredTechnicians = useMemo(() => {
       const search = searchTerm.toLowerCase();
       return technicians.filter((t) => {
+        if (String(t.workStatus || "").toLowerCase() !== "approved") return false;
+        const allowedDistIds = getTechPermissionDistricts(t).map((d) =>
+          String(d?._id || d?.districtId || d?.id || d)
+        );
+        const permCount = allowedDistIds.length;
+        if (permCount === 0) return false;
+
         const name = `${t.fname || t.userId?.fname || ""} ${t.lname || t.userId?.lname || ""}`.toLowerCase();
         const phone = (t.mobileNumber || t.phone || t.userId?.mobileNumber || t.userId?.phone || t.userId?.identifier || "").toLowerCase();
         const city = (t.city || t.primaryCityId?.name || "").toLowerCase();
         const matchesSearch = name.includes(search) || phone.includes(search) || city.includes(search);
 
-        // District filter uses explicit permission cache only. Registration
-        // primary district is display metadata and must not imply coverage.
         let matchesDistrict = true;
-        const allowedDistIds = getTechPermissionDistricts(t).map((d) =>
-          String(d?._id || d?.districtId || d?.id || d)
-        );
         if (selectedDistrictFilter !== "all") {
           matchesDistrict = allowedDistIds.includes(String(selectedDistrictFilter));
         }
 
-        // Permission type filter
         let matchesPermType = true;
-        const permCount = allowedDistIds.length;
         if (permissionFilter === "multi_district") {
-          matchesPermType = permCount > 0;
+          matchesPermType = permCount > 1;
         } else if (permissionFilter === "single_district") {
-          matchesPermType = permCount === 0;
+          matchesPermType = permCount === 1;
         }
 
         return matchesSearch && matchesDistrict && matchesPermType;
@@ -6331,29 +6331,17 @@ import { getErrorMessage } from "errors/normalizeError";
 
                   {/* TAB 4: SPATIAL HIERARCHY, DIAGNOSTICS & MONITORING (1.5) */}
                   <TabPanel p={4} flex="1" minH="0" overflowY="auto">
-                    {/* Sub-Navigation Navigation Pills */}
-                    <HStack spacing={2} mb={4} pb={2} borderBottom="1px solid" borderColor="gray.200" overflowX="auto">
-                      {[
-                        { icon: MdAccountTree, label: "Spatial Hierarchy Tree" },
-                        { icon: MdAnalytics, label: "District Live Dashboard & Impact" },
-                        { icon: MdRadar, label: "Zone Health & Live Canvas" },
-                        { icon: MdSpeed, label: "12-Step Eligibility & Job Inspect" },
-                        { icon: MdSecurity, label: "Dispatch Debug & Rollback" },
-                        { icon: MdVerified, label: "Spatial Boundary & GeoJSON Validator" },
-                      ].map((st, sIdx) => (
-                        <Button
-                          key={st.label}
-                          size="xs"
-                          borderRadius="full"
-                          variant={subDiagnosticsTab === sIdx ? "solid" : "outline"}
-                          colorScheme={subDiagnosticsTab === sIdx ? "teal" : "gray"}
-                          leftIcon={<Icon as={st.icon} />}
-                          onClick={() => setSubDiagnosticsTab(sIdx)}
-                          flexShrink={0}
-                        >
-                          {st.label}
-                        </Button>
-                      ))}
+                    <HStack spacing={2} mb={4} pb={2} borderBottom="1px solid" borderColor="gray.200">
+                      <Button
+                        size="xs"
+                        borderRadius="full"
+                        variant="solid"
+                        colorScheme="teal"
+                        leftIcon={<Icon as={MdAnalytics} />}
+                        onClick={() => setSubDiagnosticsTab(1)}
+                      >
+                        District Live Dashboard &amp; Impact
+                      </Button>
                     </HStack>
 
                     {/* SUB 0: SPATIAL HIERARCHY TREE */}

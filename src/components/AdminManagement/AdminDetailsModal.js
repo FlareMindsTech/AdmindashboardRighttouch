@@ -37,6 +37,7 @@ import {
   FaEllipsisV,
   FaChevronDown,
   FaTimes,
+  FaBolt,
 } from "react-icons/fa";
 import { MdOutlinePending, MdOutlineVerifiedUser, MdOutlineAccountBalance } from "react-icons/md";
 
@@ -273,9 +274,12 @@ export default function AdminDetailsModal({
           borderColor="teal.100"
         >
           <Flex justify="space-between" align="center" mb={2.5} flexWrap="wrap" gap={2}>
-            <Text fontSize="xs" fontWeight="bold" color="teal.800" textTransform="uppercase" letterSpacing="wider">
-              ⚡ Quick Actions & Gate Governance
-            </Text>
+            <HStack spacing={1.5}>
+              <FaBolt size="11px" color="#0F766E" />
+              <Text fontSize="xs" fontWeight="bold" color="teal.800" textTransform="uppercase" letterSpacing="wider">
+                Quick Actions &amp; Gate Governance
+              </Text>
+            </HStack>
             {(isOwner || canManageWorkStatus) && onUpdateWorkStatus && (
               <Menu>
                 <MenuButton
@@ -492,8 +496,9 @@ export default function AdminDetailsModal({
                     <Flex justify="space-between" align="center">
                       <Text color="gray.600" fontWeight="medium">Primary District:</Text>
                       {techDistrict ? (
-                        <Badge colorScheme="teal" px={2} py={0.5} borderRadius="md" fontWeight="bold">
-                          📍 {techDistrict}
+                        <Badge colorScheme="teal" px={2} py={0.5} borderRadius="md" fontWeight="bold" display="inline-flex" alignItems="center" gap={1}>
+                          <FaMapMarkerAlt size="10px" />
+                          <Text as="span">{techDistrict}</Text>
                         </Badge>
                       ) : (
                         <Badge colorScheme="gray" px={2} py={0.5} borderRadius="md">
@@ -516,8 +521,12 @@ export default function AdminDetailsModal({
                               px={2}
                               py={0.5}
                               borderRadius="md"
+                              display="inline-flex"
+                              alignItems="center"
+                              gap={1}
                             >
-                              📍 {district.name}
+                              <FaMapMarkerAlt size="10px" />
+                              <Text as="span">{district.name}</Text>
                             </Badge>
                           ))}
                         </HStack>

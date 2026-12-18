@@ -486,16 +486,8 @@ const TerminalStatusBanner = ({ dark, statusMeta }) => {
       </Flex>
       <Box>
         <Text
-          fontSize="sm"
-          fontWeight="800"
-          color={dark ? `${colorScheme}.100` : `${colorScheme}.800`}
-        >
-          {statusMeta.label}
-        </Text>
-        <Text
           fontSize="xs"
           color={dark ? `${colorScheme}.200` : `${colorScheme}.700`}
-          mt={0.5}
         >
           {statusMeta.description}
         </Text>
@@ -966,12 +958,14 @@ export default function BookingDetailDrawer({
 
   return (
     <Drawer isOpen={isOpen} placement="right" size="xl" onClose={onClose}>
-      <DrawerOverlay backdropFilter="blur(4px)" />
+      <DrawerOverlay bg="blackAlpha.600" />
       <DrawerContent
         minW={{ base: "100%", md: "720px", lg: "840px" }}
         maxW={{ base: "100%", md: "920px" }}
         bg={dark ? "gray.900" : "white"}
         color={dark ? "gray.100" : "gray.800"}
+        overflowX="hidden"
+        willChange="transform"
       >
         <DrawerHeader
           borderBottomWidth="1px"

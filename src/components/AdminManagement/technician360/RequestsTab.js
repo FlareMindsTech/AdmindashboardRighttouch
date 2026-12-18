@@ -67,24 +67,37 @@ export default function RequestsTab({ technicianId, onDataChanged }) {
     setLoading(true);
     setError("");
     try {
-      const [skillRes, bankRes] = await Promise.all([
-        listSkillRequests({ technicianId, status: "pending", page: 1, limit: 50 }),
+      const [skillRes, bankPendingRes, bankApprovedRes, bankRejectedRes] = await Promise.all([
+        listSkillRequests({ technicianId, page: 1, limit: 50 }),
         canViewBankChanges
           ? listBankChangeRequests({ status: "pending" })
           : Promise.resolve({ data: null, error: null }),
+        canViewBankChanges
+          ? listBankChangeRequests({ status: "approved" })
+          : Promise.resolve({ data: null, error: null }),
+        canViewBankChanges
+          ? listBankChangeRequests({ status: "rejected" })
+          : Promise.resolve({ data: null, error: null }),
       ]);
 
-      if (skillRes?.error && (!canViewBankChanges || bankRes?.error)) {
-        setError(skillRes.error || bankRes.error);
+      if (skillRes?.error && (!canViewBankChanges || bankPendingRes?.error)) {
+        setError(skillRes.error || bankPendingRes.error);
       }
 
       const sList = skillRes?.data?.result ?? skillRes?.data?.data ?? skillRes?.data ?? [];
-      setSkillRequests(Array.isArray(sList) ? sList : []);
+      setSkillRequests(Array.isArray(sList) ? sList : sList?.requests ?? []);
 
-      const bList = bankRes?.data?.result ?? bankRes?.data?.data ?? bankRes?.data ?? [];
-      const matchedBank = Array.isArray(bList)
-        ? bList.find((r) => String(r.technicianId) === String(technicianId)) || null
-        : null;
+      const extractList = (res) => {
+        const raw = res?.data?.result ?? res?.data?.data ?? res?.data ?? [];
+        return Array.isArray(raw) ? raw : [];
+      };
+      const allBankRows = [
+        ...extractList(bankPendingRes),
+        ...extractList(bankApprovedRes),
+        ...extractList(bankRejectedRes),
+      ];
+      const matchedBank =
+        allBankRows.find((r) => String(r.technicianId) === String(technicianId)) || null;
       setBankChange(matchedBank);
     } catch (err) {
       setError(err?.message || "Failed to load pending requests");
@@ -195,16 +208,18 @@ export default function RequestsTab({ technicianId, onDataChanged }) {
     <VStack spacing={4} align="stretch">
       <Box>
         <Text fontSize="xs" fontWeight="bold" color="gray.600" textTransform="uppercase" mb={2}>
-          Pending Skill Requests ({skillRequests.length})
+          Skill Requests ({skillRequests.length})
         </Text>
         {skillRequests.length === 0 ? (
           <Box p={3.5} bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200">
-            <Text fontSize="xs" color="gray.500">No pending skill requests.</Text>
+            <Text fontSize="xs" color="gray.500">No skill requests.</Text>
           </Box>
         ) : (
           <VStack spacing={2.5} align="stretch">
             {skillRequests.map((r) => {
               const id = r._id || r.requestId || r.id;
+              const status = String(r.status || "pending").toLowerCase();
+              const badgeColor = status === "approved" ? "green" : status === "rejected" ? "red" : "yellow";
               return (
                 <Box
                   key={id}
@@ -221,14 +236,23 @@ export default function RequestsTab({ technicianId, onDataChanged }) {
                         <Text fontSize="sm" fontWeight="bold" color="gray.800">
                           {r.skill || r.serviceName || "Skill Request"}
                         </Text>
-                        <Badge colorScheme="yellow" fontSize="2xs">Pending</Badge>
+                        <Badge colorScheme={badgeColor} fontSize="2xs" textTransform="capitalize">
+                          {status}
+                        </Badge>
                       </HStack>
                       <Text fontSize="2xs" color="gray.500" mt={0.5}>
-                        Experience: {r.experienceYears ?? 0} yrs · {r.reason || "No notes"}
+                        Requester: {r.technicianName || "Technician"} · Experience: {r.experienceYears ?? 0} yrs · {r.reason || "No notes"}
                       </Text>
+                      {status !== "pending" && (
+                        <Text fontSize="2xs" color="gray.500" mt={0.5}>
+                          Reviewed by {r.reviewedByName || "Admin"}
+                          {r.reviewedAt ? ` on ${new Date(r.reviewedAt).toLocaleString()}` : ""}
+                          {r.adminRemarks ? ` — "${r.adminRemarks}"` : ""}
+                        </Text>
+                      )}
                     </Box>
 
-                    {canReviewSkills && (
+                    {canReviewSkills && status === "pending" && (
                       <HStack spacing={2}>
                         <Button
                           size="xs"
@@ -257,22 +281,31 @@ export default function RequestsTab({ technicianId, onDataChanged }) {
 
       <Box>
         <Text fontSize="xs" fontWeight="bold" color="gray.600" textTransform="uppercase" mb={2}>
-          Pending Bank Change
+          Bank Change Request
         </Text>
         {!bankChange ? (
           <Box p={3.5} bg="white" borderRadius="xl" border="1px solid" borderColor="gray.200">
-            <Text fontSize="xs" color="gray.500">No pending bank change request.</Text>
+            <Text fontSize="xs" color="gray.500">No bank change request.</Text>
           </Box>
         ) : (
-          <Box p={3.5} bg="white" borderRadius="xl" border="1px solid" borderColor="orange.200" shadow="xs">
+          <Box p={3.5} bg="white" borderRadius="xl" border="1px solid" borderColor={bankChange.status === "approved" ? "green.200" : bankChange.status === "rejected" ? "red.200" : "orange.200"} shadow="xs">
             <Flex justify="space-between" align="flex-start" gap={2} flexWrap="wrap" mb={2}>
               <Box>
-                <Badge colorScheme="orange" fontSize="2xs">Pending Bank Change</Badge>
+                <Badge colorScheme={bankChange.status === "approved" ? "green" : bankChange.status === "rejected" ? "red" : "orange"} fontSize="2xs" textTransform="capitalize">
+                  Bank Change: {bankChange.status || "pending"}
+                </Badge>
                 <Text fontSize="xs" color="gray.600" mt={1}>
-                  Requested: {bankChange.requestedAt ? new Date(bankChange.requestedAt).toLocaleString() : "—"}
+                  Requester: {bankChange.technicianName || "Technician"} · Requested: {bankChange.requestedAt ? new Date(bankChange.requestedAt).toLocaleString() : "—"}
                 </Text>
+                {bankChange.status !== "pending" && (
+                  <Text fontSize="2xs" color="gray.500" mt={0.5}>
+                    Reviewed by {bankChange.reviewedByName || "Owner"}
+                    {bankChange.reviewedAt ? ` on ${new Date(bankChange.reviewedAt).toLocaleString()}` : ""}
+                    {bankChange.rejectionReason ? ` — "${bankChange.rejectionReason}"` : ""}
+                  </Text>
+                )}
               </Box>
-              {canReviewBankChange && (
+              {canReviewBankChange && bankChange.status === "pending" && (
                 <HStack spacing={2}>
                   <Button
                     size="xs"

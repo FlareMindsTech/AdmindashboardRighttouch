@@ -36,8 +36,8 @@ function ItemFace({ item, isActive, isCollapsed, badgeCount, queueCount }) {
 
       <Box
         flex={isCollapsed ? "0 0 auto" : "1"}
-        ml={isCollapsed ? 0 : 2.5}
-        mr={isCollapsed ? 0 : 1.5}
+        ml={isCollapsed ? 0 : 2}
+        mr={isCollapsed ? 0 : 1}
         w={isCollapsed ? "0px" : undefined}
         minW="0"
         maxW={isCollapsed ? "0px" : "100%"}
@@ -49,13 +49,13 @@ function ItemFace({ item, isActive, isCollapsed, badgeCount, queueCount }) {
         transition="opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), max-width 0.28s cubic-bezier(0.16, 1, 0.3, 1), margin 0.28s cubic-bezier(0.16, 1, 0.3, 1)"
         willChange="opacity, transform"
       >
-        <Text noOfLines={1} fontSize="13px" fontWeight={isActive ? "700" : "600"}>
+        <Text noOfLines={1} fontSize="12.5px" fontWeight={isActive ? "700" : "600"}>
           {item.name}
         </Text>
       </Box>
 
       <Box
-        maxW={isCollapsed ? "0px" : "92px"}
+        maxW={isCollapsed ? "0px" : "72px"}
         opacity={isCollapsed ? 0 : 1}
         transform={isCollapsed ? "translateX(-6px)" : "translateX(0)"}
         overflow="hidden"

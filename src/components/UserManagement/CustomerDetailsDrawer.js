@@ -79,18 +79,19 @@ export default function CustomerDetailsDrawer({
     setActiveTab(0);
   }, [userId]);
 
-  if (!selectedUser) return null;
-
-  const userName = getUserDisplayName(selectedUser);
-  const userEmail = getUserDisplayEmail(selectedUser);
-  const userPhone = getUserDisplayPhone(selectedUser);
+  const userName = selectedUser ? getUserDisplayName(selectedUser) : "";
+  const userEmail = selectedUser ? getUserDisplayEmail(selectedUser) : "";
+  const userPhone = selectedUser ? getUserDisplayPhone(selectedUser) : "";
   const shortId = userId ? String(userId).slice(-8).toUpperCase() : "UNKNOWN";
 
-  // Match all bookings for this customer
-  const userBookings = useMemo(() => (allBookings || []).filter((b) => {
-    const custId = b.customerId?._id || b.customerId;
-    return String(custId) === String(userId);
-  }), [allBookings, userId]);
+  // Match all bookings for this customer (hooks must run unconditionally before early return)
+  const userBookings = useMemo(() => {
+    if (!userId) return [];
+    return (allBookings || []).filter((b) => {
+      const custId = b.customerId?._id || b.customerId;
+      return String(custId) === String(userId);
+    });
+  }, [allBookings, userId]);
 
   // Calculate customer financial metrics
   const totalPaidAmount = useMemo(() => userBookings
@@ -105,6 +106,8 @@ export default function CustomerDetailsDrawer({
     (b) => b.status === "pending" || b.status === "confirmed" || b.status === "in-progress"
   ).length, [userBookings]);
   const cancelledCount = useMemo(() => userBookings.filter((b) => b.status === "cancelled").length, [userBookings]);
+
+  if (!selectedUser) return null;
 
   const handleCopy = (text, type) => {
     if (!text) return;

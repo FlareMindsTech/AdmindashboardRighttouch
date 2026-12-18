@@ -314,7 +314,14 @@ export default function SchedulingOps() {
       setBookingPage(1);
     }
     const assignmentParam = params.get("assignment");
-    if (assignmentParam === "unassigned") {
+    const typeParam = params.get("bookingType");
+    if (params.get("failedOrNoShow") === "true") {
+      setActiveMainTab(1);
+      setBookingScope("all");
+      setBookingTypeFilter(typeParam ? String(typeParam).toUpperCase() : "ALL");
+      setBookingStatusFilter("FAILED_NOSHOW");
+      setBookingPage(1);
+    } else if (assignmentParam === "unassigned") {
       setActiveMainTab(1);
       setBookingScope("needs_action");
       setBookingStatusFilter("UNASSIGNED");
@@ -439,6 +446,8 @@ export default function SchedulingOps() {
         params.assignment = "assigned";
       } else if (bookingStatusFilter === "NOSHOW") {
         params.hasNoShow = "true";
+      } else if (bookingStatusFilter === "FAILED_NOSHOW") {
+        params.failedOrNoShow = "true";
       } else if (bookingStatusFilter === "IN_PROGRESS") {
         params.status = "on_the_way,reached,in_progress";
       } else if (bookingStatusFilter === "COMPLETED") {
@@ -893,6 +902,14 @@ export default function SchedulingOps() {
         return false;
       }
       if (bookingStatusFilter === "NOSHOW" && !noShow) return false;
+      if (
+        bookingStatusFilter === "FAILED_NOSHOW" &&
+        status !== "expired" &&
+        !noShow &&
+        !booking.noShowAt
+      ) {
+        return false;
+      }
 
       if (bookingFromDate || bookingToDate) {
         const refMs = scheduleTimeOf(booking) || createdTimeOf(booking);
@@ -1161,6 +1178,8 @@ export default function SchedulingOps() {
             params.assignment = "assigned";
           } else if (bookingStatusFilter === "NOSHOW") {
             params.hasNoShow = "true";
+          } else if (bookingStatusFilter === "FAILED_NOSHOW") {
+            params.failedOrNoShow = "true";
           } else if (bookingStatusFilter === "IN_PROGRESS") {
             params.status = "on_the_way,reached,in_progress";
           } else if (bookingStatusFilter === "COMPLETED") {
@@ -1444,6 +1463,7 @@ export default function SchedulingOps() {
                         fontSize="xs"
                         onClick={() => {
                           setBookingScope("needs_action");
+                          setBookingTypeFilter("INSTANT");
                           setBookingStatusFilter("ALL");
                           setBookingPage(1);
                         }}
@@ -1459,6 +1479,7 @@ export default function SchedulingOps() {
                         fontSize="xs"
                         onClick={() => {
                           setBookingScope("history");
+                          setBookingTypeFilter("INSTANT");
                           setBookingStatusFilter("ALL");
                           setBookingPage(1);
                         }}
@@ -1468,7 +1489,7 @@ export default function SchedulingOps() {
                     </HStack>
 
                     <Badge colorScheme="cyan" variant="subtle" px={2.5} py={1} borderRadius="full" fontSize="xs">
-                      Instant Bookings Only
+                      {bookingTypeFilter === "ALL" ? "All Bookings (Attention)" : "Instant Bookings Only"}
                     </Badge>
 
                     <InputGroup size="sm" minW={{ base: "100%", md: "220px" }} flex="1">
@@ -1529,6 +1550,9 @@ export default function SchedulingOps() {
                           <option value="ASSIGNED">Technician confirmed</option>
                           <option value="IN_PROGRESS">In progress / On the way</option>
                           <option value="NOSHOW">No-show reported</option>
+                          {bookingStatusFilter === "FAILED_NOSHOW" && (
+                            <option value="FAILED_NOSHOW">Failed / no-show</option>
+                          )}
                         </>
                       )}
                     </Select>

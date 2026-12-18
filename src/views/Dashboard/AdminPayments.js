@@ -46,7 +46,7 @@ import {
   FaUndoAlt,
   FaUniversity,
 } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import AppModal from "components/common/AppModal";
 import RefreshButton from "components/common/RefreshButton";
 import ErrorState from "components/feedback/ErrorState";
@@ -215,6 +215,7 @@ function KpiCard({ label, value, hint, icon, accent, softBg, onClick }) {
 
 export default function AdminPayments() {
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useAppToast();
   const currentUser = useAppSelector((state) => state.auth?.user);
   const role = String(
@@ -246,6 +247,14 @@ export default function AdminPayments() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("all");
   const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    const f = new URLSearchParams(location.search).get("filter");
+    if (f && ["all", "awaiting", "progress", "settled", "attention", "closed"].includes(f)) {
+      setFilter(f);
+      setPage(1);
+    }
+  }, [location.search]);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
   const [selectedRefund, setSelectedRefund] = useState(null);

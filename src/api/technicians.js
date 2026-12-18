@@ -1,8 +1,45 @@
 // src/api/technicians.js  — Section 13: Technician Management & KYC Review
 import apiClient, { handle } from "./client";
 
-export const getAllTechnicians = () =>
-  handle(apiClient.get("/technician/technicianAll"));
+export const getAllTechnicians = async () => {
+  const first = await handle(
+    apiClient.get("/technician/technicianAll", { params: { page: 1, limit: 100 } })
+  );
+  if (first.error || !first.data) return first;
+
+  const firstList =
+    first.data?.result ||
+    first.data?.data?.admins ||
+    first.data?.data ||
+    first.data?.admins ||
+    [];
+  const totalPages = Number(first.data?.meta?.totalPages || 1);
+  if (!Array.isArray(firstList) || totalPages <= 1) return first;
+
+  const all = [...firstList];
+  const maxPages = Math.min(totalPages, 20);
+  for (let p = 2; p <= maxPages; p += 1) {
+    const next = await handle(
+      apiClient.get("/technician/technicianAll", { params: { page: p, limit: 100 } })
+    );
+    if (next.error || !next.data) break;
+    const nextList =
+      next.data?.result ||
+      next.data?.data?.admins ||
+      next.data?.data ||
+      next.data?.admins ||
+      [];
+    if (Array.isArray(nextList) && nextList.length > 0) {
+      all.push(...nextList);
+    } else {
+      break;
+    }
+  }
+  return {
+    data: { ...first.data, result: all },
+    error: null,
+  };
+};
 export const getTechnicianById = (id) =>
   handle(apiClient.get(`/technician/technicianById/${id}`));
 export const getMyTechnicianProfile = () =>

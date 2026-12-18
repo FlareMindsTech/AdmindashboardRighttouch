@@ -93,6 +93,7 @@ export default function ComplaintFiltersBar({
               bg={isDark ? "gray.900" : "white"}
             >
               <option value="all">All Statuses</option>
+              <option value="active">Open &amp; Under Review (Active)</option>
               <option value="open">Open (Action Needed)</option>
               <option value="under_review">Under Review</option>
               <option value="resolved_refunded">Resolved (Refunded)</option>

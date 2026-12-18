@@ -415,7 +415,7 @@ export default function Dashboard() {
         iconBg: overdueCount > 0 ? "red.50" : "orange.50",
         iconColor: overdueCount > 0 ? "red.600" : "orange.600",
         permissionPath: "/complaints",
-        to: "/owner/complaints?status=open",
+        to: "/owner/complaints?status=active",
       },
       {
         key: "bookingsWaitingForTechnician",
@@ -437,7 +437,7 @@ export default function Dashboard() {
         iconBg: "red.50",
         iconColor: "red.600",
         permissionPath: "/scheduling-ops",
-        to: "/owner/scheduling-ops?hasNoShow=true",
+        to: "/owner/scheduling-ops?failedOrNoShow=true",
       },
       {
         key: "pendingKyc",

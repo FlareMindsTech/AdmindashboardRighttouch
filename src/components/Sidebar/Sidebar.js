@@ -87,6 +87,7 @@ const SIDEBAR_GROUPS = [
         icon: MdEngineering,
         badgeKey: "technicianApplications",
         queueKey: "pendingKyc",
+        singleQueueBadge: true,
       },
       {
         name: "Skill Requests",
@@ -223,8 +224,12 @@ export default function Sidebar({ isCollapsed = false, onToggleCollapse }) {
           const isActive =
             location.pathname === item.path ||
             (item.path !== "/owner/dashboard" && location.pathname.startsWith(item.path));
-          const badgeCount = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
-          const queueCount = getQueueCount(item, attention, subject);
+          const rawBadgeCount = item.badgeKey ? counts[item.badgeKey] || 0 : 0;
+          const rawQueueCount = getQueueCount(item, attention, subject);
+          const badgeCount = item.singleQueueBadge ? 0 : rawBadgeCount;
+          const queueCount = item.singleQueueBadge
+            ? rawQueueCount || rawBadgeCount
+            : rawQueueCount;
 
           const content = (
             <SidebarItem

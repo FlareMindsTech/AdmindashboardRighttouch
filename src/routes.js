@@ -46,6 +46,7 @@ const UserManagement = lazy(() => import("views/Dashboard/UserManagement.js"));
 const ServiceManagement = lazy(() => import("views/Dashboard/ServiceManagement.js"));
 const ReportsManagement = lazy(() => import("views/Dashboard/ReportsManagement.js"));
 const ComplaintManagement = lazy(() => import("views/Dashboard/ComplaintManagement.js"));
+const WarrantyClaims = lazy(() => import("views/Dashboard/WarrantyClaims.js"));
 const CommissionManagement = lazy(() => import("views/Dashboard/CommissionManagement.js"));
 const CancellationManagement = lazy(() => import("views/Dashboard/CancellationManagement.js"));
 const CityZones = lazy(() => import("views/Dashboard/CityZones.js"));
@@ -234,6 +235,16 @@ const dashRoutes = [
     name: "Complaints",
     icon: <MdReportProblem color={ICON_COLOR} size={ICON_SIZE} />,
     element: <ComplaintManagement />,
+    layout: "/owner",
+    roles: ["owner", "admin"],
+    moduleKey: "complaints",
+    requiredAction: "view",
+  },
+  {
+    path: "/warranty-claims",
+    name: "Warranty Claims",
+    icon: <FaUserShield color={ICON_COLOR} size={ICON_SIZE} />,
+    element: <WarrantyClaims />,
     layout: "/owner",
     roles: ["owner", "admin"],
     moduleKey: "complaints",

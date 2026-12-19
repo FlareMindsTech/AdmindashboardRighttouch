@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import CompanySettingsCard from "views/Dashboard/CompanySettingsCard";
 import {
   Alert,
   AlertIcon,
@@ -198,6 +199,7 @@ export default function Settings() {
         title="Settings"
         subtitle="System backup, full database export, and Owner configuration tools"
       />
+      <CompanySettingsCard />
 
       <SimpleGrid columns={{ base: 1, lg: 3 }} spacing={6} alignItems="start">
         <SectionCard gridColumn={{ base: "auto", lg: "span 2" }} p={{ base: 4, md: 6 }}>

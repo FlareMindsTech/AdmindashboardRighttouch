@@ -116,6 +116,18 @@ if (typeof window !== "undefined" && window.fetch) {
     const url = isRequest ? input.url : String(input || "");
     if (isAuthEndpoint(url)) return response;
 
+    // Only handle 401s for our own API origin — never intercept third-party fetches (e.g. Nominatim).
+    try {
+      const apiBase = resolveApiBaseUrl();
+      if (apiBase && /^https?:\/\//i.test(url)) {
+        const apiOrigin = new URL(apiBase).origin;
+        const reqOrigin = new URL(url).origin;
+        if (reqOrigin !== apiOrigin) return response;
+      }
+    } catch (e) {
+      return response;
+    }
+
     if (alreadyRetried) {
       handleSessionExpiry("Session expired");
       return response;

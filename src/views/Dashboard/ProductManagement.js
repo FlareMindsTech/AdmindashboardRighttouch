@@ -2989,14 +2989,14 @@ export default function ProductManagement() {
     );
   }
 
-  // Main Dashboard View
+  // Main Dashboard View — fit cleanly inside Admin.js viewport (64px topbar + 48px main padding = 112px)
+  // so only the table area scrolls when rows exceed the screen.
   return (
     <Flex
       flexDirection="column"
-      pt={{ base: "120px", md: "45px" }}
-      height={{ base: "calc(100vh - 20px)", md: "calc(100vh - 40px)" }}
-      overflow="hidden"
-     
+      pt={{ base: 2, md: 0 }}
+      height={{ base: "auto", md: "calc(100vh - 112px)" }}
+      overflow={{ base: "visible", md: "hidden" }}
     >
       {loadError && (
         <Box px={{ base: 1, md: 4 }} pt={{ base: 1, md: 2 }}>
@@ -3009,13 +3009,13 @@ export default function ProductManagement() {
         </Box>
       )}
       {/* Header, KPI Cards & Navigation */}
-      <Box flexShrink={0} p={{ base: 2, md: 4 }} pb={2}>
+      <Box flexShrink={0} px={{ base: 1, md: 2 }} pt={0} pb={2}>
         <PageHeader
           title="Product Management"
           subtitle="Manage product categories, catalog items, quotations, and fulfillment orders"
-          mb={4}
+          mb={3}
           actions={
-            <HStack spacing={2} flexWrap="wrap">
+            <HStack spacing={2} flexWrap={{ base: "wrap", lg: "nowrap" }} flexShrink={0}>
               <RefreshButton
                 onClick={handleRefreshAllData}
                 isLoading={isRefreshingData}
@@ -3083,7 +3083,7 @@ export default function ProductManagement() {
         />
 
         {/* 4 Pure KPI Metric Cards */}
-        <SimpleGrid columns={{ base: 1, sm: 2, md: 4 }} spacing={3} mb={4}>
+        <SimpleGrid columns={{ base: 1, sm: 2, md: 4 }} spacing={3} mb={3}>
           <KpiCard
             title="Product Categories"
             value={isLoadingCategories ? "..." : totalCategories}
@@ -3143,15 +3143,17 @@ export default function ProductManagement() {
         </Box>
       </Box>
 
-        <Box display="flex" flexDirection="column" p={4} pt={0} flex="1" overflow="hidden">
+        <Box display="flex" flexDirection="column" px={{ base: 1, md: 2 }} pb={2} pt={0} flex="1" minH={0} overflow="hidden">
           <Card
             shadow="lg"
             bg="white"
-          display="flex"
-          flexDirection="column"
-          maxH="100%"
-          overflow="hidden"
-        >
+            display="flex"
+            flexDirection="column"
+            flex="1"
+            minH={0}
+            maxH="100%"
+            overflow="hidden"
+          >
           {["quote-requests", "quotations", "bookings"].includes(currentView) ? (
             <Box flex="1" minH={0} overflow="hidden" display="flex" flexDirection="column">
               {currentView === "quote-requests" && (
@@ -3287,16 +3289,16 @@ export default function ProductManagement() {
           </CardHeader>
 
           {/* Scrollable Table Content Area */}
-          <CardBody bg="white" display="flex" flexDirection="column" p={0} overflow="hidden">
+          <CardBody bg="white" display="flex" flexDirection="column" flex="1" minH={0} p={0} overflow="hidden">
             {isLoadingData ? (
               <Flex justify="center" align="center" py={6} flex="1">
                 <Spinner size="lg" color={customColor} />
                 <Text ml={3} fontSize="sm">Loading data...</Text>
               </Flex>
             ) : (
-              <Box display="flex" flexDirection="column" overflow="hidden">
+              <Box display="flex" flexDirection="column" flex="1" minH={0} overflow="hidden">
                 {/* Desktop Table View */}
-                <Box display={{ base: "none", md: "block" }} overflow="auto">
+                <Box display={{ base: "none", md: "block" }} flex="1" minH={0} overflow="auto">
                   {currentView === "categories" && (
                     <Table variant="simple" size="sm" bg="transparent">
                       <Thead>

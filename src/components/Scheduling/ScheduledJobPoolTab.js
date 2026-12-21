@@ -1,5 +1,5 @@
 // src/components/Scheduling/ScheduledJobPoolTab.js
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import {
   Portal,
   Box,
@@ -167,6 +167,14 @@ export default function ScheduledJobPoolTab({
   const [rescheduleBooking, setRescheduleBooking] = useState(null);
   const [archiveBooking, setArchiveBooking] = useState(null);
 
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
   // Fetch pool bookings
   const fetchPoolData = useCallback(
     async (isSilent = false) => {
@@ -187,6 +195,7 @@ export default function ScheduledJobPoolTab({
 
         const { data: responseBody, error: requestError } =
           await getScheduledPoolBookings(params);
+        if (!isMountedRef.current) return;
         if (requestError) throw new Error(requestError);
 
         const data = unwrapSchedulingPayload(responseBody);
@@ -260,6 +269,7 @@ export default function ScheduledJobPoolTab({
           }
         }
       } catch (err) {
+        if (!isMountedRef.current) return;
         console.error("fetchPoolData error:", err);
         setLoadError(err);
         toast.error(err, {
@@ -268,6 +278,7 @@ export default function ScheduledJobPoolTab({
           isClosable: true,
         });
       } finally {
+        if (!isMountedRef.current) return;
         setLoading(false);
         setRefreshing(false);
       }

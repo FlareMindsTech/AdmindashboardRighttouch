@@ -340,7 +340,6 @@ export default function OwnerProfile() {
     setDataLoading(true);
     try {
       const response = await getAllServices();
-      console.log("Services API response:", response);
 
       let serviceArray = [];
       if (Array.isArray(response)) {
@@ -407,7 +406,6 @@ export default function OwnerProfile() {
     setDataLoading(true);
     try {
       const response = await getAllProduct();
-      console.log("🔄 Fetching products... Raw response:", response);
 
       let products = [];
       if (Array.isArray(response)) {
@@ -489,7 +487,6 @@ export default function OwnerProfile() {
   };
 
   const handleActionClick = async (action) => {
-    console.log(`🖱️ Action clicked: ${action.label}`);
     if (action.label === "Manage Services") {
       setCurrentView("services_view");
       setProductSubView("services");

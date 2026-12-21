@@ -768,18 +768,14 @@ export const createAdmin = async (adminData) => {
       body: JSON.stringify(adminData),
     });
 
-    console.log("Fetch bookings response status:", response.status);
-
     if (!response.ok) {
       throw new Error(`Error: ${response.status}`);
     }
 
     const data = await response.json();
-    console.log("Fetch bookings response data:", data);
-
     return data;
   } catch (error) {
-    console.error("Error fetching bookings:", error);
+    console.error("Error creating admin:", error);
     throw error;
   }
 };
@@ -1609,7 +1605,7 @@ export const createUser = async (userData) => {
     const token = getToken();
     const response = await fetch(`${BASE_URL}/users/register`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", token },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(userData),
     });
     if (!response.ok) throw new Error(`Error: ${response.status}`);
@@ -1625,7 +1621,7 @@ export const updateUser = async (userId, updatedData) => {
     const token = getToken();
     const response = await fetch(`${BASE_URL}/users/update/${userId}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json", token },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(updatedData),
     });
     if (!response.ok) throw new Error(`Error: ${response.status}`);
@@ -1660,7 +1656,7 @@ export const deleteUser = async (userId) => {
       method: "DELETE",
       headers: {
         "Content-Type": "application/json",
-        token,
+        Authorization: `Bearer ${token}`,
       },
     });
 
@@ -1678,7 +1674,7 @@ export const getAllOrders = async () => {
     const token = getToken();
     const response = await fetch(`${BASE_URL}/orders/all`, {
       method: "GET",
-      headers: { "Content-Type": "application/json", token },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
     });
     if (!response.ok) throw new Error(`Error: ${response.status}`);
     return await response.json();
@@ -1691,9 +1687,9 @@ export const getAllOrders = async () => {
 export const createOrders = async (categoryData) => {
   try {
     const token = getToken();
-    const response = await fetch(`${BASE_URL}/Orders/create`, {
+    const response = await fetch(`${BASE_URL}/orders/create`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", token },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify(categoryData),
     });
     if (!response.ok) {
@@ -1702,7 +1698,7 @@ export const createOrders = async (categoryData) => {
     }
     return await response.json();
   } catch (error) {
-    console.error("Error creating category:", error);
+    console.error("Error creating order:", error);
     throw error;
   }
 };
@@ -1715,7 +1711,7 @@ export const updateOrders = async (orderId, updatedData) => {
       method: "PUT",
       headers: {
         "Content-Type": "application/json",
-        token,
+        Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify(updatedData), // use passed data dynamically
     });

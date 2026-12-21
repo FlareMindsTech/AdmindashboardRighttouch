@@ -562,23 +562,39 @@ export const getAllKYCRecords = async () => {
   }
 };
 
+const buildFetchApiError = async (response) => {
+  const errorText = await response.text();
+  let errorJson = null;
+  let errorMessage = `Error: ${response.status}`;
+  try {
+    errorJson = JSON.parse(errorText);
+    errorMessage = errorJson.message || errorJson.error || errorMessage;
+  } catch (e) {}
+
+  const err = new Error(errorMessage);
+  err.status = response.status;
+  err.code = errorJson?.code || errorJson?.result?.code || null;
+  err.gate = errorJson?.gate || errorJson?.result?.gate || null;
+  err.missingFields = errorJson?.missingFields || errorJson?.result?.missingFields || null;
+  err.details = errorJson?.result?.details || errorJson?.details || errorJson?.result?.errors || null;
+  err.data = errorJson;
+  return err;
+};
+
 export const verifyKYC = async (verificationData) => {
   try {
-    const adminToken = localStorage.getItem("adminToken") || sessionStorage.getItem("adminToken");
-    const userToken = localStorage.getItem("token") || sessionStorage.getItem("token");
-    const token = adminToken || userToken;
-
+    const token = getToken();
     if (!token) throw new Error("Authentication token not found.");
 
     const techId = verificationData.technicianId;
     let response;
-    
-    // Try /api/admin/kyc/:id/verify first if techId is available, fallback to /api/technician/kyc/verify
+
+    // Try /api/admin/kyc/:id/verify first if techId is available, fallback to /api/technician/kyc/verify on 404/network
     if (techId) {
       try {
         response = await fetch(`${BASE_URL}/admin/kyc/${techId}/verify`, {
           method: "PUT",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           body: JSON.stringify(verificationData),
         });
       } catch (e) {
@@ -589,19 +605,13 @@ export const verifyKYC = async (verificationData) => {
     if (!response || response.status === 404) {
       response = await fetch(`${BASE_URL}/technician/kyc/verify`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(verificationData),
       });
     }
 
     if (!response.ok) {
-      const errorText = await response.text();
-      let errorMessage = `Error: ${response.status}`;
-      try {
-        const errorJson = JSON.parse(errorText);
-        errorMessage = errorJson.message || errorJson.error || errorMessage;
-      } catch (e) {}
-      throw new Error(errorMessage);
+      throw await buildFetchApiError(response);
     }
     return await response.json();
   } catch (error) {
@@ -612,10 +622,7 @@ export const verifyKYC = async (verificationData) => {
 
 export const verifyBankDetails = async (bankData) => {
   try {
-    const adminToken = localStorage.getItem("adminToken") || sessionStorage.getItem("adminToken");
-    const userToken = localStorage.getItem("token") || sessionStorage.getItem("token");
-    const token = adminToken || userToken;
-
+    const token = getToken();
     if (!token) throw new Error("Authentication token not found.");
 
     const techId = bankData.technicianId;
@@ -625,7 +632,7 @@ export const verifyBankDetails = async (bankData) => {
       try {
         response = await fetch(`${BASE_URL}/admin/bank/${techId}/verify`, {
           method: "PUT",
-          headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           body: JSON.stringify(bankData),
         });
       } catch (e) {
@@ -633,22 +640,17 @@ export const verifyBankDetails = async (bankData) => {
       }
     }
 
-    if (!response || !response.ok) {
+    // Only fallback on missing endpoint (404) or network failure; preserve 400/403 validation/role errors
+    if (!response || response.status === 404) {
       response = await fetch(`${BASE_URL}/technician/kyc/bank/verify`, {
         method: "PUT",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(bankData),
       });
     }
 
     if (!response.ok) {
-      const errorText = await response.text();
-      let errorMessage = `Error: ${response.status}`;
-      try {
-        const errorJson = JSON.parse(errorText);
-        errorMessage = errorJson.message || errorJson.error || errorMessage;
-      } catch (e) {}
-      throw new Error(errorMessage);
+      throw await buildFetchApiError(response);
     }
 
     return await response.json();
@@ -674,7 +676,7 @@ export const adminEditKYCDetails = async (technicianId, kycData) => {
       response = null;
     }
 
-    if (!response || !response.ok) {
+    if (!response || response.status === 404) {
       response = await fetch(`${BASE_URL}/technician/kyc/${technicianId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -683,13 +685,7 @@ export const adminEditKYCDetails = async (technicianId, kycData) => {
     }
 
     if (!response.ok) {
-      const errorText = await response.text();
-      let errorMessage = `Error: ${response.status}`;
-      try {
-        const errorJson = JSON.parse(errorText);
-        errorMessage = errorJson.message || errorJson.error || errorMessage;
-      } catch (e) {}
-      throw new Error(errorMessage);
+      throw await buildFetchApiError(response);
     }
 
     return await response.json();
@@ -715,7 +711,7 @@ export const adminEditBankDetails = async (technicianId, bankData) => {
       response = null;
     }
 
-    if (!response || !response.ok) {
+    if (!response || response.status === 404) {
       response = await fetch(`${BASE_URL}/admin/kyc/bank/${technicianId}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -724,13 +720,7 @@ export const adminEditBankDetails = async (technicianId, bankData) => {
     }
 
     if (!response.ok) {
-      const errorText = await response.text();
-      let errorMessage = `Error: ${response.status}`;
-      try {
-        const errorJson = JSON.parse(errorText);
-        errorMessage = errorJson.message || errorJson.error || errorMessage;
-      } catch (e) {}
-      throw new Error(errorMessage);
+      throw await buildFetchApiError(response);
     }
 
     return await response.json();
@@ -5099,16 +5089,19 @@ export const adminCreateRefund = async (payload = {}) => {
 export const getAllDistricts = async (paramsOrActive) => {
   try {
     const token = getToken();
-    let query = "";
+    const q = new URLSearchParams();
     if (typeof paramsOrActive === "object" && paramsOrActive !== null) {
-      const q = new URLSearchParams();
       if (paramsOrActive.active !== undefined) q.append("active", paramsOrActive.active);
       if (paramsOrActive.isRegistrationEnabled !== undefined) q.append("isRegistrationEnabled", paramsOrActive.isRegistrationEnabled);
       if (paramsOrActive.isJobEnabled !== undefined) q.append("isJobEnabled", paramsOrActive.isJobEnabled);
-      query = q.toString() ? `?${q.toString()}` : "";
+      q.append("limit", String(paramsOrActive.limit || 200));
     } else if (paramsOrActive !== undefined) {
-      query = `?active=${paramsOrActive}`;
+      q.append("active", String(paramsOrActive));
+      q.append("limit", "200");
+    } else {
+      q.append("limit", "200");
     }
+    const query = q.toString() ? `?${q.toString()}` : "";
     const response = await fetch(`${BASE_URL}/admin/districts${query}`, {
       method: "GET",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },

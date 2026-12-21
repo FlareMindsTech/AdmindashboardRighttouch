@@ -218,18 +218,13 @@ export default function TechnicianPayoutsTable({
                       {onOpenDirectPayout && (
                         <Button
                           size="sm"
-                          bg="linear-gradient(135deg, #008080 0%, #006666 100%)"
-                          color="white"
-                          _hover={{
-                            bg: "linear-gradient(135deg, #006666 0%, #004d4d 100%)",
-                            boxShadow: "0 4px 12px rgba(0, 128, 128, 0.35)",
-                          }}
+                          colorScheme="teal"
                           leftIcon={<FaMoneyCheckAlt />}
                           onClick={onOpenDirectPayout}
-                          fontWeight="800"
+                          fontWeight="700"
                           borderRadius="10px"
                         >
-                          + Send Direct Payout
+                          + Record Manual Payment
                         </Button>
                       )}
                       {onResetFilters && (
@@ -290,13 +285,16 @@ export default function TechnicianPayoutsTable({
               const ifscCode = bank?.ifscCode || "";
               const upiId = bank?.upiId || "";
 
-              return (
+                  const paymentRef = item.utr || item.payoutReference || item.payoutCode || "";
+                  const isManualRecord = item.payoutProvider === "manual_record";
+                  return (
                 <Tr
                   key={id}
                   onClick={() => onViewDetails && onViewDetails(item)}
                   cursor="pointer"
-                  _hover={{ bg: isDark ? "gray.800" : "teal.50", transition: "background 0.15s ease" }}
-                  transition="background 0.15s ease"
+                  _hover={{ bg: isDark ? "gray.800" : "teal.50" }}
+                  transitionProperty="background-color"
+                  transitionDuration="0.15s"
                 >
                   {/* Withdrawal Info */}
                   <Td py={3}>
@@ -307,35 +305,39 @@ export default function TechnicianPayoutsTable({
                           fontWeight="700"
                           fontFamily="mono"
                           color="teal.600"
-                          cursor="pointer"
-                          _hover={{ textDecoration: "underline", color: "teal.800" }}
-                          onClick={() => onViewDetails && onViewDetails(item)}
                         >
                           #{id.length > 8 ? id.slice(-8) : id}
                         </Text>
-                        <Tooltip label="Copy Withdrawal ID" hasArrow placement="top">
+                        <Tooltip label="Copy Payout ID" hasArrow placement="top">
                           <IconButton
                             aria-label="Copy ID"
                             icon={<FaCopy />}
-                            size="2xs"
+                            size="xs"
                             variant="ghost"
                             color="gray.500"
                             _hover={{ color: "teal.600" }}
-                            onClick={() => copyToClipboard(id, "Withdrawal ID")}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              copyToClipboard(id, "Payout ID");
+                            }}
                           />
                         </Tooltip>
                       </HStack>
 
-                      <HStack spacing={1.5}>
+                      <HStack spacing={1.5} flexWrap="wrap">
                         <StatusBadge
-                          colorScheme={item.origin === "admin_direct" ? "purple" : "gray"}
+                          colorScheme={isManualRecord ? "teal" : item.origin === "admin_direct" ? "purple" : "gray"}
                           variant="subtle"
                         >
-                          {item.origin === "admin_direct" ? "Direct dispatch" : "Requested"}
+                          {isManualRecord
+                            ? "Manual Entry"
+                            : item.origin === "admin_direct"
+                            ? "Direct Dispatch"
+                            : "Requested"}
                         </StatusBadge>
-                        <Text fontSize="3xs" color="gray.500" whiteSpace="nowrap">
-                          {item.createdAt
-                            ? new Date(item.createdAt).toLocaleDateString("en-IN", {
+                        <Text fontSize="2xs" color="gray.500" whiteSpace="nowrap">
+                          {(item.paidAt || item.createdAt)
+                            ? new Date(item.paidAt || item.createdAt).toLocaleDateString("en-IN", {
                                 day: "2-digit",
                                 month: "short",
                                 year: "numeric",
@@ -347,70 +349,68 @@ export default function TechnicianPayoutsTable({
                   </Td>
 
                   {/* Technician */}
-                  <Td py={3}>
-                    <Tooltip label="Click to inspect technician wallet & liquidity profile" hasArrow placement="top">
-                      <HStack
-                        spacing={2.5}
-                        cursor="pointer"
-                        p={1.5}
-                        borderRadius="8px"
-                        _hover={{ bg: isDark ? "gray.750" : "teal.50" }}
-                        transition="all 0.15s ease"
-                        onClick={() => onViewTechnician && onViewTechnician(resolvedTechId, techObj)}
-                      >
-                        <Avatar
-                          size="sm"
-                          name={techName}
-                          bg="teal.700"
-                          color="white"
-                          fontWeight="700"
-                          fontSize="xs"
-                        />
-                        <Box>
-                          <HStack spacing={1.5}>
-                            <RecordLink
-                              type="technician"
-                              id={resolvedTechId}
-                              label={techName}
-                              fontSize="xs"
-                              fontWeight="700"
-                              noOfLines={1}
-                            />
-                            {techObj.payoutBlocked && (
-                              <StatusBadge
-                                colorScheme="red"
-                                variant="subtle"
-                                minH="auto"
-                                px={2}
-                                py={0.5}
-                              >
-                                Frozen
-                              </StatusBadge>
-                            )}
-                          </HStack>
-                          {techPhone && (
-                            <HStack spacing={1} color="gray.500" fontSize="3xs">
-                              <Icon as={FaMobileAlt} boxSize={2.5} />
-                              <Text>{techPhone}</Text>
-                              <Tooltip label="Copy Phone Number" hasArrow>
-                                <IconButton
-                                  size="2xs"
-                                  icon={<FaCopy />}
-                                  variant="ghost"
-                                  boxSize="14px"
-                                  minW="14px"
-                                  aria-label="Copy phone number"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    copyToClipboard(techPhone, "Mobile Number");
-                                  }}
-                                />
-                              </Tooltip>
-                            </HStack>
+                  <Td py={3} onClick={(e) => e.stopPropagation()}>
+                    <HStack spacing={2.5} align="center">
+                      <Avatar
+                        size="sm"
+                        name={techName}
+                        bg="teal.700"
+                        color="white"
+                        fontWeight="700"
+                        fontSize="xs"
+                      />
+                      <Box minW={0}>
+                        <HStack spacing={1.5} flexWrap="wrap">
+                          <RecordLink
+                            type="technician"
+                            id={resolvedTechId}
+                            label={techName}
+                            fontSize="xs"
+                            fontWeight="700"
+                            noOfLines={1}
+                          />
+                          {onViewTechnician && (
+                            <Button
+                              size="xs"
+                              variant="ghost"
+                              colorScheme="teal"
+                              h="20px"
+                              px={1.5}
+                              fontSize="2xs"
+                              onClick={() => onViewTechnician(resolvedTechId, techObj)}
+                            >
+                              Wallet
+                            </Button>
                           )}
-                        </Box>
-                      </HStack>
-                    </Tooltip>
+                          {techObj.payoutBlocked && (
+                            <StatusBadge
+                              colorScheme="red"
+                              variant="subtle"
+                              minH="auto"
+                              px={2}
+                              py={0.5}
+                            >
+                              Frozen
+                            </StatusBadge>
+                          )}
+                        </HStack>
+                        {techPhone && (
+                          <HStack spacing={1} color="gray.500" fontSize="2xs" mt={0.5}>
+                            <Icon as={FaMobileAlt} boxSize={2.5} aria-hidden="true" />
+                            <Text sx={{ fontVariantNumeric: "tabular-nums" }}>{techPhone}</Text>
+                            <Tooltip label="Copy Phone Number" hasArrow>
+                              <IconButton
+                                size="xs"
+                                icon={<FaCopy />}
+                                variant="ghost"
+                                aria-label="Copy phone number"
+                                onClick={() => copyToClipboard(techPhone, "Mobile Number")}
+                              />
+                            </Tooltip>
+                          </HStack>
+                        )}
+                      </Box>
+                    </HStack>
                   </Td>
 
                   {/* Net Payable */}
@@ -425,11 +425,11 @@ export default function TechnicianPayoutsTable({
                         px={2.5}
                         py={0.5}
                         borderRadius="6px"
-                        boxShadow="0 1px 3px rgba(0, 128, 128, 0.25)"
+                        sx={{ fontVariantNumeric: "tabular-nums" }}
                       >
                         {formatInr(netPaise)}
                       </Badge>
-                      <HStack spacing={1.5} fontSize="3xs" color="gray.500">
+                      <HStack spacing={1.5} fontSize="2xs" color="gray.500" sx={{ fontVariantNumeric: "tabular-nums" }}>
                         <Text>Gross: {formatInr(grossPaise)}</Text>
                         {totalDeductionsPaise > 0 && (
                           <Text color="red.600" fontWeight="600">
@@ -444,16 +444,16 @@ export default function TechnicianPayoutsTable({
                   <Td py={3}>
                     <VStack align="flex-start" spacing={0.5}>
                       <HStack spacing={1.5}>
-                        <Icon as={FaUniversity} boxSize={3} color="blue.600" />
+                        <Icon as={FaUniversity} boxSize={3} color="blue.600" aria-hidden="true" />
                         <Text fontSize="xs" fontWeight="700" color={isDark ? "gray.200" : "gray.800"} noOfLines={1}>
                           {bankName}
                         </Text>
-                        <Badge variant="outline" colorScheme="blue" fontSize="3xs" px={1} py={0} borderRadius="3px">
+                        <Badge variant="outline" colorScheme="blue" fontSize="2xs" px={1.5} py={0} borderRadius="4px">
                           {item.payoutMode || "NEFT"}
                         </Badge>
                       </HStack>
 
-                      <HStack spacing={1.5} fontSize="3xs">
+                      <HStack spacing={1.5} fontSize="2xs">
                         <Text fontFamily="mono" color="gray.600" fontWeight="600">
                           {maskedAcc}
                         </Text>
@@ -465,20 +465,21 @@ export default function TechnicianPayoutsTable({
                         {rawAcc && (
                           <Tooltip label="Copy Account Number" hasArrow>
                             <IconButton
-                              size="2xs"
+                              size="xs"
                               icon={<FaCopy />}
                               variant="ghost"
-                              boxSize="14px"
-                              minW="14px"
                               aria-label="Copy account number"
-                              onClick={() => copyToClipboard(rawAcc, "Account Number")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                copyToClipboard(rawAcc, "Account Number");
+                              }}
                             />
                           </Tooltip>
                         )}
                       </HStack>
 
                       {upiId && (
-                        <Text fontSize="3xs" color="purple.600" fontFamily="mono" noOfLines={1}>
+                        <Text fontSize="2xs" color="purple.600" fontFamily="mono" noOfLines={1}>
                           UPI: {upiId}
                         </Text>
                       )}
@@ -491,34 +492,35 @@ export default function TechnicianPayoutsTable({
                       <HStack spacing={1} flexWrap="wrap">
                         <PayoutStatusBadge status={status} size="sm" />
                       </HStack>
-                      {item.utr ? (
+                      {paymentRef ? (
                         <HStack spacing={1}>
-                          <Text fontSize="3xs" fontFamily="mono" color="green.700" fontWeight="700">
-                            UTR: {item.utr.length > 14 ? `${item.utr.slice(0, 14)}...` : item.utr}
+                          <Text fontSize="2xs" fontFamily="mono" color="green.700" fontWeight="700">
+                            Ref: {paymentRef.length > 16 ? `${paymentRef.slice(0, 16)}…` : paymentRef}
                           </Text>
-                          <Tooltip label="Copy Bank UTR" hasArrow placement="top">
+                          <Tooltip label="Copy Reference / UTR" hasArrow placement="top">
                             <IconButton
-                              aria-label="Copy UTR"
+                              aria-label="Copy Reference or UTR"
                               icon={<FaCopy />}
-                              size="2xs"
+                              size="xs"
                               variant="ghost"
-                              boxSize="14px"
-                              minW="14px"
                               color="green.700"
-                              onClick={() => copyToClipboard(item.utr, "Bank UTR")}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                copyToClipboard(paymentRef, "Reference / UTR");
+                              }}
                             />
                           </Tooltip>
                         </HStack>
                       ) : status === "approved" ? (
                         <StatusBadge colorScheme="blue" variant="subtle">
-                          Ready for Bank Transfer
+                          Ready for Transfer
                         </StatusBadge>
                       ) : null}
                     </VStack>
                   </Td>
 
                   {/* Quick Action Buttons */}
-                  <Td py={3} textAlign="center">
+                  <Td py={3} textAlign="center" onClick={(e) => e.stopPropagation()}>
                     <HStack spacing={1.5} justify="center">
                       {(status === "pending" || status === "requested") && (
                         <>
@@ -529,13 +531,15 @@ export default function TechnicianPayoutsTable({
                             fontSize="xs"
                             colorScheme="blue"
                             bg="blue.600"
-                            _hover={{ bg: "blue.700", transform: "translateY(-1px)" }}
+                            _hover={{ bg: "blue.700" }}
                             _active={{ bg: "blue.800" }}
                             leftIcon={<FaCheck />}
                             fontWeight="bold"
                             borderRadius="8px"
-                            boxShadow="0 2px 6px rgba(43, 108, 176, 0.3)"
-                            onClick={() => onApprove && onApprove(item)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onApprove && onApprove(item);
+                            }}
                           >
                             Approve
                           </Button>
@@ -550,7 +554,10 @@ export default function TechnicianPayoutsTable({
                               icon={<FaTimes />}
                               aria-label="Cancel Request"
                               borderRadius="8px"
-                              onClick={() => onCancel && onCancel(item)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onCancel && onCancel(item);
+                              }}
                             />
                           </Tooltip>
                         </>
@@ -565,13 +572,15 @@ export default function TechnicianPayoutsTable({
                             fontSize="xs"
                             colorScheme="teal"
                             bg="teal.600"
-                            _hover={{ bg: "teal.700", transform: "translateY(-1px)" }}
+                            _hover={{ bg: "teal.700" }}
                             _active={{ bg: "teal.800" }}
                             leftIcon={<FaMoneyCheckAlt />}
                             fontWeight="bold"
                             borderRadius="8px"
-                            boxShadow="0 2px 6px rgba(0, 128, 128, 0.3)"
-                            onClick={() => onRecordTransfer && onRecordTransfer(item)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onRecordTransfer && onRecordTransfer(item);
+                            }}
                           >
                             Complete Payout
                           </Button>
@@ -586,7 +595,10 @@ export default function TechnicianPayoutsTable({
                               icon={<FaTimes />}
                               aria-label="Cancel Payout"
                               borderRadius="8px"
-                              onClick={() => onCancel && onCancel(item)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onCancel && onCancel(item);
+                              }}
                             />
                           </Tooltip>
                         </>
@@ -603,7 +615,10 @@ export default function TechnicianPayoutsTable({
                           leftIcon={<FaFileInvoice />}
                           fontWeight="600"
                           borderRadius="8px"
-                          onClick={() => onViewReceipt && onViewReceipt(item)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onViewReceipt && onViewReceipt(item);
+                          }}
                         >
                           Receipt
                         </Button>
@@ -694,8 +709,8 @@ export default function TechnicianPayoutsTable({
                     </HStack>
                   </Td>
                 </Tr>
-              );
-            })
+                  );
+                })
           )}
         </Tbody>
       </Table>

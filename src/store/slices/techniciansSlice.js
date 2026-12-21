@@ -142,16 +142,33 @@ export const fetchKYCDetail = createAsyncThunk(
 
 // --- Mutations (all pessimistic; invalidate on success) ---
 
+const toThunkErrorPayload = (input, fallbackMessage = "Request failed") => {
+  if (!input) return { message: fallbackMessage };
+  if (typeof input === "string") return { message: input };
+  return {
+    message: input.error || input.message || fallbackMessage,
+    code: input.code || input.errorInfo?.code || null,
+    gate: input.gate || input.raw?.gate || input.raw?.result?.gate || null,
+    missingFields:
+      input.missingFields ||
+      input.raw?.missingFields ||
+      input.raw?.result?.missingFields ||
+      null,
+    status: input.status || input.errorInfo?.status || null,
+    fieldErrors: input.fieldErrors || null,
+  };
+};
+
 const mutationThunk = (type, fn) =>
   createAsyncThunk(type, async (arg, { rejectWithValue }) => {
     try {
       const result = await fn(arg);
       if (result && result.error) {
-        return rejectWithValue(result.error);
+        return rejectWithValue(toThunkErrorPayload(result));
       }
       return { arg, result: result?.data !== undefined ? result.data : result };
     } catch (err) {
-      return rejectWithValue(err?.message || "Request failed");
+      return rejectWithValue(toThunkErrorPayload(err));
     }
   });
 

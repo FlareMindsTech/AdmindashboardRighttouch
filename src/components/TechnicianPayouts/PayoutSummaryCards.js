@@ -133,11 +133,25 @@ export default function PayoutSummaryCards({
             overflow="hidden"
             cursor="pointer"
             onClick={() => onSelectTab && onSelectTab(card.filterTab)}
-            transition="all 0.25s cubic-bezier(0.4, 0, 0.2, 1)"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                onSelectTab && onSelectTab(card.filterTab);
+              }
+            }}
+            transitionProperty="transform, box-shadow, border-color"
+            transitionDuration="0.2s"
+            transitionTimingFunction="cubic-bezier(0.22, 1, 0.36, 1)"
             _hover={{
-              transform: "translateY(-4px)",
+              transform: "translateY(-2px)",
               borderColor: card.accentColor,
-              boxShadow: `0 14px 32px -4px ${card.glowColor}, 0 6px 16px -2px rgba(0, 0, 0, 0.08)`,
+              boxShadow: `0 10px 24px -4px ${card.glowColor}`,
+            }}
+            sx={{
+              "@media (prefers-reduced-motion: reduce)": {
+                transition: "none",
+                _hover: { transform: "none" },
+              },
             }}
             role="button"
             tabIndex={0}
@@ -184,13 +198,14 @@ export default function PayoutSummaryCards({
                   <Skeleton h="36px" w="70%" borderRadius="8px" />
                 ) : (
                   <Text
-                    fontSize={{ base: "26px", md: "28px" }}
+                    fontSize={{ base: "24px", md: "26px" }}
                     fontWeight="900"
                     color={isDark ? "white" : "gray.850"}
                     lineHeight="1.1"
                     letterSpacing="-0.5px"
+                    sx={{ fontVariantNumeric: "tabular-nums" }}
                   >
-                    {card.isCurrency ? card.amountStr : card.count.toLocaleString()}
+                    {card.isCurrency ? card.amountStr : card.count.toLocaleString("en-IN")}
                   </Text>
                 )}
               </Box>

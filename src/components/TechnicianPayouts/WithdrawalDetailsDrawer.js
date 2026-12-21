@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
+import PropTypes from "prop-types";
 import {
   Drawer,
   DrawerOverlay,
@@ -29,6 +30,8 @@ import {
   Link,
   Image,
   Divider,
+  SimpleGrid,
+  Grid,
 } from "@chakra-ui/react";
 import {
   FaUser,
@@ -40,7 +43,6 @@ import {
   FaShieldAlt,
   FaUserCog,
   FaUndoAlt,
-  FaChevronRight,
   FaCopy,
   FaCheck,
   FaExternalLinkAlt,
@@ -54,11 +56,23 @@ import { DrawerSkeleton } from "components/common";
 import FinancialBreakdown, { formatInr } from "./FinancialBreakdown";
 import { normalizeWithdrawal } from "./withdrawalNormalize";
 
+const formatDateTime = (value) => {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(d);
+};
+
 export default function WithdrawalDetailsDrawer({
   isOpen,
   onClose,
   withdrawalId,
-  currentUser,
   isOwner = false,
   onOpenRecordTransfer,
   onOpenApprove,
@@ -73,22 +87,13 @@ export default function WithdrawalDetailsDrawer({
   const toast = useAppToast();
 
   const [loading, setLoading] = useState(false);
+  const [bodyReady, setBodyReady] = useState(false);
   const [details, setDetails] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [copiedField, setCopiedField] = useState("");
 
-  useEffect(() => {
-    if (isOpen && withdrawalId) {
-      fetchDetails(withdrawalId);
-    }
-  }, [isOpen, withdrawalId]);
-
-  const handleCloseComplete = () => {
-    setDetails(null);
-    setErrorMsg("");
-  };
-
-  const fetchDetails = async (id) => {
+  const fetchDetails = useCallback(async (id) => {
+    if (!id) return;
     setLoading(true);
     setErrorMsg("");
     try {
@@ -99,14 +104,50 @@ export default function WithdrawalDetailsDrawer({
         setDetails(normalizeWithdrawal(data?.result || data));
       }
     } catch (err) {
-      setErrorMsg(err.message || "Failed to load withdrawal details.");
+      setErrorMsg(err.message || "Failed to load payment details.");
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) {
+      setBodyReady(false);
+      return undefined;
+    }
+
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    if (prefersReducedMotion) {
+      setBodyReady(true);
+      if (withdrawalId) fetchDetails(withdrawalId);
+      return undefined;
+    }
+
+    const timer = setTimeout(() => {
+      setBodyReady(true);
+    }, 150);
+
+    if (withdrawalId) {
+      fetchDetails(withdrawalId);
+    }
+
+    return () => clearTimeout(timer);
+  }, [isOpen, withdrawalId, fetchDetails]);
+
+  const handleCloseComplete = () => {
+    setDetails(null);
+    setErrorMsg("");
+    setBodyReady(false);
+    setCopiedField("");
   };
 
   const status = details?.status || "pending";
   const isCancelled = status === "cancelled" || status === "rejected";
+  const isManualBookkeeping = details?.payoutProvider === "manual_record";
   const tech = details?.technician || {};
   const fin = details?.financials || {};
   const bank = details?.bankDetails || {};
@@ -115,14 +156,15 @@ export default function WithdrawalDetailsDrawer({
 
   const isDualApproval = Boolean(
     details?.requiresApproval ||
-    details?.requiresDualApproval ||
-    (details?.origin === "admin_direct" &&
-      ((fin.netPayoutAmountPaise ?? 0) >= 1000000 || (fin.requestedAmountPaise ?? 0) >= 1000000))
+      details?.requiresDualApproval ||
+      (details?.origin === "admin_direct" &&
+        !isManualBookkeeping &&
+        ((fin.netPayoutAmountPaise ?? 0) >= 1000000 || (fin.requestedAmountPaise ?? 0) >= 1000000))
   );
 
-  // Mask bank account number safely (never expose raw in UI)
   const rawAcc = String(bank?.accountNumber || "").replace(/\s/g, "");
-  const maskedAcc = rawAcc ? `****${rawAcc.slice(-4)}` : "Not provided";
+  const maskedAcc = rawAcc ? `••••${rawAcc.slice(-4)}` : "Not provided";
+  const paymentRef = details?.utr || details?.payoutReference || details?.payoutCode || "";
 
   const copyToClipboard = (text, fieldId, label) => {
     if (!text) return;
@@ -131,9 +173,9 @@ export default function WithdrawalDetailsDrawer({
       navigator.clipboard.writeText(clean);
     }
     setCopiedField(fieldId);
-    setTimeout(() => setCopiedField(""), 2000);
+    setTimeout(() => setCopiedField(""), 1800);
     toast({
-      title: "Copied!",
+      title: "Copied",
       description: `${label || "Value"} copied to clipboard`,
       status: "info",
       duration: 2000,
@@ -143,7 +185,9 @@ export default function WithdrawalDetailsDrawer({
 
   const handleCopyAllBankDetails = () => {
     const lines = [];
-    if (bank.accountHolderName || tech.name) lines.push(`Beneficiary Name: ${bank.accountHolderName || tech.name}`);
+    if (bank.accountHolderName || tech.name) {
+      lines.push(`Beneficiary Name: ${bank.accountHolderName || tech.name}`);
+    }
     if (bank.bankName) lines.push(`Bank Name: ${bank.bankName}`);
     if (rawAcc) lines.push(`Account Number: ${rawAcc}`);
     if (bank.ifscCode) lines.push(`IFSC Code: ${bank.ifscCode}`);
@@ -151,579 +195,572 @@ export default function WithdrawalDetailsDrawer({
     if (bank.upiId) lines.push(`UPI ID: ${bank.upiId}`);
 
     if (lines.length === 0) return;
-    const text = lines.join("\n");
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(text);
-    }
+    navigator?.clipboard?.writeText(lines.join("\n"));
     setCopiedField("all");
-    setTimeout(() => setCopiedField(""), 2000);
+    setTimeout(() => setCopiedField(""), 1800);
     toast({
-      title: "All Bank Details Copied!",
-      description: "Beneficiary details copied to clipboard in transfer format.",
+      title: "Bank Details Copied",
+      description: "Beneficiary details copied to clipboard.",
       status: "success",
       duration: 2500,
       isClosable: true,
     });
   };
 
+  const steps = [
+    {
+      label: isManualBookkeeping ? "1. Recorded" : "1. Requested",
+      tone: isCancelled ? "red" : "green",
+    },
+    {
+      label: "2. Approved",
+      tone: isCancelled
+        ? "gray"
+        : status === "approved" || status === "paid"
+        ? "green"
+        : "orange",
+    },
+    {
+      label: "3. Settlement",
+      tone: status === "paid" ? "green" : status === "approved" ? "blue" : "gray",
+    },
+    {
+      label: "4. Paid",
+      tone: status === "paid" ? "green" : status === "failed" ? "red" : "gray",
+    },
+  ];
+
   return (
-    <Drawer isOpen={isOpen} placement="right" size="lg" onClose={onClose} onCloseComplete={handleCloseComplete}>
-      <DrawerOverlay bg="blackAlpha.600" />
+    <Drawer
+      isOpen={isOpen}
+      placement="right"
+      size="lg"
+      motionPreset="slideInRight"
+      preserveScrollBarGap
+      onClose={onClose}
+      onCloseComplete={handleCloseComplete}
+    >
+      <DrawerOverlay />
       <DrawerContent
         maxW={{ base: "100%", md: "720px", lg: "780px" }}
         bg={isDark ? "gray.900" : "white"}
         color={isDark ? "gray.100" : "gray.800"}
         overflowX="hidden"
-        willChange="transform"
       >
         <DrawerHeader
           borderBottomWidth="1px"
           borderColor={isDark ? "gray.700" : "gray.200"}
-          bg={isDark ? "gray.800" : "gray.50"}
+          bg={isDark ? "gray.800" : "white"}
           py={4}
           px={6}
         >
-          <HStack justify="space-between" align="center" pr={8}>
-            <Box>
-              <Text fontSize="md" fontWeight="bold">
-                Withdrawal Details
+          <Flex justify="space-between" align="center" gap={3} pr={10}>
+            <Box minW={0} flex="1">
+              <Text fontSize="md" fontWeight="800" isTruncated>
+                {isManualBookkeeping ? "Manual Payment Record" : "Payout Details"}
               </Text>
-              <Text fontSize="2xs" color="gray.500" fontFamily="mono">
-                ID: #{withdrawalId}
-              </Text>
+              <HStack spacing={1.5} mt={0.5}>
+                <Text fontSize="xs" color="gray.500" fontFamily="mono" isTruncated>
+                  #{withdrawalId}
+                </Text>
+                {withdrawalId && (
+                  <IconButton
+                    size="xs"
+                    variant="ghost"
+                    icon={copiedField === "wdId" ? <FaCheck /> : <FaCopy />}
+                    aria-label="Copy payout ID"
+                    onClick={() => copyToClipboard(withdrawalId, "wdId", "Payout ID")}
+                  />
+                )}
+              </HStack>
             </Box>
             <PayoutStatusBadge status={status} size="sm" />
-          </HStack>
+          </Flex>
         </DrawerHeader>
-        <DrawerCloseButton top={4} right={4} />
+        <DrawerCloseButton top={4} right={4} aria-label="Close payout details drawer" />
 
         <DrawerBody p={6}>
-          {loading ? (
+          {loading || !bodyReady ? (
             <DrawerSkeleton />
           ) : errorMsg ? (
-            <Center py={16}>
+            <Center py={14}>
               <VStack spacing={3}>
-                <Text fontSize="sm" color="red.600" fontWeight="600">{errorMsg}</Text>
-                <Button size="xs" onClick={() => fetchDetails(withdrawalId)}>Retry</Button>
+                <Text fontSize="sm" color="red.600" fontWeight="600">
+                  {errorMsg}
+                </Text>
+                <Button size="sm" colorScheme="teal" onClick={() => fetchDetails(withdrawalId)}>
+                  Retry
+                </Button>
               </VStack>
             </Center>
           ) : details ? (
-            <VStack spacing={5} align="stretch">
-              {/* Payment Flow Progress Tracker */}
+            <VStack
+              spacing={5}
+              align="stretch"
+              sx={{
+                animation: "drawerBodyFade 0.16s ease-out",
+                "@keyframes drawerBodyFade": {
+                  from: { opacity: 0, transform: "translateY(4px)" },
+                  to: { opacity: 1, transform: "translateY(0)" },
+                },
+                "@media (prefers-reduced-motion: reduce)": {
+                  animation: "none",
+                },
+              }}
+            >
+              {/* Lifecycle Stepper */}
               <Box
                 p={3.5}
-                borderRadius="14px"
+                borderRadius="12px"
                 bg={isDark ? "gray.800" : "teal.50"}
                 border="1px solid"
                 borderColor={isDark ? "gray.700" : "teal.200"}
               >
-                <Text fontSize="3xs" fontWeight="800" textTransform="uppercase" letterSpacing="0.5px" color="teal.700" mb={2}>
-                  Payment Lifecycle Progression
+                <Text
+                  fontSize="2xs"
+                  fontWeight="700"
+                  textTransform="uppercase"
+                  letterSpacing="0.05em"
+                  color="teal.700"
+                  mb={2.5}
+                >
+                  Payment Lifecycle
                 </Text>
-                <HStack spacing={1.5} justify="space-between" fontSize="3xs" fontWeight="700" flexWrap="wrap">
-                  <Badge
-                    colorScheme={isCancelled ? "red" : "green"}
-                    px={2}
-                    py={0.5}
-                    borderRadius="full"
-                  >
-                    1. Requested
-                  </Badge>
-                  <Icon as={FaChevronRight} color="gray.500" boxSize={2.5} />
-                  <Badge
-                    colorScheme={
-                      isCancelled
-                        ? "gray"
-                        : status === "approved" || status === "paid"
-                        ? "green"
-                        : "orange"
-                    }
-                    px={2}
-                    py={0.5}
-                    borderRadius="full"
-                  >
-                    2. Approved
-                  </Badge>
-                  <Icon as={FaChevronRight} color="gray.500" boxSize={2.5} />
-                  <Badge
-                    colorScheme={
-                      status === "paid" ? "green" : status === "approved" ? "blue" : "gray"
-                    }
-                    px={2}
-                    py={0.5}
-                    borderRadius="full"
-                  >
-                    3. Bank Transfer
-                  </Badge>
-                  <Icon as={FaChevronRight} color="gray.500" boxSize={2.5} />
-                  <Badge
-                    colorScheme={
-                      status === "paid"
-                        ? "green"
-                        : status === "failed"
-                        ? "red"
-                        : "gray"
-                    }
-                    px={2}
-                    py={0.5}
-                    borderRadius="full"
-                  >
-                    4. Settled / Paid
-                  </Badge>
-                </HStack>
+                <Grid templateColumns={{ base: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" }} gap={2}>
+                  {steps.map((step) => (
+                    <Badge
+                      key={step.label}
+                      colorScheme={step.tone}
+                      variant="subtle"
+                      px={2.5}
+                      py={1.5}
+                      borderRadius="8px"
+                      fontSize="2xs"
+                      fontWeight="700"
+                      textAlign="center"
+                    >
+                      {step.label}
+                    </Badge>
+                  ))}
+                </Grid>
               </Box>
 
-              {/* Dual-Approval Alert if applicable */}
               {isDualApproval && (status === "pending" || status === "requested") && (
-                  <Alert status="warning" borderRadius="12px" fontSize="xs" py={2.5}>
-                    <AlertIcon as={FaShieldAlt} color="purple.600" />
-                    <Box>
-                      <Text fontWeight="800" color="purple.800">
-                        Owner Approval Required
-                      </Text>
-                      <Text color="gray.600" fontSize="2xs">
-                        This high-value admin-direct payout needs an Owner's approval before bank disbursement.
-                      </Text>
-                    </Box>
-                  </Alert>
-                )}
+                <Alert status="warning" borderRadius="12px" fontSize="xs" py={2.5}>
+                  <AlertIcon as={FaShieldAlt} color="purple.600" />
+                  <Box>
+                    <Text fontWeight="700" color="purple.800">
+                      Owner / Second-Admin Approval Required
+                    </Text>
+                    <Text color="gray.600" fontSize="2xs">
+                      This high-value direct payout requires approval before disbursement.
+                    </Text>
+                  </Box>
+                </Alert>
+              )}
 
-              {/* Financial Breakdown Card */}
+              {/* Financial Breakdown */}
               <Box>
-                <Text fontSize="xs" fontWeight="700" textTransform="uppercase" color="gray.500" mb={2}>
-                  Financial Breakdown
+                <Text
+                  fontSize="xs"
+                  fontWeight="700"
+                  textTransform="uppercase"
+                  letterSpacing="0.05em"
+                  color="gray.500"
+                  mb={2}
+                >
+                  Amount Breakdown
                 </Text>
                 <FinancialBreakdown financials={fin} isDark={isDark} />
               </Box>
 
-              {/* Technician Info Card */}
+              {/* Technician + Origin */}
               <Box
                 p={4}
-                borderRadius="14px"
+                borderRadius="12px"
                 bg={isDark ? "gray.800" : "gray.50"}
                 border="1px solid"
                 borderColor={isDark ? "gray.700" : "gray.200"}
               >
-                <HStack justify="space-between" mb={2}>
+                <Flex justify="space-between" align="center" mb={3}>
                   <HStack spacing={2}>
-                    <Icon as={FaUser} color="teal.600" />
-                    <Text fontSize="xs" fontWeight="700">Technician Information</Text>
+                    <Icon as={FaUser} color="teal.600" aria-hidden="true" />
+                    <Text fontSize="sm" fontWeight="700">
+                      Technician Information
+                    </Text>
                   </HStack>
                   {tech.payoutBlocked && (
-                    <Badge colorScheme="red" fontSize="2xs">
-                      PAYOUTS FROZEN
+                    <Badge colorScheme="red" fontSize="2xs" borderRadius="full" px={2}>
+                      Payouts Frozen
                     </Badge>
                   )}
-                </HStack>
-                <VStack spacing={1.5} align="stretch" fontSize="xs">
-                  <HStack justify="space-between">
-                    <Text color="gray.500">Name:</Text>
-                    <Text fontWeight="600">{tech.name || "N/A"}</Text>
-                  </HStack>
-                  <HStack justify="space-between">
-                    <Text color="gray.500">Phone:</Text>
-                    <Text fontWeight="600">{tech.mobileNumber || "N/A"}</Text>
-                  </HStack>
-                  <HStack justify="space-between">
-                    <Text color="gray.500">Email:</Text>
-                    <Text fontWeight="600">{tech.email || "N/A"}</Text>
-                  </HStack>
-                  <HStack justify="space-between">
-                    <Text color="gray.500">Origin:</Text>
-                    <Badge colorScheme={details.origin === "admin_direct" ? "purple" : "teal"} fontSize="2xs">
-                      {details.origin === "admin_direct" ? "Admin Direct" : "Technician Requested"}
-                    </Badge>
-                  </HStack>
-                </VStack>
+                </Flex>
+                <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3} fontSize="xs">
+                  <Box>
+                    <Text fontSize="2xs" color="gray.500">
+                      Technician Name
+                    </Text>
+                    <Text fontWeight="700" mt={0.5}>
+                      {tech.name || "—"}
+                    </Text>
+                  </Box>
+                  <Box>
+                    <Text fontSize="2xs" color="gray.500">
+                      Mobile Number
+                    </Text>
+                    <Text fontWeight="600" sx={{ fontVariantNumeric: "tabular-nums" }} mt={0.5}>
+                      {tech.mobileNumber || "—"}
+                    </Text>
+                  </Box>
+                  <Box>
+                    <Text fontSize="2xs" color="gray.500">
+                      Email
+                    </Text>
+                    <Text fontWeight="600" isTruncated mt={0.5}>
+                      {tech.email || "—"}
+                    </Text>
+                  </Box>
+                  <Box>
+                    <Text fontSize="2xs" color="gray.500">
+                      Entry Source
+                    </Text>
+                    <Box mt={0.5}>
+                      <Badge
+                        colorScheme={isManualBookkeeping ? "teal" : details.origin === "admin_direct" ? "purple" : "blue"}
+                        fontSize="2xs"
+                        borderRadius="full"
+                        px={2}
+                      >
+                        {isManualBookkeeping
+                          ? "Manual Bookkeeping Entry"
+                          : details.origin === "admin_direct"
+                          ? "Admin Direct"
+                          : "Technician Requested"}
+                      </Badge>
+                    </Box>
+                  </Box>
+                </SimpleGrid>
 
-                {/* Inspect Technician Button */}
-                <Button
-                  mt={3}
-                  size="xs"
-                  w="full"
-                  variant="outline"
-                  colorScheme="teal"
-                  leftIcon={<FaUserCog />}
-                  onClick={() => {
-                    onClose();
-                    onOpenTechnicianProfile &&
+                {onOpenTechnicianProfile && (
+                  <Button
+                    mt={3.5}
+                    size="xs"
+                    w="full"
+                    variant="outline"
+                    colorScheme="teal"
+                    leftIcon={<FaUserCog />}
+                    onClick={() => {
+                      onClose();
                       onOpenTechnicianProfile(tech._id || tech.technicianId || tech.id);
-                  }}
-                >
-                  Inspect Full Wallet & Liquidity Profile
-                </Button>
+                    }}
+                  >
+                    Open Technician Wallet Profile
+                  </Button>
+                )}
               </Box>
 
-              {/* Bank & Destination Details (Masked) */}
+              {/* Settlement Destination */}
               <Box
                 p={4}
-                borderRadius="14px"
+                borderRadius="12px"
                 bg={isDark ? "gray.800" : "blue.50"}
                 border="1px solid"
                 borderColor={isDark ? "gray.700" : "blue.200"}
               >
-                <Flex justify="space-between" align="center" mb={2.5}>
+                <Flex justify="space-between" align="center" mb={3} gap={2} flexWrap="wrap">
                   <HStack spacing={2}>
-                    <Icon as={FaUniversity} color="blue.600" />
-                    <Text fontSize="xs" fontWeight="700">Bank Settlement Destination</Text>
-                    <Badge colorScheme={bank.bankVerified ? "green" : "orange"} fontSize="2xs">
-                      {bank.bankVerified ? "KYC VERIFIED" : "VERIFICATION PENDING"}
+                    <Icon as={FaUniversity} color="blue.600" aria-hidden="true" />
+                    <Text fontSize="sm" fontWeight="700">
+                      Bank &amp; UPI Destination
+                    </Text>
+                    <Badge colorScheme={bank.bankVerified ? "green" : "orange"} fontSize="2xs" borderRadius="full">
+                      {bank.bankVerified ? "Verified" : "Pending"}
                     </Badge>
                   </HStack>
                   {(rawAcc || bank.upiId) && (
                     <Button
-                      size="2xs"
+                      size="xs"
                       colorScheme={copiedField === "all" ? "green" : "blue"}
                       variant="solid"
-                      leftIcon={<Icon as={copiedField === "all" ? FaCheck : FaCopy} boxSize={2.5} />}
+                      leftIcon={<Icon as={copiedField === "all" ? FaCheck : FaCopy} boxSize={3} />}
                       onClick={handleCopyAllBankDetails}
                     >
-                      {copiedField === "all" ? "Copied All" : "Copy All"}
+                      {copiedField === "all" ? "Copied" : "Copy All"}
                     </Button>
                   )}
                 </Flex>
-                <VStack spacing={2} align="stretch" fontSize="xs">
-                  <HStack justify="space-between">
-                    <Text color="gray.500">Account Holder:</Text>
-                    <HStack spacing={1}>
-                      <Text fontWeight="600">{bank.accountHolderName || tech.name || "N/A"}</Text>
-                      {(bank.accountHolderName || tech.name) && (
-                        <Tooltip label="Copy Name">
-                          <IconButton
-                            size="2xs"
-                            icon={<Icon as={copiedField === "name" ? FaCheck : FaCopy} boxSize={2.5} />}
-                            variant="ghost"
-                            colorScheme={copiedField === "name" ? "green" : "blue"}
-                            onClick={() => copyToClipboard(bank.accountHolderName || tech.name, "name", "Account Holder")}
-                            aria-label="Copy Account Holder"
-                          />
-                        </Tooltip>
-                      )}
-                    </HStack>
-                  </HStack>
-                  <HStack justify="space-between">
-                    <Text color="gray.500">Bank Name:</Text>
-                    <HStack spacing={1}>
-                      <Text fontWeight="600">{bank.bankName || "N/A"}</Text>
-                      {bank.bankName && (
-                        <Tooltip label="Copy Bank Name">
-                          <IconButton
-                            size="2xs"
-                            icon={<Icon as={copiedField === "bank" ? FaCheck : FaCopy} boxSize={2.5} />}
-                            variant="ghost"
-                            colorScheme={copiedField === "bank" ? "green" : "blue"}
-                            onClick={() => copyToClipboard(bank.bankName, "bank", "Bank Name")}
-                            aria-label="Copy Bank Name"
-                          />
-                        </Tooltip>
-                      )}
-                    </HStack>
-                  </HStack>
-                  <HStack justify="space-between">
-                    <Text color="gray.500">Account Number:</Text>
-                    <HStack spacing={1}>
+                <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3} fontSize="xs">
+                  <Box>
+                    <Text fontSize="2xs" color="gray.500">Account Holder</Text>
+                    <Text fontWeight="600" mt={0.5}>{bank.accountHolderName || tech.name || "—"}</Text>
+                  </Box>
+                  <Box>
+                    <Text fontSize="2xs" color="gray.500">Bank Name</Text>
+                    <Text fontWeight="600" mt={0.5}>{bank.bankName || "—"}</Text>
+                  </Box>
+                  <Box>
+                    <Text fontSize="2xs" color="gray.500">Account Number</Text>
+                    <HStack spacing={1} mt={0.5}>
                       <Text fontWeight="700" fontFamily="mono">{maskedAcc}</Text>
                       {rawAcc && (
-                        <Tooltip label="Copy Full Account Number">
+                        <Tooltip label="Copy Full Account Number" hasArrow>
                           <IconButton
-                            size="2xs"
-                            icon={<Icon as={copiedField === "account" ? FaCheck : FaCopy} boxSize={2.5} />}
+                            size="xs"
+                            icon={copiedField === "account" ? <FaCheck /> : <FaCopy />}
                             variant="ghost"
-                            colorScheme={copiedField === "account" ? "green" : "blue"}
+                            colorScheme="blue"
                             onClick={() => copyToClipboard(rawAcc, "account", "Account Number")}
-                            aria-label="Copy Account Number"
+                            aria-label="Copy account number"
                           />
                         </Tooltip>
                       )}
                     </HStack>
-                  </HStack>
-                  <HStack justify="space-between">
-                    <Text color="gray.500">IFSC Code:</Text>
-                    <HStack spacing={1}>
-                      <Text fontWeight="700" fontFamily="mono">{bank.ifscCode || "N/A"}</Text>
+                  </Box>
+                  <Box>
+                    <Text fontSize="2xs" color="gray.500">IFSC Code</Text>
+                    <HStack spacing={1} mt={0.5}>
+                      <Text fontWeight="700" fontFamily="mono">{bank.ifscCode || "—"}</Text>
                       {bank.ifscCode && (
-                        <Tooltip label="Copy IFSC Code">
-                          <IconButton
-                            size="2xs"
-                            icon={<Icon as={copiedField === "ifsc" ? FaCheck : FaCopy} boxSize={2.5} />}
-                            variant="ghost"
-                            colorScheme={copiedField === "ifsc" ? "green" : "blue"}
-                            onClick={() => copyToClipboard(bank.ifscCode, "ifsc", "IFSC Code")}
-                            aria-label="Copy IFSC Code"
-                          />
-                        </Tooltip>
+                        <IconButton
+                          size="xs"
+                          icon={copiedField === "ifsc" ? <FaCheck /> : <FaCopy />}
+                          variant="ghost"
+                          colorScheme="blue"
+                          onClick={() => copyToClipboard(bank.ifscCode, "ifsc", "IFSC Code")}
+                          aria-label="Copy IFSC code"
+                        />
                       )}
                     </HStack>
-                  </HStack>
+                  </Box>
                   {bank.upiId && (
-                    <HStack justify="space-between">
-                      <Text color="gray.500">UPI ID:</Text>
-                      <HStack spacing={1}>
+                    <Box>
+                      <Text fontSize="2xs" color="gray.500">UPI ID</Text>
+                      <HStack spacing={1} mt={0.5}>
                         <Text fontWeight="600" fontFamily="mono" color="purple.600">{bank.upiId}</Text>
-                        <Tooltip label="Copy UPI ID">
-                          <IconButton
-                            size="2xs"
-                            icon={<Icon as={copiedField === "upi" ? FaCheck : FaCopy} boxSize={2.5} />}
-                            variant="ghost"
-                            colorScheme={copiedField === "upi" ? "green" : "purple"}
-                            onClick={() => copyToClipboard(bank.upiId, "upi", "UPI ID")}
-                            aria-label="Copy UPI ID"
-                          />
-                        </Tooltip>
+                        <IconButton
+                          size="xs"
+                          icon={copiedField === "upi" ? <FaCheck /> : <FaCopy />}
+                          variant="ghost"
+                          colorScheme="purple"
+                          onClick={() => copyToClipboard(bank.upiId, "upi", "UPI ID")}
+                          aria-label="Copy UPI ID"
+                        />
                       </HStack>
-                    </HStack>
+                    </Box>
                   )}
-                </VStack>
+                </SimpleGrid>
               </Box>
 
-              {/* Pre-Payout Context (FY ₹5L check, Last 5 Penalties, Last 5 Jobs) */}
+              {/* Settlement / Bookkeeping Record */}
+              {(paymentRef || status === "paid" || details.payoutMode) && (
+                <Box
+                  p={4}
+                  borderRadius="12px"
+                  bg={isDark ? "gray.800" : "green.50"}
+                  border="1px solid"
+                  borderColor={isDark ? "gray.700" : "green.200"}
+                >
+                  <HStack spacing={2} mb={3}>
+                    <Icon as={FaCheckCircle} color="green.700" aria-hidden="true" />
+                    <Text fontSize="sm" fontWeight="700" color="green.800">
+                      {isManualBookkeeping ? "Manual Payment Entry Details" : "Settlement Execution Record"}
+                    </Text>
+                  </HStack>
+                  <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={3} fontSize="xs">
+                    <Box>
+                      <Text fontSize="2xs" color="gray.500">Payment Method</Text>
+                      <Badge colorScheme="green" fontSize="2xs" mt={0.5}>
+                        {details.payoutMode || "NEFT"}
+                      </Badge>
+                    </Box>
+                    <Box>
+                      <Text fontSize="2xs" color="gray.500">Reference / UTR</Text>
+                      <HStack spacing={1} mt={0.5}>
+                        <Text fontWeight="700" fontFamily="mono" color="green.800">
+                          {paymentRef || "—"}
+                        </Text>
+                        {paymentRef && (
+                          <IconButton
+                            size="xs"
+                            variant="ghost"
+                            icon={copiedField === "ref" ? <FaCheck /> : <FaCopy />}
+                            aria-label="Copy payment reference"
+                            onClick={() => copyToClipboard(paymentRef, "ref", "Reference / UTR")}
+                          />
+                        )}
+                      </HStack>
+                    </Box>
+                    <Box>
+                      <Text fontSize="2xs" color="gray.500">Payment Date</Text>
+                      <Text fontWeight="600" mt={0.5}>
+                        {formatDateTime(timestamps.paidAt || timestamps.createdAt)}
+                      </Text>
+                    </Box>
+                    {details.adminNote && (
+                      <Box>
+                        <Text fontSize="2xs" color="gray.500">Remarks</Text>
+                        <Text fontWeight="500" mt={0.5}>{details.adminNote}</Text>
+                      </Box>
+                    )}
+                  </SimpleGrid>
+
+                  {details.proofUrl && (
+                    <Box mt={3} pt={2.5} borderTop="1px solid" borderColor="green.200">
+                      <HStack justify="space-between" fontSize="xs">
+                        <Text color="gray.600">Receipt Attachment:</Text>
+                        <Link
+                          href={details.proofUrl}
+                          isExternal
+                          color="teal.700"
+                          fontWeight="700"
+                          display="inline-flex"
+                          alignItems="center"
+                          gap={1}
+                        >
+                          Open Receipt <FaExternalLinkAlt size={10} />
+                        </Link>
+                      </HStack>
+                      {/\.(png|jpe?g|webp|gif)(\?|$)/i.test(details.proofUrl) && (
+                        <Image
+                          mt={2}
+                          src={details.proofUrl}
+                          alt="Payout receipt proof"
+                          maxH="120px"
+                          borderRadius="8px"
+                          border="1px solid"
+                          borderColor="green.200"
+                        />
+                      )}
+                    </Box>
+                  )}
+                </Box>
+              )}
+
+              {/* Pre-Payout Context */}
               {details.prePayoutContext && (
                 <Box
                   p={4}
-                  borderRadius="14px"
+                  borderRadius="12px"
                   bg={isDark ? "gray.800" : "orange.50"}
                   border="1px solid"
                   borderColor={
                     details.prePayoutContext.fyTdsThresholdCrossed
                       ? "orange.400"
                       : isDark
-                        ? "gray.700"
-                        : "orange.200"
+                      ? "gray.700"
+                      : "orange.200"
                   }
                 >
                   <Flex justify="space-between" align="center" mb={2.5} flexWrap="wrap" gap={2}>
                     <HStack spacing={2}>
-                      <Icon as={FaExclamationTriangle} color="orange.700" />
+                      <Icon as={FaExclamationTriangle} color="orange.700" aria-hidden="true" />
                       <Text fontSize="xs" fontWeight="700">
-                        Pre-Payout Verification ({details.prePayoutContext.fyLabel})
+                        Pre-Payout Check ({details.prePayoutContext.fyLabel})
                       </Text>
                     </HStack>
                     <Badge
-                      colorScheme={
-                        details.prePayoutContext.fyTdsThresholdCrossed ? "red" : "green"
-                      }
+                      colorScheme={details.prePayoutContext.fyTdsThresholdCrossed ? "red" : "green"}
                       fontSize="2xs"
                     >
-                      {details.prePayoutContext.fyTdsThresholdCrossed
-                        ? "FY ₹5L+ TDS CHECK"
-                        : "BELOW ₹5L FY LIMIT"}
+                      {details.prePayoutContext.fyTdsThresholdCrossed ? "FY ₹5L+ TDS" : "Below ₹5L FY"}
                     </Badge>
                   </Flex>
 
-                  <HStack justify="space-between" fontSize="xs" mb={3}>
-                    <Text color="gray.500">FY Cumulative Gross Earnings:</Text>
-                    <Text fontWeight="800">
+                  <HStack justify="space-between" fontSize="xs" mb={2.5}>
+                    <Text color="gray.600">FY Cumulative Earnings:</Text>
+                    <Text fontWeight="800" sx={{ fontVariantNumeric: "tabular-nums" }}>
                       {formatInr(details.prePayoutContext.fyCumulativeEarningsPaise || 0)}
                     </Text>
                   </HStack>
 
-                  <Divider mb={2.5} borderColor={isDark ? "gray.700" : "orange.200"} />
-
-                  <Text fontSize="2xs" fontWeight="800" color="gray.500" textTransform="uppercase" mb={1.5}>
-                    Last {details.prePayoutContext.recentPenalties?.length || 0} Penalties
-                  </Text>
-                  {details.prePayoutContext.recentPenalties?.length > 0 ? (
-                    <VStack spacing={1.5} align="stretch" mb={3}>
-                      {details.prePayoutContext.recentPenalties.map((pen, idx) => (
-                        <HStack
-                          key={pen._id || idx}
-                          justify="space-between"
-                          fontSize="2xs"
-                          p={2}
-                          borderRadius="8px"
-                          bg={isDark ? "gray.900" : "white"}
-                        >
-                          <Box maxW="68%">
-                            <HStack spacing={1.5}>
-                              <Badge colorScheme="red" fontSize="3xs">
-                                {pen.category || "PENALTY"}
-                              </Badge>
-                              {pen.referenceCode && (
-                                <Text fontFamily="mono" color="gray.500">
-                                  {pen.referenceCode}
-                                </Text>
-                              )}
-                            </HStack>
-                            <Text noOfLines={1} color="gray.600" mt={0.5}>
-                              {pen.description}
-                            </Text>
-                          </Box>
-                          <Text fontWeight="800" color="red.600">
-                            -{formatInr(pen.amountPaise || 0)}
-                          </Text>
-                        </HStack>
-                      ))}
-                    </VStack>
-                  ) : (
-                    <Text fontSize="2xs" color="gray.500" mb={3}>
-                      No recent penalties on record.
-                    </Text>
-                  )}
-
-                  <HStack spacing={1.5} mb={1.5}>
-                    <Icon as={FaBriefcase} color="teal.600" boxSize={3} />
-                    <Text fontSize="2xs" fontWeight="800" color="gray.500" textTransform="uppercase">
-                      Last {details.prePayoutContext.recentJobs?.length || 0} Completed Jobs
-                    </Text>
-                  </HStack>
-                  {details.prePayoutContext.recentJobs?.length > 0 ? (
-                    <VStack spacing={1.5} align="stretch">
-                      {details.prePayoutContext.recentJobs.map((job, idx) => (
-                        <HStack
-                          key={job.bookingId || idx}
-                          justify="space-between"
-                          fontSize="2xs"
-                          p={2}
-                          borderRadius="8px"
-                          bg={isDark ? "gray.900" : "white"}
-                        >
-                          <Box maxW="68%">
-                            <Text fontWeight="700" noOfLines={1}>
-                              {job.serviceName || "Service"}
-                            </Text>
-                            <Text color="gray.500">
-                              {job.completedAt
-                                ? new Date(job.completedAt).toLocaleDateString("en-IN")
-                                : ""}
-                              {job.paymentStatus ? ` · ${job.paymentStatus}` : ""}
-                            </Text>
-                          </Box>
-                          <Text fontWeight="800" color="teal.600">
-                            +{formatInr(job.technicianAmountPaise || 0)}
-                          </Text>
-                        </HStack>
-                      ))}
-                    </VStack>
-                  ) : (
-                    <Text fontSize="2xs" color="gray.500">
-                      No recently completed jobs.
-                    </Text>
-                  )}
-                </Box>
-              )}
-
-              {/* Transfer Details (If processed/paid) */}
-              {(details.utr || details.payoutCode || status === "paid") && (
-                <Box
-                  p={4}
-                  borderRadius="14px"
-                  bg={isDark ? "gray.800" : "green.50"}
-                  border="1px solid"
-                  borderColor={isDark ? "gray.700" : "green.200"}
-                >
-                  <HStack spacing={2} mb={2}>
-                    <Icon as={FaCheckCircle} color="green.700" />
-                    <Text fontSize="xs" fontWeight="700" color="green.700">
-                      Bank Transfer Execution Record
-                    </Text>
-                  </HStack>
-                  <VStack spacing={1.5} align="stretch" fontSize="xs">
-                    {details.payoutCode && (
-                      <HStack justify="space-between">
-                        <Text color="gray.500">Payout Code:</Text>
-                        <Text fontWeight="700" fontFamily="mono">
-                          {details.payoutCode}
+                  {details.prePayoutContext.recentJobs?.length > 0 && (
+                    <>
+                      <Divider mb={2} borderColor="orange.200" />
+                      <HStack spacing={1.5} mb={1.5}>
+                        <Icon as={FaBriefcase} color="teal.600" boxSize={3} aria-hidden="true" />
+                        <Text fontSize="2xs" fontWeight="700" color="gray.600" textTransform="uppercase">
+                          Recent Completed Jobs ({details.prePayoutContext.recentJobs.length})
                         </Text>
                       </HStack>
-                    )}
-                    <HStack justify="space-between">
-                      <Text color="gray.500">UTR / Reference:</Text>
-                      <Text fontWeight="800" fontFamily="mono" color="green.700">
-                        {details.utr || "N/A"}
-                      </Text>
-                    </HStack>
-                    <HStack justify="space-between">
-                      <Text color="gray.500">Payout Mode:</Text>
-                      <Badge colorScheme="green" fontSize="2xs">
-                        {details.payoutMode || "NEFT"}
-                      </Badge>
-                    </HStack>
-                    <HStack justify="space-between">
-                      <Text color="gray.500">Transfer Date:</Text>
-                      <Text fontWeight="600">
-                        {timestamps.paidAt ? new Date(timestamps.paidAt).toLocaleString("en-IN") : "N/A"}
-                      </Text>
-                    </HStack>
-                    {details.proofUrl && (
-                      <Box pt={1}>
-                        <HStack justify="space-between">
-                          <Text color="gray.500">Receipt Proof:</Text>
-                          <Link
-                            href={details.proofUrl}
-                            isExternal
-                            color="teal.600"
-                            fontWeight="700"
-                            display="inline-flex"
-                            alignItems="center"
-                            gap={1}
-                          >
-                            View Receipt <FaExternalLinkAlt size={10} />
-                          </Link>
-                        </HStack>
-                        {/\.(png|jpe?g|webp|gif)(\?|$)/i.test(details.proofUrl) && (
-                          <Image
-                            mt={2}
-                            src={details.proofUrl}
-                            alt="Payout receipt proof"
-                            maxH="120px"
+                      <VStack spacing={1.5} align="stretch">
+                        {details.prePayoutContext.recentJobs.map((job, idx) => (
+                          <Flex
+                            key={job.bookingId || idx}
+                            justify="space-between"
+                            align="center"
+                            fontSize="2xs"
+                            p={2}
                             borderRadius="8px"
-                            border="1px solid"
-                            borderColor="green.200"
-                          />
-                        )}
-                      </Box>
-                    )}
-                  </VStack>
+                            bg={isDark ? "gray.900" : "white"}
+                          >
+                            <Box minW={0} pr={2}>
+                              <Text fontWeight="700" isTruncated>
+                                {job.serviceName || "Service"}
+                              </Text>
+                              <Text color="gray.500">
+                                {job.completedAt ? formatDateTime(job.completedAt) : ""}
+                              </Text>
+                            </Box>
+                            <Text fontWeight="800" color="teal.600" sx={{ fontVariantNumeric: "tabular-nums" }} flexShrink={0}>
+                              +{formatInr(job.technicianAmountPaise || 0)}
+                            </Text>
+                          </Flex>
+                        ))}
+                      </VStack>
+                    </>
+                  )}
                 </Box>
               )}
 
-              {/* Lifecycle Timestamps */}
+              {/* Timestamps */}
               <Box
                 p={4}
-                borderRadius="14px"
+                borderRadius="12px"
                 bg={isDark ? "gray.800" : "gray.50"}
                 border="1px solid"
                 borderColor={isDark ? "gray.700" : "gray.200"}
               >
-                <HStack spacing={2} mb={2}>
-                  <Icon as={FaClock} color="gray.500" />
-                  <Text fontSize="xs" fontWeight="700">Timeline & Timestamps</Text>
+                <HStack spacing={2} mb={2.5}>
+                  <Icon as={FaClock} color="gray.500" aria-hidden="true" />
+                  <Text fontSize="xs" fontWeight="700">
+                    Timeline
+                  </Text>
                 </HStack>
-                <VStack spacing={1.5} align="stretch" fontSize="xs">
-                  <HStack justify="space-between">
-                    <Text color="gray.500">Requested:</Text>
-                    <Text>{timestamps.createdAt ? new Date(timestamps.createdAt).toLocaleString("en-IN") : "N/A"}</Text>
-                  </HStack>
+                <SimpleGrid columns={{ base: 1, sm: 2 }} spacing={2.5} fontSize="xs">
+                  <Box>
+                    <Text fontSize="2xs" color="gray.500">Created / Requested</Text>
+                    <Text fontWeight="600">{formatDateTime(timestamps.createdAt)}</Text>
+                  </Box>
                   {timestamps.decidedAt && (
-                    <HStack justify="space-between">
-                      <Text color="gray.500">Decided / Approved:</Text>
-                      <Text>{new Date(timestamps.decidedAt).toLocaleString("en-IN")}</Text>
-                    </HStack>
+                    <Box>
+                      <Text fontSize="2xs" color="gray.500">Approved</Text>
+                      <Text fontWeight="600">{formatDateTime(timestamps.decidedAt)}</Text>
+                    </Box>
                   )}
                   {timestamps.paidAt && (
-                    <HStack justify="space-between">
-                      <Text color="gray.500">Paid:</Text>
-                      <Text>{new Date(timestamps.paidAt).toLocaleString("en-IN")}</Text>
-                    </HStack>
+                    <Box>
+                      <Text fontSize="2xs" color="gray.500">Settled / Paid</Text>
+                      <Text fontWeight="600">{formatDateTime(timestamps.paidAt)}</Text>
+                    </Box>
                   )}
                   {timestamps.failedAt && (
-                    <HStack justify="space-between">
-                      <Text color="gray.500">Failed / Reverted:</Text>
-                      <Text color="red.600">{new Date(timestamps.failedAt).toLocaleString("en-IN")}</Text>
-                    </HStack>
+                    <Box>
+                      <Text fontSize="2xs" color="gray.500">Failed / Reverted</Text>
+                      <Text fontWeight="600" color="red.600">{formatDateTime(timestamps.failedAt)}</Text>
+                    </Box>
                   )}
-                </VStack>
+                </SimpleGrid>
               </Box>
 
-              {/* Audit History Accordion */}
+              {/* Audit History */}
               {auditLogs.length > 0 && (
                 <Accordion allowToggle>
                   <AccordionItem border="none">
                     <AccordionButton px={0} _hover={{ bg: "transparent" }}>
-                      <Box flex="1" textAlign="left" fontSize="xs" fontWeight="700" color="gray.500">
+                      <Box flex="1" textAlign="left" fontSize="xs" fontWeight="700" color="gray.600">
                         <HStack spacing={2}>
-                          <Icon as={FaHistory} />
-                          <Text>Audit History ({auditLogs.length} events)</Text>
+                          <Icon as={FaHistory} aria-hidden="true" />
+                          <Text>Audit Trail ({auditLogs.length})</Text>
                         </HStack>
                       </Box>
                       <AccordionIcon />
@@ -737,18 +774,18 @@ export default function WithdrawalDetailsDrawer({
                             borderRadius="8px"
                             bg={isDark ? "gray.800" : "gray.100"}
                             borderLeft="3px solid"
-                            borderColor="teal.400"
+                            borderColor="teal.500"
                           >
                             <HStack justify="space-between" mb={1}>
-                              <Badge fontSize="3xs" colorScheme="teal">
+                              <Badge fontSize="2xs" colorScheme="teal">
                                 {log.action}
                               </Badge>
-                              <Text color="gray.500">
-                                {log.createdAt ? new Date(log.createdAt).toLocaleString("en-IN") : ""}
-                              </Text>
+                              <Text color="gray.500">{formatDateTime(log.createdAt)}</Text>
                             </HStack>
-                            {log.reason && <Text color="gray.600">Note: {log.reason}</Text>}
-                            <Text color="gray.500" fontFamily="mono">Actor: {log.actorRole} ({log.actor})</Text>
+                            {log.reason && <Text color="gray.700">Note: {log.reason}</Text>}
+                            <Text color="gray.500" fontFamily="mono">
+                              Actor: {log.actorRole || "Owner"}
+                            </Text>
                           </Box>
                         ))}
                       </VStack>
@@ -764,125 +801,93 @@ export default function WithdrawalDetailsDrawer({
           borderTopWidth="1px"
           borderColor={isDark ? "gray.700" : "gray.200"}
           bg={isDark ? "gray.800" : "gray.50"}
-          p={4}
+          px={6}
+          py={3.5}
         >
           <Flex justify="space-between" align="center" w="full" flexWrap="wrap" gap={2}>
             <Button size="sm" variant="ghost" onClick={onClose}>
               Close
             </Button>
             <HStack spacing={2} justify="flex-end" flexWrap="wrap">
-            {details && !loading && (
-              <>
-                {/* Official Receipt View for Paid Withdrawals */}
-                {status === "paid" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    colorScheme="teal"
-                    leftIcon={<FaFileInvoiceDollar />}
-                    onClick={() => {
-                      onClose();
-                      onViewReceipt && onViewReceipt(details);
-                    }}
-                  >
-                    View Official Receipt
-                  </Button>
-                )}
-
-                {/* Approval Summary View for Approved Withdrawals */}
-                {status === "approved" && (
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    colorScheme="blue"
-                    leftIcon={<FaFileInvoiceDollar />}
-                    onClick={() => {
-                      onClose();
-                      onViewReceipt && onViewReceipt(details);
-                    }}
-                  >
-                    View Approval Summary
-                  </Button>
-                )}
-
-                {/* Quick Action: Record Transfer (if approved) */}
-                {status === "approved" && (
-                  <Button
-                    size="sm"
-                    colorScheme="teal"
-                    fontWeight="700"
-                    onClick={() => {
-                      onClose();
-                      onOpenRecordTransfer && onOpenRecordTransfer(details);
-                    }}
-                  >
-                    Record Bank Transfer
-                  </Button>
-                )}
-
-                {/* Revert Paid (Owner Only) */}
-                {status === "paid" && isOwner && (
-                  <Button
-                    size="sm"
-                    colorScheme="red"
-                    variant="outline"
-                    leftIcon={<FaUndoAlt />}
-                    onClick={() => {
-                      onClose();
-                      onRevertPaid && onRevertPaid(details);
-                    }}
-                  >
-                    Revert Paid (Owner Only)
-                  </Button>
-                )}
-
-                {/* Quick Action: Approve or Dual Approve */}
-                {(status === "pending" || status === "requested") && (
-                  isDualApproval ? (
+              {details && !loading && bodyReady && (
+                <>
+                  {(status === "paid" || status === "approved") && onViewReceipt && (
                     <Button
                       size="sm"
-                      colorScheme="purple"
-                      leftIcon={<FaShieldAlt />}
+                      variant="outline"
+                      colorScheme={status === "paid" ? "teal" : "blue"}
+                      leftIcon={<FaFileInvoiceDollar />}
+                      onClick={() => {
+                        onClose();
+                        onViewReceipt(details);
+                      }}
+                    >
+                      {status === "paid" ? "View Receipt" : "Approval Summary"}
+                    </Button>
+                  )}
+
+                  {status === "approved" && onOpenRecordTransfer && (
+                    <Button
+                      size="sm"
+                      colorScheme="teal"
                       fontWeight="700"
                       onClick={() => {
                         onClose();
-                        onOpenApprove && onOpenApprove(details);
+                        onOpenRecordTransfer(details);
                       }}
                     >
-                      Dual Approve (2nd Admin)
+                      Complete Payout
                     </Button>
-                  ) : (
+                  )}
+
+                  {status === "paid" && isOwner && onRevertPaid && (
                     <Button
                       size="sm"
-                      colorScheme="blue"
+                      colorScheme="red"
+                      variant="outline"
+                      leftIcon={<FaUndoAlt />}
+                      onClick={() => {
+                        onClose();
+                        onRevertPaid(details);
+                      }}
+                    >
+                      Revert Paid
+                    </Button>
+                  )}
+
+                  {(status === "pending" || status === "requested") && onOpenApprove && (
+                    <Button
+                      size="sm"
+                      colorScheme={isDualApproval ? "purple" : "blue"}
+                      leftIcon={isDualApproval ? <FaShieldAlt /> : undefined}
                       fontWeight="700"
                       onClick={() => {
                         onClose();
-                        onOpenApprove && onOpenApprove(details);
+                        onOpenApprove(details);
                       }}
                     >
-                      Approve
+                      {isDualApproval ? "Dual Approve" : "Approve"}
                     </Button>
-                  )
-                )}
+                  )}
 
-                {(status === "pending" || status === "requested" || status === "approved") && (
-                  <Button
-                    size="sm"
-                    colorScheme="red"
-                    variant="outline"
-                    fontWeight="700"
-                    onClick={() => {
-                      onClose();
-                      const handler = onOpenCancel || onOpenReject;
-                      handler && handler(details);
-                    }}
-                  >
-                    {status === "approved" ? "Cancel Payout" : "Cancel Request"}
-                  </Button>
-                )}
-              </>
-            )}
+                  {(status === "pending" || status === "requested" || status === "approved") &&
+                    (onOpenCancel || onOpenReject) && (
+                      <Button
+                        size="sm"
+                        colorScheme="red"
+                        variant="outline"
+                        fontWeight="700"
+                        onClick={() => {
+                          onClose();
+                          const handler = onOpenCancel || onOpenReject;
+                          handler && handler(details);
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    )}
+                </>
+              )}
             </HStack>
           </Flex>
         </DrawerFooter>
@@ -890,3 +895,17 @@ export default function WithdrawalDetailsDrawer({
     </Drawer>
   );
 }
+
+WithdrawalDetailsDrawer.propTypes = {
+  isOpen: PropTypes.bool.isRequired,
+  onClose: PropTypes.func.isRequired,
+  withdrawalId: PropTypes.string,
+  isOwner: PropTypes.bool,
+  onOpenRecordTransfer: PropTypes.func,
+  onOpenApprove: PropTypes.func,
+  onOpenReject: PropTypes.func,
+  onOpenCancel: PropTypes.func,
+  onViewReceipt: PropTypes.func,
+  onOpenTechnicianProfile: PropTypes.func,
+  onRevertPaid: PropTypes.func,
+};

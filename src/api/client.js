@@ -40,16 +40,20 @@ export const handle = async (promise) => {
     return { data: res.data, error: null };
   } catch (err) {
     const normalized = normalizeError(err).normalized;
+    const rawPayload = err?.response?.data || null;
     return {
       data: null,
       error: normalized.message || normalized.title || "Request failed",
       errorInfo: normalized,
       status: normalized.status,
       code: normalized.code,
+      gate: rawPayload?.gate || rawPayload?.result?.gate || null,
+      missingFields: rawPayload?.missingFields || rawPayload?.result?.missingFields || null,
       fieldErrors: normalized.fieldErrors,
       retryable: normalized.retryable,
       requestId: normalized.requestId,
       conflicts: normalized.conflicts,
+      raw: rawPayload,
     };
   }
 };

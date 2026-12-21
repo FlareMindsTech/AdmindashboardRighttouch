@@ -212,8 +212,13 @@ export default function SendMoneyModal({
     setErrorMsg("");
 
     getTechnicianWalletOverview(selectedTechId)
-      .then(({ data }) => {
-        if (!cancelled && data) {
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          setErrorMsg(error);
+          return;
+        }
+        if (data) {
           setWalletOverview(data?.result || data);
         }
       })

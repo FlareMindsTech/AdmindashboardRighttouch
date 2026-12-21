@@ -1,22 +1,39 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
+import PropTypes from "prop-types";
 import {
   Box,
   Flex,
-  VStack,
   HStack,
   Text,
   Badge,
-  Button,
+  Input,
+  InputGroup,
+  InputLeftElement,
+  InputRightElement,
+  VStack,
   SimpleGrid,
-  Spinner,
-  Icon,
-  Divider,
+  Button,
   Alert,
   AlertIcon,
   AlertTitle,
   AlertDescription,
+  Icon,
+  Divider,
   Tooltip,
   IconButton,
+  Table,
+  Thead,
+  Tbody,
+  Tr,
+  Th,
+  Td,
+  Avatar,
+  Tabs,
+  TabList,
+  Tab,
+  TabPanels,
+  TabPanel,
+  Center,
   useColorMode,
 } from "@chakra-ui/react";
 import {
@@ -26,13 +43,18 @@ import {
   FaExclamationTriangle,
   FaCheckCircle,
   FaCoins,
-  FaPaperPlane,
   FaUniversity,
   FaCopy,
   FaCheck,
   FaQrcode,
   FaEye,
   FaEyeSlash,
+  FaSearch,
+  FaArrowLeft,
+  FaMoneyBillWave,
+  FaHistory,
+  FaSnowflake,
+  FaListAlt,
 } from "react-icons/fa";
 import { useAppSelector } from "store/hooks";
 import { selectKYCRecords } from "store/slices/techniciansSlice";
@@ -45,6 +67,39 @@ import TechnicianSearchCombobox from "./TechnicianSearchCombobox";
 import Card from "components/Card/Card.js";
 import CardBody from "components/Card/CardBody.js";
 
+const formatShortDate = (value) => {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(d);
+};
+
+const getTechDisplay = (t = {}) => {
+  const id = String(t._id || t.id || t.technicianId || "");
+  const name =
+    t.name ||
+    (t.userId?.fname ? `${t.userId.fname} ${t.userId.lname || ""}`.trim() : "") ||
+    (t.fname ? `${t.fname} ${t.lname || ""}`.trim() : "") ||
+    (t.user?.fname ? `${t.user.fname} ${t.user.lname || ""}`.trim() : "") ||
+    "Technician";
+  const phone = String(
+    t.userId?.mobileNumber ||
+      t.mobileNumber ||
+      t.phone ||
+      t.user?.mobileNumber ||
+      ""
+  ).trim();
+  const workStatus = String(t.workStatus || t.status || "pending").toLowerCase();
+  const isFrozen = Boolean(t.payoutBlocked);
+  const availablePaise =
+    t.availableBalancePaise ??
+    (t.walletBalance != null ? Math.round(Number(t.walletBalance) * 100) : null);
+  return { id, name, phone, workStatus, isFrozen, availablePaise };
+};
 
 export default function TechnicianWalletDetailsCard({
   technicians = [],
@@ -52,6 +107,7 @@ export default function TechnicianWalletDetailsCard({
   refreshKey = 0,
   onSelectTechnician,
   onOpenSendMoney,
+  onOpenRecordPayment,
   onOpenFreeze,
   onFilterTableByTech,
 }) {
@@ -62,11 +118,13 @@ export default function TechnicianWalletDetailsCard({
   const reduxKYCRecords = useAppSelector(selectKYCRecords);
 
   const [techId, setTechId] = useState(selectedTechId || "");
+  const [directorySearch, setDirectorySearch] = useState("");
   const [loading, setLoading] = useState(false);
   const [overview, setOverview] = useState(null);
   const [errorMsg, setErrorMsg] = useState("");
   const [copiedField, setCopiedField] = useState("");
   const [showFullAccount, setShowFullAccount] = useState(false);
+  const reqIdRef = useRef(0);
 
   useEffect(() => {
     setShowFullAccount(false);
@@ -74,10 +132,30 @@ export default function TechnicianWalletDetailsCard({
   }, [techId]);
 
   useEffect(() => {
-    if (selectedTechId) {
-      setTechId(selectedTechId);
-    }
+    setTechId(selectedTechId || "");
   }, [selectedTechId]);
+
+  const fetchOverview = useCallback(async (id) => {
+    const reqId = ++reqIdRef.current;
+    setLoading(true);
+    setErrorMsg("");
+    try {
+      const { data, error } = await getTechnicianWalletOverview(id);
+      if (reqId !== reqIdRef.current) return;
+      if (error) {
+        setErrorMsg(error);
+        setOverview(null);
+      } else {
+        setOverview(data?.result || data);
+      }
+    } catch (err) {
+      if (reqId !== reqIdRef.current) return;
+      setErrorMsg(err.message || "Failed to load technician wallet overview.");
+      setOverview(null);
+    } finally {
+      if (reqId === reqIdRef.current) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     if (techId) {
@@ -85,34 +163,39 @@ export default function TechnicianWalletDetailsCard({
     } else {
       setOverview(null);
       setErrorMsg("");
-    }
-  }, [techId, refreshKey]);
-
-  const fetchOverview = async (id) => {
-    setLoading(true);
-    setErrorMsg("");
-    try {
-      const { data, error } = await getTechnicianWalletOverview(id);
-      if (error) {
-        setErrorMsg(error);
-      } else {
-        setOverview(data?.result || data);
-      }
-    } catch (err) {
-      setErrorMsg(err.message || "Failed to load technician wallet overview.");
-    } finally {
       setLoading(false);
     }
+  }, [techId, refreshKey, fetchOverview]);
+
+  const handleSelectTech = (id) => {
+    setTechId(id || "");
+    onSelectTechnician && onSelectTechnician(id || "");
   };
 
+  const handlePayClick = onOpenRecordPayment || onOpenSendMoney;
+
+  const filteredDirectory = useMemo(() => {
+    const q = directorySearch.trim().toLowerCase();
+    const qClean = q.replace(/[\s+-]/g, "");
+    if (!q) return technicians;
+    return technicians.filter((t) => {
+      const { name, phone, id } = getTechDisplay(t);
+      const cleanPhone = phone.replace(/[\s+-]/g, "");
+      return (
+        name.toLowerCase().includes(q) ||
+        phone.includes(q) ||
+        (qClean && cleanPhone.includes(qClean)) ||
+        id.toLowerCase().includes(q)
+      );
+    });
+  }, [technicians, directorySearch]);
+
   const cardStyle = {
-    bg: isDark ? "gray.850" : "white",
-    borderRadius: "20px",
+    bg: isDark ? "gray.900" : "white",
+    borderRadius: "16px",
     border: "1px solid",
-    borderColor: isDark ? "gray.800" : "gray.100",
-    boxShadow: isDark
-      ? "0 8px 30px -4px rgba(0, 0, 0, 0.5)"
-      : "0 4px 24px -2px rgba(0, 0, 0, 0.05), 0 2px 8px -1px rgba(0, 0, 0, 0.02)",
+    borderColor: isDark ? "gray.700" : "gray.200",
+    boxShadow: isDark ? "none" : "0 1px 3px rgba(15, 23, 42, 0.05)",
     overflow: "hidden",
   };
 
@@ -145,15 +228,17 @@ export default function TechnicianWalletDetailsCard({
     const targetId = String(techId || overview?.technician?._id || "");
     const targetUserId = String(
       overview?.technician?.user?._id ||
-      overview?.technician?.userId?._id ||
-      overview?.technician?.userId ||
-      selectedTech?.userId?._id ||
-      selectedTech?.userId ||
-      ""
+        overview?.technician?.userId?._id ||
+        overview?.technician?.userId ||
+        selectedTech?.userId?._id ||
+        selectedTech?.userId ||
+        ""
     );
     return (
       kycRecordsList.find((k) => {
-        const kTechId = String(k.technicianId?._id || k.technicianId || k.technician?._id || k.technician || "");
+        const kTechId = String(
+          k.technicianId?._id || k.technicianId || k.technician?._id || k.technician || ""
+        );
         const kUserId = String(k.userId?._id || k.userId || k.user?._id || k.user || "");
         const kRecordId = String(k._id || k.id || "");
         return (
@@ -184,31 +269,20 @@ export default function TechnicianWalletDetailsCard({
     );
   }, [overview, selectedTech, kycMatch]);
 
-  const rawAcc = useMemo(() => {
-    return String(
-      bank.accountNumber ||
+  const rawAcc = String(
+    bank.accountNumber ||
       bank.accountNo ||
       bank.bankAccountNumber ||
       bank.account_number ||
       bank.accNo ||
       overview?.activeWithdrawal?.payoutDestination ||
-      overview?.activeWithdrawal?.destination ||
       selectedTech?.payoutDestination ||
       ""
-    ).trim();
-  }, [bank, overview, selectedTech]);
-
-  const ifscCode = useMemo(() => {
-    return String(bank.ifscCode || bank.ifsc || bank.ifsc_code || "").trim().toUpperCase();
-  }, [bank]);
-
-  const bankName = useMemo(() => {
-    return String(bank.bankName || bank.bank || bank.bank_name || "").trim();
-  }, [bank]);
-
-  const accountHolderName = useMemo(() => {
-    return String(
-      bank.accountHolderName ||
+  ).trim();
+  const ifscCode = String(bank.ifscCode || bank.ifsc || bank.ifsc_code || "").trim().toUpperCase();
+  const bankName = String(bank.bankName || bank.bank || bank.bank_name || "").trim();
+  const accountHolderName = String(
+    bank.accountHolderName ||
       bank.accountName ||
       bank.beneficiaryName ||
       bank.accountHolder ||
@@ -217,58 +291,36 @@ export default function TechnicianWalletDetailsCard({
       (user.fname ? `${user.fname} ${user.lname || ""}`.trim() : "") ||
       selectedTech?.name ||
       ""
-    ).trim();
-  }, [bank, user, selectedTech]);
-
-  const branchName = useMemo(() => {
-    return String(bank.branchName || bank.branch || bank.branch_name || "").trim();
-  }, [bank]);
-
-  const upiId = useMemo(() => {
-    return String(bank.upiId || bank.upi || bank.vpa || bank.upi_id || "").trim();
-  }, [bank]);
-
-  const accountType = useMemo(() => {
-    return String(bank.accountType || bank.type || "").trim();
-  }, [bank]);
-
+  ).trim();
+  const branchName = String(bank.branchName || bank.branch || bank.branch_name || "").trim();
+  const upiId = String(bank.upiId || bank.upi || bank.vpa || bank.upi_id || "").trim();
   const isBankKycVerified = Boolean(
     eligibility.bankVerified ||
-    bank.bankVerified ||
-    bank.verified ||
-    kycMatch?.bankDetails?.verified ||
-    kycMatch?.bankDetails?.verificationStatus === "verified"
+      bank.bankVerified ||
+      bank.verified ||
+      kycMatch?.bankDetails?.verified ||
+      kycMatch?.bankDetails?.verificationStatus === "verified"
   );
-
   const hasBankDetails = Boolean(rawAcc || ifscCode || upiId);
 
   const copyToClipboard = (text, fieldId, label) => {
     if (!text) return;
     const cleanText = String(text).trim();
     try {
-      if (navigator?.clipboard?.writeText) {
-        navigator.clipboard.writeText(cleanText);
-      } else {
-        const ta = document.createElement("textarea");
-        ta.value = cleanText;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      }
+      navigator?.clipboard?.writeText?.(cleanText);
       setCopiedField(fieldId);
-      setTimeout(() => setCopiedField(""), 2000);
+      setTimeout(() => setCopiedField(""), 1800);
       toast({
-        title: "Copied!",
-        description: `${label || "Value"} copied: ${cleanText}`,
+        title: "Copied",
+        description: `${label || "Value"} copied to clipboard`,
         status: "info",
         duration: 2000,
         isClosable: true,
       });
-    } catch (err) {
+    } catch {
       toast({
-        title: "Copy Failed",
-        description: "Please select and copy manually.",
+        title: "Copy failed",
+        description: "Please copy manually.",
         status: "warning",
         duration: 2000,
       });
@@ -282,76 +334,46 @@ export default function TechnicianWalletDetailsCard({
     if (rawAcc) lines.push(`Account Number: ${rawAcc}`);
     if (ifscCode) lines.push(`IFSC Code: ${ifscCode}`);
     if (branchName) lines.push(`Branch: ${branchName}`);
-    if (accountType) lines.push(`Account Type: ${accountType}`);
     if (upiId) lines.push(`UPI ID: ${upiId}`);
-
-    if (lines.length === 0) {
-      toast({
-        title: "No Details Available",
-        description: "No banking information available to copy.",
-        status: "warning",
-        duration: 2000,
-      });
-      return;
-    }
-
-    const fullSummary = lines.join("\n");
-    try {
-      if (navigator?.clipboard?.writeText) {
-        navigator.clipboard.writeText(fullSummary);
-      } else {
-        const ta = document.createElement("textarea");
-        ta.value = fullSummary;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-      }
-      setCopiedField("all");
-      setTimeout(() => setCopiedField(""), 2000);
-      toast({
-        title: "All Bank Details Copied!",
-        description: "Complete beneficiary details copied to clipboard in standard transfer format.",
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
-    } catch (err) {
-      toast({
-        title: "Copy Failed",
-        description: "Please copy manually.",
-        status: "warning",
-        duration: 2000,
-      });
-    }
+    if (lines.length === 0) return;
+    copyToClipboard(lines.join("\n"), "all", "All Bank Details");
   };
+
+  const overviewDisplayName =
+    (user.fname ? `${user.fname} ${user.lname || ""}`.trim() : "") ||
+    selectedTech?.name ||
+    "Technician";
 
   return (
     <Card {...cardStyle} mb="24px">
       <CardBody p={{ base: "16px", md: "24px" }}>
         <VStack spacing={5} align="stretch">
-          {/* Header & Technician Selector */}
+          {/* Header & Quick Switcher */}
           <Flex
             direction={{ base: "column", md: "row" }}
             justify="space-between"
-            align={{ base: "flex-start", md: "center" }}
+            align={{ base: "stretch", md: "center" }}
             gap={3}
           >
             <HStack spacing={3}>
               <Flex
-                w="42px"
-                h="42px"
-                borderRadius="12px"
+                w="40px"
+                h="40px"
+                borderRadius="10px"
                 bg="teal.600"
                 color="white"
                 align="center"
                 justify="center"
+                flexShrink={0}
               >
-                <Icon as={FaWallet} boxSize={5} />
+                <Icon as={FaWallet} boxSize={4} aria-hidden="true" />
               </Flex>
               <Box>
-                <Text fontSize="sm" fontWeight="800" color={isDark ? "white" : "gray.800"}>
-                  Technician Wallet Console & Liquidity Audit
+                <Text fontSize="md" fontWeight="800" color={isDark ? "white" : "gray.800"}>
+                  Technician Wallets
+                </Text>
+                <Text fontSize="xs" color="gray.500">
+                  Inspect balances, view bank details, record offline payments, and review history
                 </Text>
               </Box>
             </HStack>
@@ -360,51 +382,180 @@ export default function TechnicianWalletDetailsCard({
               <TechnicianSearchCombobox
                 technicians={technicians}
                 selectedTechId={techId}
-                onSelect={(id) => {
-                  setTechId(id);
-                  onSelectTechnician && onSelectTechnician(id);
-                }}
-                placeholder="Search technician by name or phone..."
+                onSelect={handleSelectTech}
+                placeholder="Jump to technician…"
                 isDark={isDark}
-                width={{ base: "full", md: "340px" }}
+                showBalance
+                width={{ base: "full", md: "320px" }}
               />
-
               {techId && (
                 <Button
                   size="sm"
-                  variant="ghost"
-                  colorScheme="gray"
-                  onClick={() => {
-                    setTechId("");
-                    setOverview(null);
-                    onSelectTechnician && onSelectTechnician("");
-                  }}
+                  variant="outline"
+                  leftIcon={<FaArrowLeft size={10} />}
+                  onClick={() => handleSelectTech("")}
                 >
-                  Clear
+                  All Wallets
                 </Button>
               )}
             </HStack>
           </Flex>
 
-          {loading && (
+          {/* DIRECTORY LIST VIEW WHEN NO TECHNICIAN SELECTED */}
+          {!techId && (
+            <VStack spacing={4} align="stretch">
+              <Flex justify="space-between" align="center" gap={3} flexWrap="wrap">
+                <InputGroup size="sm" maxW={{ base: "full", md: "340px" }}>
+                  <InputLeftElement pointerEvents="none">
+                    <Icon as={FaSearch} color="gray.400" />
+                  </InputLeftElement>
+                  <Input
+                    borderRadius="8px"
+                    placeholder="Filter directory by name, mobile, or ID…"
+                    value={directorySearch}
+                    onChange={(e) => setDirectorySearch(e.target.value)}
+                    bg={isDark ? "gray.800" : "white"}
+                  />
+                </InputGroup>
+                <Text fontSize="xs" color="gray.500" fontWeight="600">
+                  Showing {filteredDirectory.length} of {technicians.length} technicians
+                </Text>
+              </Flex>
+
+              <Box
+                borderRadius="12px"
+                border="1px solid"
+                borderColor={isDark ? "gray.700" : "gray.200"}
+                overflowX="auto"
+              >
+                <Table size="sm" variant="simple">
+                  <Thead bg={isDark ? "gray.800" : "gray.50"}>
+                    <Tr>
+                      <Th fontSize="2xs">Technician</Th>
+                      <Th fontSize="2xs">Status</Th>
+                      <Th fontSize="2xs" isNumeric>Available Balance</Th>
+                      <Th fontSize="2xs">Payouts</Th>
+                      <Th fontSize="2xs" textAlign="right">Actions</Th>
+                    </Tr>
+                  </Thead>
+                  <Tbody>
+                    {filteredDirectory.length === 0 ? (
+                      <Tr>
+                        <Td colSpan={5} py={10}>
+                          <Center>
+                            <Text fontSize="xs" color="gray.500">
+                              No technicians match your search.
+                            </Text>
+                          </Center>
+                        </Td>
+                      </Tr>
+                    ) : (
+                      filteredDirectory.slice(0, 50).map((t) => {
+                        const info = getTechDisplay(t);
+                        return (
+                          <Tr
+                            key={info.id}
+                            _hover={{ bg: isDark ? "gray.800" : "gray.50" }}
+                          >
+                            <Td>
+                              <HStack spacing={2.5}>
+                                <Avatar size="xs" name={info.name} bg="teal.700" color="white" />
+                                <Box minW={0}>
+                                  <Text fontSize="xs" fontWeight="700" isTruncated>
+                                    {info.name}
+                                  </Text>
+                                  <Text fontSize="2xs" color="gray.500" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                                    {info.phone || "No phone"}
+                                  </Text>
+                                </Box>
+                              </HStack>
+                            </Td>
+                            <Td>
+                              <Badge
+                                colorScheme={
+                                  info.workStatus === "approved" || info.workStatus === "active"
+                                    ? "green"
+                                    : info.workStatus === "suspended"
+                                    ? "red"
+                                    : "orange"
+                                }
+                                fontSize="2xs"
+                                borderRadius="full"
+                                px={2}
+                                textTransform="capitalize"
+                              >
+                                {info.workStatus}
+                              </Badge>
+                            </Td>
+                            <Td isNumeric fontSize="xs" fontWeight="700" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                              {info.availablePaise != null ? formatInr(info.availablePaise) : "—"}
+                            </Td>
+                            <Td>
+                              <Badge
+                                colorScheme={info.isFrozen ? "red" : "teal"}
+                                variant="subtle"
+                                fontSize="2xs"
+                                borderRadius="full"
+                                px={2}
+                              >
+                                {info.isFrozen ? "Frozen" : "Active"}
+                              </Badge>
+                            </Td>
+                            <Td textAlign="right" whiteSpace="nowrap">
+                              <HStack spacing={2} justify="flex-end">
+                                <Button
+                                  size="xs"
+                                  variant="outline"
+                                  colorScheme="teal"
+                                  onClick={() => handleSelectTech(info.id)}
+                                >
+                                  Inspect Wallet
+                                </Button>
+                                {handlePayClick && (
+                                  <Button
+                                    size="xs"
+                                    colorScheme="teal"
+                                    leftIcon={<FaMoneyBillWave />}
+                                    onClick={() => handlePayClick(t)}
+                                  >
+                                    Record Payment
+                                  </Button>
+                                )}
+                              </HStack>
+                            </Td>
+                          </Tr>
+                        );
+                      })
+                    )}
+                  </Tbody>
+                </Table>
+              </Box>
+            </VStack>
+          )}
+
+          {techId && loading && (
             <Box py={4}>
               <TableSkeleton rows={4} columns={5} />
             </Box>
           )}
 
-          {errorMsg && (
+          {techId && !loading && errorMsg && (
             <Alert status="error" borderRadius="12px" fontSize="xs">
               <AlertIcon />
-              <AlertDescription>{errorMsg}</AlertDescription>
+              <AlertDescription flex="1">{errorMsg}</AlertDescription>
+              <Button size="xs" colorScheme="red" variant="outline" onClick={() => fetchOverview(techId)}>
+                Retry
+              </Button>
             </Alert>
           )}
 
-          {!loading && overview && (
+          {/* SINGLE TECHNICIAN WALLET CONSOLE */}
+          {techId && !loading && overview && (
             <VStack spacing={5} align="stretch">
-              {/* Technician Profile & Verification Banner */}
+              {/* Technician Banner + Primary Actions */}
               <Flex
-                p={3.5}
-                borderRadius="14px"
+                p={4}
+                borderRadius="12px"
                 bg={isDark ? "gray.800" : "gray.50"}
                 border="1px solid"
                 borderColor={isDark ? "gray.700" : "gray.200"}
@@ -413,671 +564,450 @@ export default function TechnicianWalletDetailsCard({
                 direction={{ base: "column", md: "row" }}
                 gap={3}
               >
-                <HStack spacing={3}>
-                  <Box>
-                    <HStack spacing={2} align="center">
-                      <Text fontSize="sm" fontWeight="700">
-                        {user.fname} {user.lname || ""}
+                <HStack spacing={3} minW={0}>
+                  <Avatar size="md" name={overviewDisplayName} bg="teal.700" color="white" />
+                  <Box minW={0}>
+                    <HStack spacing={2} align="center" flexWrap="wrap">
+                      <Text fontSize="sm" fontWeight="800">
+                        {overviewDisplayName}
                       </Text>
-                      <Badge colorScheme={overview.technician?.status === "active" ? "green" : "gray"} fontSize="3xs">
-                        {overview.technician?.status?.toUpperCase() || "ACTIVE"}
+                      <Badge
+                        colorScheme={overview.technician?.status === "Active" || overview.technician?.workStatus === "approved" ? "green" : "gray"}
+                        fontSize="2xs"
+                        borderRadius="full"
+                      >
+                        {(overview.technician?.workStatus || overview.technician?.status || "ACTIVE").toUpperCase()}
                       </Badge>
                       {eligibility.payoutBlocked && (
-                        <Badge colorScheme="red" fontSize="3xs">
-                          PAYOUTS FROZEN
+                        <Badge colorScheme="red" fontSize="2xs" borderRadius="full">
+                          Payouts Frozen
                         </Badge>
                       )}
+                      <Badge
+                        colorScheme={isBankKycVerified ? "green" : "orange"}
+                        borderRadius="full"
+                        fontSize="2xs"
+                      >
+                        {isBankKycVerified ? "Bank Verified" : "Bank Pending"}
+                      </Badge>
                     </HStack>
-                    <HStack spacing={3} fontSize="2xs" color="gray.500" mt={0.5}>
-                      <Text>Phone: {user.mobileNumber || "N/A"}</Text>
+                    <HStack spacing={3} fontSize="xs" color="gray.500" mt={0.5} flexWrap="wrap">
+                      <Text sx={{ fontVariantNumeric: "tabular-nums" }}>{user.mobileNumber || "No phone"}</Text>
                       <Text>•</Text>
-                      <Text>Email: {user.email || "N/A"}</Text>
-                      <Text>•</Text>
-                      <Text fontFamily="mono">Tech ID: #{overview.technician?._id}</Text>
+                      <Text isTruncated>{user.email || "No email"}</Text>
                     </HStack>
                   </Box>
                 </HStack>
 
                 <HStack spacing={2} flexWrap="wrap">
-                  <Badge
-                    colorScheme={eligibility.bankVerified ? "green" : "orange"}
-                    px={2.5}
-                    py={1}
-                    borderRadius="full"
-                    fontSize="2xs"
-                  >
-                    <HStack spacing={1}>
-                      <Icon as={eligibility.bankVerified ? FaCheckCircle : FaExclamationTriangle} />
-                      <Text as="span">{eligibility.bankVerified ? "KYC Bank Verified" : "KYC Pending"}</Text>
-                    </HStack>
-                  </Badge>
-
-                  {/* Actions for this technician */}
-                  {onOpenSendMoney && (
+                  {handlePayClick && (
                     <Button
-                      size="xs"
+                      size="sm"
                       colorScheme="teal"
-                      variant="solid"
-                      leftIcon={<FaPaperPlane />}
-                      isDisabled={Boolean(eligibility.payoutBlocked)}
-                      onClick={() => onOpenSendMoney(overview.technician)}
+                      fontWeight="700"
+                      leftIcon={<FaMoneyBillWave />}
+                      onClick={() => handlePayClick(overview.technician || { _id: techId })}
                     >
                       Pay Technician
                     </Button>
                   )}
                   {onFilterTableByTech && (
                     <Button
-                      size="xs"
+                      size="sm"
+                      variant="outline"
                       colorScheme="teal"
-                      variant="solid"
-                      leftIcon={<FaCoins />}
-                      onClick={() => onFilterTableByTech(overview.technician?._id)}
+                      leftIcon={<FaListAlt />}
+                      onClick={() => onFilterTableByTech(overview.technician?._id || techId)}
                     >
-                      View Payout Requests
+                      View Requests
                     </Button>
                   )}
-
-                  <Button
-                    size="xs"
-                    colorScheme={eligibility.payoutBlocked ? "green" : "red"}
-                    variant="outline"
-                    onClick={() => onOpenFreeze && onOpenFreeze(overview.technician)}
-                  >
-                    {eligibility.payoutBlocked ? "Unfreeze Payouts" : "Freeze Payouts"}
-                  </Button>
+                  {onOpenFreeze && (
+                    <Button
+                      size="sm"
+                      colorScheme={eligibility.payoutBlocked ? "green" : "red"}
+                      variant="outline"
+                      leftIcon={<FaSnowflake />}
+                      onClick={() => onOpenFreeze(overview.technician || { _id: techId })}
+                    >
+                      {eligibility.payoutBlocked ? "Unfreeze" : "Freeze"}
+                    </Button>
+                  )}
                 </HStack>
               </Flex>
 
-              {/* Payout Freeze Warning if blocked */}
               {eligibility.payoutBlocked && (
-                <Alert status="error" borderRadius="12px" fontSize="xs" py={2.5}>
+                <Alert status="warning" borderRadius="12px" fontSize="xs">
                   <AlertIcon />
                   <Box>
-                    <AlertTitle fontWeight="700">Technician Payouts are Frozen</AlertTitle>
+                    <AlertTitle fontWeight="700">Technician Payout Requests Frozen</AlertTitle>
                     <AlertDescription>
-                      Reason: {eligibility.payoutBlockedReason || "Locked by administrator"}. The technician cannot request withdrawals.
+                      Reason: {eligibility.payoutBlockedReason || "Locked by administrator"}. You
+                      can still record offline bookkeeping payment entries if needed.
                     </AlertDescription>
                   </Box>
                 </Alert>
               )}
 
-              {/* Active in-flight withdrawal alert */}
               {activeWd && (
-                <Alert status="warning" borderRadius="12px" fontSize="xs" py={2.5}>
+                <Alert status="info" borderRadius="12px" fontSize="xs">
                   <AlertIcon />
                   <Box>
-                    <AlertTitle fontWeight="700">Active Withdrawal in Progress</AlertTitle>
+                    <AlertTitle fontWeight="700">Active Payout Request in Queue</AlertTitle>
                     <AlertDescription>
-                      Withdrawal #{activeWd._id} ({activeWd.origin}) is currently in status <strong>{activeWd.status}</strong> for net {formatInr(activeWd.netPayoutAmountPaise)}. No new withdrawals can be submitted until this is resolved.
+                      #{String(activeWd._id).slice(-8)} ({activeWd.status}) for{" "}
+                      {formatInr(activeWd.netPayoutAmountPaise)}.
                     </AlertDescription>
                   </Box>
                 </Alert>
               )}
 
-              {/* ================= BENEFICIARY SETTLEMENT & BANKING DESTINATION ================= */}
+              {/* 4 Balance Cards */}
+              <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={3.5}>
+                <Box p={4} borderRadius="12px" bg={isDark ? "teal.950" : "teal.50"} border="1px solid" borderColor={isDark ? "teal.800" : "teal.200"}>
+                  <HStack justify="space-between" mb={1}>
+                    <Text fontSize="2xs" fontWeight="700" color="teal.700" textTransform="uppercase">
+                      Available Balance
+                    </Text>
+                    <Icon as={FaCoins} color="teal.600" boxSize={3.5} aria-hidden="true" />
+                  </HStack>
+                  <Text fontSize="xl" fontWeight="800" color="teal.700" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    {formatInr(wallet.availableBalancePaise)}
+                  </Text>
+                </Box>
+
+                <Box p={4} borderRadius="12px" bg={isDark ? "orange.950" : "orange.50"} border="1px solid" borderColor={isDark ? "orange.800" : "orange.200"}>
+                  <HStack justify="space-between" mb={1}>
+                    <Text fontSize="2xs" fontWeight="700" color="orange.700" textTransform="uppercase">
+                      Pending Hold
+                    </Text>
+                    <Icon as={FaLock} color="orange.600" boxSize={3.5} aria-hidden="true" />
+                  </HStack>
+                  <Text fontSize="xl" fontWeight="800" color="orange.700" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    {formatInr(wallet.reservedBalancePaise ?? wallet.inTransitPaise)}
+                  </Text>
+                </Box>
+
+                <Box p={4} borderRadius="12px" bg={isDark ? "purple.950" : "purple.50"} border="1px solid" borderColor={isDark ? "purple.800" : "purple.200"}>
+                  <HStack justify="space-between" mb={1}>
+                    <Text fontSize="2xs" fontWeight="700" color="purple.700" textTransform="uppercase">
+                      Retention Floor
+                    </Text>
+                    <Icon as={FaShieldAlt} color="purple.600" boxSize={3.5} aria-hidden="true" />
+                  </HStack>
+                  <Text fontSize="xl" fontWeight="800" color="purple.700" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    {formatInr(wallet.reserveBalancePaise || overview.maintenanceFloorPaise)}
+                  </Text>
+                </Box>
+
+                <Box p={4} borderRadius="12px" bg={isDark ? "red.950" : "red.50"} border="1px solid" borderColor={isDark ? "red.800" : "red.200"}>
+                  <HStack justify="space-between" mb={1}>
+                    <Text fontSize="2xs" fontWeight="700" color="red.700" textTransform="uppercase">
+                      Outstanding Dues
+                    </Text>
+                    <Icon as={FaExclamationTriangle} color="red.600" boxSize={3.5} aria-hidden="true" />
+                  </HStack>
+                  <Text fontSize="xl" fontWeight="800" color="red.700" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    {formatInr(wallet.outstandingDuesPaise)}
+                  </Text>
+                </Box>
+              </SimpleGrid>
+
+              {/* Cumulative Metrics Strip */}
+              <SimpleGrid
+                columns={{ base: 2, md: 4 }}
+                spacing={3}
+                p={3.5}
+                borderRadius="12px"
+                bg={isDark ? "gray.800" : "gray.50"}
+                border="1px solid"
+                borderColor={isDark ? "gray.700" : "gray.200"}
+              >
+                <Box>
+                  <Text fontSize="2xs" color="gray.500">Lifetime Earnings</Text>
+                  <Text fontSize="sm" fontWeight="800" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    {formatInr(wallet.lifetimeEarnedPaise)}
+                  </Text>
+                </Box>
+                <Box>
+                  <Text fontSize="2xs" color="gray.500">Lifetime Paid Out</Text>
+                  <Text fontSize="sm" fontWeight="800" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    {formatInr(wallet.lifetimeWithdrawnPaise)}
+                  </Text>
+                </Box>
+                <Box>
+                  <Text fontSize="2xs" color="gray.500">Withdrawable Now</Text>
+                  <Text fontSize="sm" fontWeight="800" color="teal.600" sx={{ fontVariantNumeric: "tabular-nums" }}>
+                    {formatInr(overview.maxWithdrawablePaise)}
+                  </Text>
+                </Box>
+                <Box>
+                  <Text fontSize="2xs" color="gray.500">Wallet Ledger</Text>
+                  <Text fontSize="sm" fontWeight="700" fontFamily="mono">
+                    v{wallet.walletVersion ?? 0}
+                  </Text>
+                </Box>
+              </SimpleGrid>
+
+              {/* Bank & UPI Details */}
               <Box
                 p={4}
-                borderRadius="16px"
+                borderRadius="12px"
                 bg={isDark ? "gray.800" : "blue.50"}
-                border="1.5px solid"
+                border="1px solid"
                 borderColor={isDark ? "gray.700" : "blue.200"}
               >
-                {/* Header with Title, Status & Primary "Copy All Bank Details" Button */}
-                <Flex
-                  direction={{ base: "column", sm: "row" }}
-                  justify="space-between"
-                  align={{ base: "flex-start", sm: "center" }}
-                  gap={3}
-                  mb={3.5}
-                  pb={3}
-                  borderBottom="1px solid"
-                  borderColor={isDark ? "gray.700" : "blue.100"}
-                >
-                  <HStack spacing={2.5}>
-                    <Flex
-                      w="36px"
-                      h="36px"
-                      borderRadius="10px"
-                      bg={isDark ? "blue.900" : "blue.100"}
-                      color="blue.600"
-                      align="center"
-                      justify="center"
-                    >
-                      <Icon as={FaUniversity} boxSize={4} />
-                    </Flex>
-                    <Box>
-                      <HStack spacing={2} align="center">
-                        <Text
-                          fontSize="xs"
-                          fontWeight="800"
-                          color={isDark ? "blue.200" : "blue.900"}
-                          textTransform="uppercase"
-                          letterSpacing="0.5px"
-                        >
-                          Settlement & Banking Details
-                        </Text>
-                        <Badge
-                          colorScheme={isBankKycVerified ? "green" : hasBankDetails ? "orange" : "gray"}
-                          fontSize="3xs"
-                          px={2}
-                          py={0.5}
-                          borderRadius="full"
-                        >
-                          {isBankKycVerified
-                            ? "KYC Bank Verified"
-                            : hasBankDetails
-                            ? "Verification Pending"
-                            : "No Bank Added"}
-                        </Badge>
-                      </HStack>
-                    </Box>
+                <Flex justify="space-between" align="center" mb={3} gap={2} flexWrap="wrap">
+                  <HStack spacing={2}>
+                    <Icon as={FaUniversity} color="blue.600" aria-hidden="true" />
+                    <Text fontSize="sm" fontWeight="700" color={isDark ? "blue.200" : "blue.900"}>
+                      Settlement Bank &amp; UPI Details
+                    </Text>
                   </HStack>
-
-                  {/* Copy All Details Button */}
                   {hasBankDetails && (
                     <Button
-                      size="sm"
+                      size="xs"
                       colorScheme={copiedField === "all" ? "green" : "blue"}
-                      variant="solid"
                       leftIcon={<Icon as={copiedField === "all" ? FaCheck : FaCopy} />}
                       onClick={handleCopyAllBankDetails}
-                      borderRadius="10px"
-                      fontWeight="700"
-                      fontSize="xs"
-                      shadow="sm"
-                      _hover={{ transform: "translateY(-1px)", shadow: "md" }}
-                      transition="all 0.15s ease"
                     >
-                      {copiedField === "all" ? "All Details Copied!" : "Copy All Bank Details"}
+                      {copiedField === "all" ? "Copied All" : "Copy All Details"}
                     </Button>
                   )}
                 </Flex>
 
-                {/* Content: When no details are configured */}
                 {!hasBankDetails ? (
-                  <Box
-                    p={4}
-                    borderRadius="12px"
-                    bg={isDark ? "gray.900" : "white"}
-                    border="1px dashed"
-                    borderColor={isDark ? "gray.700" : "gray.300"}
-                    textAlign="center"
-                  >
-                    <Icon as={FaExclamationTriangle} color="orange.700" boxSize={5} mb={1.5} />
-                    <Text fontSize="xs" fontWeight="700" color={isDark ? "white" : "gray.700"}>
-                      No Banking Details Linked
-                    </Text>
-                    <Text fontSize="2xs" color="gray.500" mt={0.5}>
-                      This technician has not added bank account details or UPI ID. Please check KYC verification or instruct the technician to submit valid banking credentials.
-                    </Text>
-                  </Box>
+                  <Text fontSize="xs" color="gray.600">
+                    No bank account or UPI details linked yet. You can still record offline manual
+                    payments (Cash / UPI / Cheque) via <strong>Pay Technician</strong>.
+                  </Text>
                 ) : (
-                  /* Responsive Grid with Individual 1-Click Copy Buttons */
                   <SimpleGrid columns={{ base: 1, sm: 2, lg: 3 }} spacing={3}>
-                    {/* 1. Beneficiary / Account Holder Name */}
-                    <Box
-                      bg={isDark ? "gray.900" : "white"}
-                      p={3}
-                      borderRadius="10px"
-                      border="1px solid"
-                      borderColor={isDark ? "gray.700" : "blue.100"}
-                      shadow="2xs"
-                    >
-                      <Flex justify="space-between" align="center" mb={1}>
-                        <Text fontSize="3xs" color="gray.500" fontWeight="700" textTransform="uppercase" letterSpacing="0.5px">
-                          Beneficiary Name
-                        </Text>
-                        <Tooltip label={copiedField === "name" ? "Copied!" : "Copy Beneficiary Name"} hasArrow>
-                          <IconButton
-                            size="xs"
-                            h="24px"
-                            minW="24px"
-                            icon={<Icon as={copiedField === "name" ? FaCheck : FaCopy} boxSize={3} />}
-                            colorScheme={copiedField === "name" ? "green" : "blue"}
-                            variant="ghost"
-                            onClick={() => copyToClipboard(accountHolderName, "name", "Beneficiary Name")}
-                            aria-label="Copy Beneficiary Name"
-                          />
-                        </Tooltip>
+                    <Box bg={isDark ? "gray.900" : "white"} p={3} borderRadius="10px" border="1px solid" borderColor={isDark ? "gray.700" : "blue.100"}>
+                      <Flex justify="space-between" align="center" mb={0.5}>
+                        <Text fontSize="2xs" color="gray.500" fontWeight="600">Beneficiary Name</Text>
+                        <IconButton
+                          size="xs"
+                          variant="ghost"
+                          aria-label="Copy Beneficiary Name"
+                          icon={<Icon as={copiedField === "name" ? FaCheck : FaCopy} />}
+                          onClick={() => copyToClipboard(accountHolderName, "name", "Beneficiary Name")}
+                        />
                       </Flex>
-                      <Text fontWeight="800" fontSize="sm" color={isDark ? "white" : "gray.800"} isTruncated>
-                        {accountHolderName || "—"}
-                      </Text>
+                      <Text fontWeight="700" fontSize="xs" isTruncated>{accountHolderName || "—"}</Text>
                     </Box>
 
-                    {/* 2. Account Number */}
-                    <Box
-                      bg={isDark ? "gray.900" : "white"}
-                      p={3}
-                      borderRadius="10px"
-                      border="1px solid"
-                      borderColor={isDark ? "gray.700" : "blue.100"}
-                      shadow="2xs"
-                    >
-                      <Flex justify="space-between" align="center" mb={1}>
-                        <Text fontSize="3xs" color="gray.500" fontWeight="700" textTransform="uppercase" letterSpacing="0.5px">
-                          Account Number
-                        </Text>
+                    <Box bg={isDark ? "gray.900" : "white"} p={3} borderRadius="10px" border="1px solid" borderColor={isDark ? "gray.700" : "blue.100"}>
+                      <Flex justify="space-between" align="center" mb={0.5}>
+                        <Text fontSize="2xs" color="gray.500" fontWeight="600">Account Number</Text>
                         <HStack spacing={1}>
                           {rawAcc.length > 4 && (
-                            <Tooltip label={showFullAccount ? "Mask Account" : "Reveal Account Number"} hasArrow>
-                              <IconButton
-                                size="xs"
-                                h="24px"
-                                minW="24px"
-                                icon={<Icon as={showFullAccount ? FaEyeSlash : FaEye} boxSize={3} />}
-                                variant="ghost"
-                                colorScheme="gray"
-                                onClick={() => setShowFullAccount(!showFullAccount)}
-                                aria-label="Toggle Account Mask"
-                              />
-                            </Tooltip>
-                          )}
-                          <Tooltip label={copiedField === "account" ? "Copied!" : "Copy Account Number"} hasArrow>
                             <IconButton
                               size="xs"
-                              h="24px"
-                              minW="24px"
-                              icon={<Icon as={copiedField === "account" ? FaCheck : FaCopy} boxSize={3} />}
-                              colorScheme={copiedField === "account" ? "green" : "blue"}
                               variant="ghost"
-                              onClick={() => copyToClipboard(rawAcc, "account", "Account Number")}
-                              aria-label="Copy Account Number"
+                              aria-label={showFullAccount ? "Mask Account Number" : "Reveal Account Number"}
+                              icon={<Icon as={showFullAccount ? FaEyeSlash : FaEye} />}
+                              onClick={() => setShowFullAccount((v) => !v)}
                             />
-                          </Tooltip>
+                          )}
+                          <IconButton
+                            size="xs"
+                            variant="ghost"
+                            aria-label="Copy Account Number"
+                            icon={<Icon as={copiedField === "acc" ? FaCheck : FaCopy} />}
+                            onClick={() => copyToClipboard(rawAcc, "acc", "Account Number")}
+                          />
                         </HStack>
                       </Flex>
-                      <Text
-                        fontWeight="800"
-                        fontSize="sm"
-                        fontFamily="monospace"
-                        color={isDark ? "teal.200" : "blue.900"}
-                        letterSpacing="0.5px"
-                      >
+                      <Text fontWeight="700" fontSize="xs" fontFamily="mono">
                         {rawAcc
                           ? showFullAccount || rawAcc.length <= 4
                             ? rawAcc
-                            : `••••••••${rawAcc.slice(-4)}`
+                            : `••••${rawAcc.slice(-4)}`
                           : "—"}
                       </Text>
                     </Box>
 
-                    {/* 3. IFSC Code */}
-                    <Box
-                      bg={isDark ? "gray.900" : "white"}
-                      p={3}
-                      borderRadius="10px"
-                      border="1px solid"
-                      borderColor={isDark ? "gray.700" : "blue.100"}
-                      shadow="2xs"
-                    >
-                      <Flex justify="space-between" align="center" mb={1}>
-                        <Text fontSize="3xs" color="gray.500" fontWeight="700" textTransform="uppercase" letterSpacing="0.5px">
-                          IFSC Code
-                        </Text>
+                    <Box bg={isDark ? "gray.900" : "white"} p={3} borderRadius="10px" border="1px solid" borderColor={isDark ? "gray.700" : "blue.100"}>
+                      <Flex justify="space-between" align="center" mb={0.5}>
+                        <Text fontSize="2xs" color="gray.500" fontWeight="600">IFSC &amp; Bank</Text>
                         {ifscCode && (
-                          <Tooltip label={copiedField === "ifsc" ? "Copied!" : "Copy IFSC Code"} hasArrow>
-                            <IconButton
-                              size="xs"
-                              h="24px"
-                              minW="24px"
-                              icon={<Icon as={copiedField === "ifsc" ? FaCheck : FaCopy} boxSize={3} />}
-                              colorScheme={copiedField === "ifsc" ? "green" : "blue"}
-                              variant="ghost"
-                              onClick={() => copyToClipboard(ifscCode, "ifsc", "IFSC Code")}
-                              aria-label="Copy IFSC Code"
-                            />
-                          </Tooltip>
+                          <IconButton
+                            size="xs"
+                            variant="ghost"
+                            aria-label="Copy IFSC Code"
+                            icon={<Icon as={copiedField === "ifsc" ? FaCheck : FaCopy} />}
+                            onClick={() => copyToClipboard(ifscCode, "ifsc", "IFSC Code")}
+                          />
                         )}
                       </Flex>
-                      <Text
-                        fontWeight="800"
-                        fontSize="sm"
-                        fontFamily="monospace"
-                        color={isDark ? "white" : "gray.800"}
-                        letterSpacing="0.5px"
-                      >
-                        {ifscCode || "—"}
+                      <Text fontWeight="700" fontSize="xs" isTruncated>
+                        {bankName || "Bank"} {ifscCode ? `(${ifscCode})` : ""}
                       </Text>
                     </Box>
 
-                    {/* 4. Bank Name */}
-                    <Box
-                      bg={isDark ? "gray.900" : "white"}
-                      p={3}
-                      borderRadius="10px"
-                      border="1px solid"
-                      borderColor={isDark ? "gray.700" : "blue.100"}
-                      shadow="2xs"
-                    >
-                      <Flex justify="space-between" align="center" mb={1}>
-                        <Text fontSize="3xs" color="gray.500" fontWeight="700" textTransform="uppercase" letterSpacing="0.5px">
-                          Bank Name
-                        </Text>
-                        {bankName && (
-                          <Tooltip label={copiedField === "bank" ? "Copied!" : "Copy Bank Name"} hasArrow>
-                            <IconButton
-                              size="xs"
-                              h="24px"
-                              minW="24px"
-                              icon={<Icon as={copiedField === "bank" ? FaCheck : FaCopy} boxSize={3} />}
-                              colorScheme={copiedField === "bank" ? "green" : "blue"}
-                              variant="ghost"
-                              onClick={() => copyToClipboard(bankName, "bank", "Bank Name")}
-                              aria-label="Copy Bank Name"
-                            />
-                          </Tooltip>
-                        )}
-                      </Flex>
-                      <Text fontWeight="800" fontSize="sm" color={isDark ? "white" : "gray.800"} isTruncated>
-                        {bankName || "NEFT / Bank Transfer"}
-                      </Text>
-                    </Box>
-
-                    {/* 5. Branch Location & Account Type */}
-                    {(branchName || accountType) && (
-                      <Box
-                        bg={isDark ? "gray.900" : "white"}
-                        p={3}
-                        borderRadius="10px"
-                        border="1px solid"
-                        borderColor={isDark ? "gray.700" : "blue.100"}
-                        shadow="2xs"
-                      >
-                        <Flex justify="space-between" align="center" mb={1}>
-                          <Text fontSize="3xs" color="gray.500" fontWeight="700" textTransform="uppercase" letterSpacing="0.5px">
-                            {branchName ? "Branch Location" : "Account Type"}
-                          </Text>
-                          {branchName && (
-                            <Tooltip label={copiedField === "branch" ? "Copied!" : "Copy Branch"} hasArrow>
-                              <IconButton
-                                size="xs"
-                                h="24px"
-                                minW="24px"
-                                icon={<Icon as={copiedField === "branch" ? FaCheck : FaCopy} boxSize={3} />}
-                                colorScheme={copiedField === "branch" ? "green" : "blue"}
-                                variant="ghost"
-                                onClick={() => copyToClipboard(branchName, "branch", "Branch Location")}
-                                aria-label="Copy Branch Location"
-                              />
-                            </Tooltip>
-                          )}
-                        </Flex>
-                        <Text fontWeight="800" fontSize="sm" color={isDark ? "white" : "gray.800"} isTruncated>
-                          {branchName ? `${branchName}${accountType ? ` (${accountType})` : ""}` : accountType}
-                        </Text>
-                      </Box>
-                    )}
-
-                    {/* 6. UPI ID / VPA */}
                     {upiId && (
-                      <Box
-                        bg={isDark ? "purple.950" : "purple.50"}
-                        p={3}
-                        borderRadius="10px"
-                        border="1px solid"
-                        borderColor={isDark ? "purple.800" : "purple.200"}
-                        shadow="2xs"
-                      >
-                        <Flex justify="space-between" align="center" mb={1}>
-                          <HStack spacing={1.5}>
-                            <Icon as={FaQrcode} color="purple.600" boxSize={3} />
-                            <Text fontSize="3xs" color="purple.700" fontWeight="700" textTransform="uppercase" letterSpacing="0.5px">
-                              UPI ID (VPA)
-                            </Text>
+                      <Box bg={isDark ? "purple.950" : "purple.50"} p={3} borderRadius="10px" border="1px solid" borderColor={isDark ? "purple.800" : "purple.200"}>
+                        <Flex justify="space-between" align="center" mb={0.5}>
+                          <HStack spacing={1}>
+                            <Icon as={FaQrcode} color="purple.600" boxSize={3} aria-hidden="true" />
+                            <Text fontSize="2xs" color="purple.700" fontWeight="600">UPI ID</Text>
                           </HStack>
-                          <Tooltip label={copiedField === "upi" ? "Copied!" : "Copy UPI ID"} hasArrow>
-                            <IconButton
-                              size="xs"
-                              h="24px"
-                              minW="24px"
-                              icon={<Icon as={copiedField === "upi" ? FaCheck : FaCopy} boxSize={3} />}
-                              colorScheme={copiedField === "upi" ? "green" : "purple"}
-                              variant="ghost"
-                              onClick={() => copyToClipboard(upiId, "upi", "UPI ID")}
-                              aria-label="Copy UPI ID"
-                            />
-                          </Tooltip>
+                          <IconButton
+                            size="xs"
+                            variant="ghost"
+                            colorScheme="purple"
+                            aria-label="Copy UPI ID"
+                            icon={<Icon as={copiedField === "upi" ? FaCheck : FaCopy} />}
+                            onClick={() => copyToClipboard(upiId, "upi", "UPI ID")}
+                          />
                         </Flex>
-                        <Text
-                          fontWeight="800"
-                          fontSize="sm"
-                          fontFamily="monospace"
-                          color={isDark ? "purple.200" : "purple.800"}
-                          isTruncated
-                        >
-                          {upiId}
-                        </Text>
+                        <Text fontWeight="700" fontSize="xs" fontFamily="mono" isTruncated>{upiId}</Text>
                       </Box>
                     )}
                   </SimpleGrid>
                 )}
               </Box>
 
-              {/* ================= 4 DISTINCT BALANCES ================= */}
-              <SimpleGrid columns={{ base: 1, sm: 2, lg: 4 }} spacing={3.5}>
-                {/* 1. Available Spendable Balance */}
-                <Box
-                  p={3.5}
-                  borderRadius="14px"
-                  bg={isDark ? "teal.950" : "teal.50"}
-                  border="1px solid"
-                  borderColor={isDark ? "teal.800" : "teal.200"}
-                >
-                  <HStack justify="space-between" mb={1}>
-                    <Text fontSize="2xs" fontWeight="700" color="teal.700" textTransform="uppercase">
-                      Available Balance
-                    </Text>
-                    <Icon as={FaCoins} color="teal.600" boxSize={3.5} />
-                  </HStack>
-                  <Text fontSize="xl" fontWeight="800" color="teal.700">
-                    {formatInr(wallet.availableBalancePaise)}
-                  </Text>
-                </Box>
-
-                {/* 2. Active Payout Reservation */}
-                <Box
-                  p={3.5}
-                  borderRadius="14px"
-                  bg={isDark ? "orange.950" : "orange.50"}
-                  border="1px solid"
-                  borderColor={isDark ? "orange.800" : "orange.200"}
-                >
-                  <HStack justify="space-between" mb={1}>
-                    <Text fontSize="2xs" fontWeight="700" color="orange.700" textTransform="uppercase">
-                      Active Payout Hold
-                    </Text>
-                    <Icon as={FaLock} color="orange.700" boxSize={3.5} />
-                  </HStack>
-                  <Text fontSize="xl" fontWeight="800" color="orange.700">
-                    {formatInr(wallet.reservedBalancePaise)}
-                  </Text>
-                </Box>
-
-                {/* 3. Retention Reserve Floor */}
-                <Box
-                  p={3.5}
-                  borderRadius="14px"
-                  bg={isDark ? "purple.950" : "purple.50"}
-                  border="1px solid"
-                  borderColor={isDark ? "purple.800" : "purple.200"}
-                >
-                  <HStack justify="space-between" mb={1}>
-                    <Text fontSize="2xs" fontWeight="700" color="purple.700" textTransform="uppercase">
-                      Retention Floor
-                    </Text>
-                    <Icon as={FaShieldAlt} color="purple.600" boxSize={3.5} />
-                  </HStack>
-                  <Text fontSize="xl" fontWeight="800" color="purple.700">
-                    {formatInr(wallet.reserveBalancePaise || overview.maintenanceFloorPaise)}
-                  </Text>
-                </Box>
-
-                {/* 4. Outstanding Dues */}
-                <Box
-                  p={3.5}
-                  borderRadius="14px"
-                  bg={isDark ? "red.950" : "red.50"}
-                  border="1px solid"
-                  borderColor={isDark ? "red.800" : "red.200"}
-                >
-                  <HStack justify="space-between" mb={1}>
-                    <Text fontSize="2xs" fontWeight="700" color="red.700" textTransform="uppercase">
-                      Outstanding Dues
-                    </Text>
-                    <Icon as={FaExclamationTriangle} color="red.600" boxSize={3.5} />
-                  </HStack>
-                  <Text fontSize="xl" fontWeight="800" color="red.700">
-                    {formatInr(wallet.outstandingDuesPaise)}
-                  </Text>
-                </Box>
-              </SimpleGrid>
-
-              {/* Cumulative Metrics & Liquidity Audit */}
-              <Flex
-                p={3}
+              {/* Complete Wallet Transaction History (Payments + Ledger) */}
+              <Box
+                p={4}
                 borderRadius="12px"
-                bg={isDark ? "gray.800" : "gray.50"}
+                bg={isDark ? "gray.800" : "white"}
                 border="1px solid"
                 borderColor={isDark ? "gray.700" : "gray.200"}
-                justify="space-around"
-                align="center"
-                fontSize="xs"
-                flexWrap="wrap"
-                gap={3}
               >
-                <Box textAlign="center">
-                  <Text color="gray.500" fontSize="3xs" textTransform="uppercase">Lifetime Earnings</Text>
-                  <Text fontWeight="800" color={isDark ? "gray.200" : "gray.800"}>
-                    {formatInr(wallet.lifetimeEarnedPaise)}
-                  </Text>
-                </Box>
-                <Divider orientation="vertical" h="28px" />
-                <Box textAlign="center">
-                  <Text color="gray.500" fontSize="3xs" textTransform="uppercase">Lifetime Withdrawn</Text>
-                  <Text fontWeight="800" color={isDark ? "gray.200" : "gray.800"}>
-                    {formatInr(wallet.lifetimeWithdrawnPaise)}
-                  </Text>
-                </Box>
-                <Divider orientation="vertical" h="28px" />
-                <Box textAlign="center">
-                  <Text color="gray.500" fontSize="3xs" textTransform="uppercase">Max Withdrawable Now</Text>
-                  <Text fontWeight="800" color="teal.600">
-                    {formatInr(overview.maxWithdrawablePaise)}
-                  </Text>
-                </Box>
-                <Divider orientation="vertical" h="28px" />
-                <Box textAlign="center">
-                  <Text color="gray.500" fontSize="3xs" textTransform="uppercase">Ledger Version</Text>
-                  <Text fontWeight="700" color="gray.500" fontFamily="mono">
-                    v{wallet.walletVersion}
-                  </Text>
-                </Box>
-              </Flex>
+                <Tabs size="sm" variant="soft-rounded" colorScheme="teal">
+                  <Flex justify="space-between" align="center" mb={3} flexWrap="wrap" gap={2}>
+                    <HStack spacing={2}>
+                      <Icon as={FaHistory} color="teal.600" aria-hidden="true" />
+                      <Text fontSize="sm" fontWeight="700">
+                        Transaction History
+                      </Text>
+                    </HStack>
+                    <TabList gap={1.5}>
+                      <Tab fontSize="xs" borderRadius="full">
+                        Recorded Payments &amp; Payouts ({recentWds.length})
+                      </Tab>
+                      <Tab fontSize="xs" borderRadius="full">
+                        Wallet Ledger ({recentTxs.length})
+                      </Tab>
+                    </TabList>
+                  </Flex>
 
-              {/* Recent Activity Mini-Tables */}
-              <SimpleGrid columns={{ base: 1, lg: 2 }} spacing={4}>
-                {/* Recent Withdrawals */}
-                <Box
-                  p={3.5}
-                  borderRadius="14px"
-                  bg={isDark ? "gray.800" : "gray.50"}
-                  border="1px solid"
-                  borderColor={isDark ? "gray.700" : "gray.200"}
-                >
-                  <Text fontSize="xs" fontWeight="700" mb={2}>
-                    Recent Withdrawal History
-                  </Text>
-                  {recentWds.length === 0 ? (
-                    <Text fontSize="2xs" color="gray.500">No withdrawal records for this technician.</Text>
-                  ) : (
-                    <VStack spacing={2} align="stretch" fontSize="xs">
-                      {recentWds.slice(0, 5).map((w) => (
-                        <Flex
-                          key={w._id}
-                          justify="space-between"
-                          align="center"
-                          p={2}
-                          borderRadius="8px"
-                          bg={isDark ? "gray.850" : "white"}
-                          border="1px solid"
-                          borderColor={isDark ? "gray.700" : "gray.200"}
-                        >
-                          <Box>
-                            <HStack spacing={1.5}>
-                              <Text fontWeight="700" fontFamily="mono" fontSize="2xs">
-                                #{String(w._id).slice(-6)}
-                              </Text>
-                              <PayoutStatusBadge status={w.status} size="sm" showIcon={false} />
-                            </HStack>
-                            <Text fontSize="3xs" color="gray.500">
-                              {w.createdAt ? new Date(w.createdAt).toLocaleDateString("en-IN") : ""} • {w.payoutMode || "NEFT"}
-                            </Text>
-                          </Box>
-                          <Text fontWeight="800" color="teal.700" fontSize="xs">
-                            {formatInr(w.netPayoutAmountPaise)}
-                          </Text>
-                        </Flex>
-                      ))}
-                    </VStack>
-                  )}
-                </Box>
+                  <TabPanels>
+                    <TabPanel p={0}>
+                      {recentWds.length === 0 ? (
+                        <Box py={6} textAlign="center" fontSize="xs" color="gray.500">
+                          No payments recorded yet for this technician.
+                        </Box>
+                      ) : (
+                        <Box overflowX="auto">
+                          <Table size="sm" variant="simple">
+                            <Thead bg={isDark ? "gray.800" : "gray.50"}>
+                              <Tr>
+                                <Th fontSize="2xs">Payment Date</Th>
+                                <Th fontSize="2xs" isNumeric>Amount</Th>
+                                <Th fontSize="2xs">Method</Th>
+                                <Th fontSize="2xs">Status</Th>
+                                <Th fontSize="2xs">Reference / UTR</Th>
+                                <Th fontSize="2xs">Notes</Th>
+                              </Tr>
+                            </Thead>
+                            <Tbody>
+                              {recentWds.map((w) => {
+                                const ref = w.utr || w.payoutReference || w.payoutCode || "—";
+                                return (
+                                  <Tr key={w._id}>
+                                    <Td fontSize="xs" whiteSpace="nowrap">
+                                      {formatShortDate(w.paidAt || w.createdAt)}
+                                    </Td>
+                                    <Td fontSize="xs" fontWeight="700" isNumeric sx={{ fontVariantNumeric: "tabular-nums" }}>
+                                      {formatInr(w.netPayoutAmountPaise ?? w.amountPaise)}
+                                    </Td>
+                                    <Td>
+                                      <Badge colorScheme="blue" variant="subtle" fontSize="2xs">
+                                        {w.payoutMode || "NEFT"}
+                                      </Badge>
+                                    </Td>
+                                    <Td>
+                                      <PayoutStatusBadge status={w.status} size="sm" showIcon={false} />
+                                    </Td>
+                                    <Td fontSize="2xs" fontFamily="mono">{ref}</Td>
+                                    <Td fontSize="xs" color="gray.500" maxW="200px" isTruncated>
+                                      {w.adminNote || "—"}
+                                    </Td>
+                                  </Tr>
+                                );
+                              })}
+                            </Tbody>
+                          </Table>
+                        </Box>
+                      )}
+                    </TabPanel>
 
-                {/* Recent Ledger Transactions */}
-                <Box
-                  p={3.5}
-                  borderRadius="14px"
-                  bg={isDark ? "gray.800" : "gray.50"}
-                  border="1px solid"
-                  borderColor={isDark ? "gray.700" : "gray.200"}
-                >
-                  <Text fontSize="xs" fontWeight="700" mb={2}>
-                    Recent Wallet Transactions
-                  </Text>
-                  {recentTxs.length === 0 ? (
-                    <Text fontSize="2xs" color="gray.500">No recent wallet transactions.</Text>
-                  ) : (
-                    <VStack spacing={2} align="stretch" fontSize="xs">
-                      {recentTxs.slice(0, 5).map((tx) => (
-                        <Flex
-                          key={tx._id}
-                          justify="space-between"
-                          align="center"
-                          p={2}
-                          borderRadius="8px"
-                          bg={isDark ? "gray.850" : "white"}
-                          border="1px solid"
-                          borderColor={isDark ? "gray.700" : "gray.200"}
-                        >
-                          <Box>
-                            <HStack spacing={1.5}>
-                              <Badge
-                                colorScheme={tx.type === "credit" ? "green" : "red"}
-                                fontSize="3xs"
-                              >
-                                {tx.type?.toUpperCase()}
-                              </Badge>
-                              <Text fontSize="2xs" fontWeight="600" textTransform="capitalize">
-                                {tx.source || "Transaction"}
-                              </Text>
-                            </HStack>
-                            <Text fontSize="3xs" color="gray.500">
-                              {tx.createdAt ? new Date(tx.createdAt).toLocaleDateString("en-IN") : ""}
-                            </Text>
-                          </Box>
-                          <Text
-                            fontWeight="800"
-                            color={tx.type === "credit" ? "green.600" : "red.600"}
-                            fontSize="xs"
-                          >
-                            {tx.type === "credit" ? "+" : "-"}{formatInr(tx.amountPaise)}
-                          </Text>
-                        </Flex>
-                      ))}
-                    </VStack>
-                  )}
-                </Box>
-              </SimpleGrid>
+                    <TabPanel p={0}>
+                      {recentTxs.length === 0 ? (
+                        <Box py={6} textAlign="center" fontSize="xs" color="gray.500">
+                          No ledger activity found for this technician.
+                        </Box>
+                      ) : (
+                        <Box overflowX="auto">
+                          <Table size="sm" variant="simple">
+                            <Thead bg={isDark ? "gray.800" : "gray.50"}>
+                              <Tr>
+                                <Th fontSize="2xs">Date</Th>
+                                <Th fontSize="2xs">Type</Th>
+                                <Th fontSize="2xs">Method</Th>
+                                <Th fontSize="2xs">Status</Th>
+                                <Th fontSize="2xs" isNumeric>Amount</Th>
+                                <Th fontSize="2xs">Note</Th>
+                              </Tr>
+                            </Thead>
+                            <Tbody>
+                              {recentTxs.map((tx) => (
+                                <Tr key={tx._id}>
+                                  <Td fontSize="xs" whiteSpace="nowrap">
+                                    {formatShortDate(tx.payout?.paymentDate || tx.createdAt)}
+                                  </Td>
+                                  <Td>
+                                    <Badge colorScheme={tx.type === "credit" ? "green" : "red"} fontSize="2xs">
+                                      {tx.entryType || tx.source || tx.type}
+                                    </Badge>
+                                  </Td>
+                                  <Td fontSize="2xs">
+                                    {tx.payout?.payoutMode || "Ledger"}
+                                  </Td>
+                                  <Td>
+                                    {tx.payout?.status ? (
+                                      <PayoutStatusBadge status={tx.payout.status} size="sm" showIcon={false} />
+                                    ) : (
+                                      <Badge colorScheme="gray" fontSize="2xs">Posted</Badge>
+                                    )}
+                                  </Td>
+                                  <Td
+                                    fontSize="xs"
+                                    fontWeight="700"
+                                    isNumeric
+                                    sx={{ fontVariantNumeric: "tabular-nums" }}
+                                    color={tx.type === "credit" ? "green.600" : "red.600"}
+                                  >
+                                    {tx.type === "credit" ? "+" : "-"}
+                                    {formatInr(tx.amountPaise)}
+                                  </Td>
+                                  <Td fontSize="xs" color="gray.500" maxW="200px" isTruncated>
+                                    {tx.reasonNote || tx.note || "—"}
+                                  </Td>
+                                </Tr>
+                              ))}
+                            </Tbody>
+                          </Table>
+                        </Box>
+                      )}
+                    </TabPanel>
+                  </TabPanels>
+                </Tabs>
+              </Box>
             </VStack>
           )}
         </VStack>
@@ -1085,3 +1015,14 @@ export default function TechnicianWalletDetailsCard({
     </Card>
   );
 }
+
+TechnicianWalletDetailsCard.propTypes = {
+  technicians: PropTypes.array,
+  selectedTechId: PropTypes.string,
+  refreshKey: PropTypes.number,
+  onSelectTechnician: PropTypes.func,
+  onOpenSendMoney: PropTypes.func,
+  onOpenRecordPayment: PropTypes.func,
+  onOpenFreeze: PropTypes.func,
+  onFilterTableByTech: PropTypes.func,
+};

@@ -90,7 +90,14 @@ import {
   setWorkStatus,
 } from "store/slices/techniciansSlice";
 import { getKYCFullPII } from "views/utils/axiosInstance";
-import WorkStatusPrerequisitesModal, { evaluateWorkStatusEligibility } from "./WorkStatusPrerequisitesModal";
+import WorkStatusPrerequisitesModal from "./WorkStatusPrerequisitesModal";
+import {
+  evaluateWorkStatusEligibility,
+  isTechnicianKycApproved,
+  isTechnicianBankApproved,
+  getAvailableAssignableDistricts,
+  getKycMissingChecklist,
+} from "utils/technicianApprovalUtils";
 import RecordLink from "components/common/RecordLink";
 import JobsTab from "./technician360/JobsTab";
 import ReviewsTab from "./technician360/ReviewsTab";
@@ -132,7 +139,7 @@ const DRAWER_TABS = {
   REQUESTS: 9,
 };
 
-export default function TechnicianDetailsDrawer({
+function TechnicianDetailsDrawer({
   isOpen,
   onClose,
   selectedTechnician,
@@ -381,48 +388,46 @@ export default function TechnicianDetailsDrawer({
     }
   };
 
-  const approvedDistricts = useMemo(
-    () => (getTechnicianApprovedDistricts && selectedTechnician ? getTechnicianApprovedDistricts(selectedTechnician, masterDistricts) : []),
-    [getTechnicianApprovedDistricts, selectedTechnician, masterDistricts]
+  const kycMatch = useMemo(
+    () => (findKYCRecord && selectedTechnician ? findKYCRecord(selectedTechnician, allKycRecords) : null),
+    [findKYCRecord, selectedTechnician, allKycRecords]
   );
+
+  const activeKycRec = useMemo(() => {
+    if (kycData) {
+      return Array.isArray(kycData)
+        ? kycData.find((d) => (d.technicianId?._id || d.technicianId) === selectedTechnician?._id) || kycData[0]
+        : kycData;
+    }
+    return kycMatch;
+  }, [kycData, selectedTechnician?._id, kycMatch]);
 
   const eligibility = useMemo(
     () =>
       evaluateWorkStatusEligibility(
         selectedTechnician,
-        allKycRecords,
-        masterDistricts,
-        isTechnicianKYCVerified,
-        isTechnicianBankVerified,
-        getTechnicianApprovedDistricts
+        activeKycRec || allKycRecords,
+        masterDistricts
       ),
-    [
-      selectedTechnician,
-      allKycRecords,
-      masterDistricts,
-      isTechnicianKYCVerified,
-      isTechnicianBankVerified,
-      getTechnicianApprovedDistricts,
-    ]
+    [selectedTechnician, activeKycRec, allKycRecords, masterDistricts]
   );
 
-  const availableDistricts = useMemo(() => {
-    const list = Array.isArray(masterDistricts) ? masterDistricts : [];
-    const approvedIds = new Set(approvedDistricts.map((d) => String(d.id || d._id || "")));
-    return list
-      .filter((d) => {
-        const id = String(d?._id || d?.id || "");
-        return id && !approvedIds.has(id);
-      })
-      .sort((a, b) =>
-        String(a?.name || a?.districtName || "").localeCompare(
-          String(b?.name || b?.districtName || "")
-        )
-      );
-  }, [masterDistricts, approvedDistricts]);
+  const approvedDistricts = eligibility.approvedDistricts;
+  const assignedDistricts = eligibility.assignedDistricts;
+  const blockedDistricts = eligibility.blockedDistricts;
+
+  const availableDistricts = useMemo(
+    () => getAvailableAssignableDistricts(assignedDistricts, masterDistricts),
+    [assignedDistricts, masterDistricts]
+  );
+
+  const assignableDistricts = useMemo(
+    () => availableDistricts.filter((d) => d.isOperational),
+    [availableDistricts]
+  );
 
   useEffect(() => {
-    if (!isOpen || !selectedTechnician?._id || availableDistricts.length === 0) {
+    if (!isOpen || !selectedTechnician?._id || assignableDistricts.length === 0) {
       setSelectedDistrictId("");
       return;
     }
@@ -435,7 +440,7 @@ export default function TechnicianDetailsDrawer({
     )
       .trim()
       .toLowerCase();
-    const matched = availableDistricts.find((d) => {
+    const matched = assignableDistricts.find((d) => {
       const id = String(d?._id || d?.id || "");
       const name = String(d?.name || d?.districtName || d?.city || "")
         .trim()
@@ -443,36 +448,33 @@ export default function TechnicianDetailsDrawer({
       return (regName && (name === regName || id === regName)) || String(selectedTechnician?.districtId || "") === id;
     });
     setSelectedDistrictId((prev) => {
-      if (prev && availableDistricts.some((d) => String(d?._id || d?.id) === prev)) {
+      if (prev && assignableDistricts.some((d) => String(d?._id || d?.id) === prev)) {
         return prev;
       }
-      return String(matched?._id || matched?.id || availableDistricts[0]?._id || availableDistricts[0]?.id || "");
+      return String(matched?._id || matched?.id || assignableDistricts[0]?._id || assignableDistricts[0]?.id || "");
     });
-  }, [isOpen, selectedTechnician, availableDistricts]);
-
-  const kycMatch = useMemo(
-    () => (findKYCRecord && selectedTechnician ? findKYCRecord(selectedTechnician, allKycRecords) : null),
-    [findKYCRecord, selectedTechnician, allKycRecords]
-  );
+  }, [isOpen, selectedTechnician, assignableDistricts]);
 
   const isKycApproved = useMemo(
-    () => (isTechnicianKYCVerified && selectedTechnician ? isTechnicianKYCVerified(selectedTechnician, allKycRecords) : false),
-    [isTechnicianKYCVerified, selectedTechnician, allKycRecords]
+    () =>
+      selectedTechnician
+        ? isTechnicianKycApproved(selectedTechnician, activeKycRec || allKycRecords)
+        : false,
+    [selectedTechnician, activeKycRec, allKycRecords]
   );
 
   const isBankApproved = useMemo(
-    () => (isTechnicianBankVerified && selectedTechnician ? isTechnicianBankVerified(selectedTechnician, allKycRecords) : false),
-    [isTechnicianBankVerified, selectedTechnician, allKycRecords]
+    () =>
+      selectedTechnician
+        ? isTechnicianBankApproved(selectedTechnician, activeKycRec || allKycRecords)
+        : false,
+    [selectedTechnician, activeKycRec, allKycRecords]
   );
 
-  const activeKycRec = useMemo(() => {
-    if (kycData) {
-      return Array.isArray(kycData)
-        ? kycData.find((d) => (d.technicianId?._id || d.technicianId) === selectedTechnician?._id) || kycData[0]
-        : kycData;
-    }
-    return kycMatch;
-  }, [kycData, selectedTechnician?._id, kycMatch]);
+  const kycChecklist = useMemo(
+    () => getKycMissingChecklist(activeKycRec, selectedTechnician),
+    [activeKycRec, selectedTechnician]
+  );
 
   const bankDetails = useMemo(() => {
     return (
@@ -548,17 +550,17 @@ export default function TechnicianDetailsDrawer({
       if (isPrereqModalOpen) {
         const updatedEval = evaluateWorkStatusEligibility(
           updated,
-          allKycRecords,
-          masterDistricts,
-          isTechnicianKYCVerified,
-          isTechnicianBankVerified,
-          getTechnicianApprovedDistricts
+          activeKycRec || allKycRecords,
+          masterDistricts
         );
         setPrereqEvaluation(updatedEval);
       }
-      onDataChanged?.();
+      await onDataChanged?.({
+        technicianId: selectedTechnician._id,
+        optimisticPatch: { trainingCompleted: nextStatus },
+      });
     } catch (err) {
-      toast.error(err, { title: "Training Update Error", description: "Failed to update training status.", duration: 3000, isClosable: true });
+      toast.error(err, { title: "Training Update Error", duration: 3500, isClosable: true });
     } finally {
       setActionLoading(false);
     }
@@ -591,13 +593,16 @@ export default function TechnicianDetailsDrawer({
 
     try {
       setDistrictActionLoading(true);
-      const { error } = await addTechnicianDistrictPermission(selectedTechnician._id, targetId);
+      const { data, error } = await addTechnicianDistrictPermission(selectedTechnician._id, targetId);
       if (error) throw new Error(error);
 
       const matched = (masterDistricts || []).find(
         (d) => String(d?._id || d?.id) === targetId
       );
       const districtLabel = matched?.name || matched?.districtName || matched?.city || "District";
+      const updatedAllowed = data?.allowedDistricts || data?.result?.allowedDistricts;
+      const updatedEnabledIds = data?.enabledDistrictIds || data?.result?.enabledDistrictIds;
+      const zoneWarning = data?.warning || data?.result?.warning;
 
       if (setSelectedTechnician) {
         setSelectedTechnician((prev) => {
@@ -606,19 +611,28 @@ export default function TechnicianDetailsDrawer({
           const hasId = prevIds.some((d) => String(d?._id || d?.id || d) === targetId);
           return {
             ...prev,
-            enabledDistrictIds: hasId ? prevIds : [...prevIds, matched || targetId],
+            ...(updatedAllowed ? { allowedDistricts: updatedAllowed, districts: updatedAllowed } : {}),
+            enabledDistrictIds: updatedEnabledIds || (hasId ? prevIds : [...prevIds, matched || targetId]),
           };
         });
       }
 
       toast({
-        title: "District Access Granted",
-        description: `${districtLabel} added to technician's operational coverage.`,
-        status: "success",
-        duration: 3000,
+        title: zoneWarning ? "District Assigned (Needs Active Zone)" : "District Access Granted",
+        description: zoneWarning || `${districtLabel} added to technician's operational coverage.`,
+        status: zoneWarning ? "warning" : "success",
+        duration: zoneWarning ? 5000 : 3000,
         isClosable: true,
       });
-      onDataChanged?.();
+      const optimisticDistrictPatch = {
+        ...(updatedAllowed ? { allowedDistricts: updatedAllowed, districts: updatedAllowed } : {}),
+        ...(updatedEnabledIds ? { enabledDistrictIds: updatedEnabledIds } : {}),
+      };
+      await onDataChanged?.({
+        technicianId: selectedTechnician._id,
+        optimisticPatch:
+          Object.keys(optimisticDistrictPatch).length > 0 ? optimisticDistrictPatch : undefined,
+      });
     } catch (err) {
       toast.error(err, {
         title: "District Grant Failed",
@@ -650,6 +664,7 @@ export default function TechnicianDetailsDrawer({
           if (!prev) return prev;
           return {
             ...prev,
+            allowedDistricts: filterOut(prev.allowedDistricts),
             enabledDistrictIds: filterOut(prev.enabledDistrictIds),
             allowedCityIds: filterOut(prev.allowedCityIds),
             districts: filterOut(prev.districts),
@@ -665,7 +680,17 @@ export default function TechnicianDetailsDrawer({
         duration: 2500,
         isClosable: true,
       });
-      onDataChanged?.();
+      await onDataChanged?.({
+        technicianId: selectedTechnician._id,
+        optimisticPatch: (prev) => ({
+          ...prev,
+          allowedDistricts: filterOut(prev.allowedDistricts),
+          enabledDistrictIds: filterOut(prev.enabledDistrictIds),
+          allowedCityIds: filterOut(prev.allowedCityIds),
+          districts: filterOut(prev.districts),
+          serviceDistricts: filterOut(prev.serviceDistricts),
+        }),
+      });
     } catch (err) {
       toast.error(err, {
         title: "Revoke Failed",
@@ -729,9 +754,32 @@ export default function TechnicianDetailsDrawer({
       if (isPrereqModalOpen) {
         setIsPrereqModalOpen(false);
       }
-      onDataChanged?.();
+      await onDataChanged?.({
+        technicianId: selectedTechnician._id,
+        optimisticPatch: {
+          workStatus: newStatus,
+          status: newStatus === "approved" ? "Active" : "Inactive",
+        },
+      });
     } catch (err) {
-      toast.error(err, { title: "Status Update Error", description: "Failed to update work status.", duration: 3000, isClosable: true });
+      const errCode = err?.code || "";
+      const prereqGateMap = {
+        TRAINING_REQUIRED: DRAWER_TABS.WORK_STATUS,
+        KYC_NOT_APPROVED: DRAWER_TABS.KYC,
+        BANK_NOT_APPROVED: DRAWER_TABS.BANK,
+        COVERAGE_REQUIRED: DRAWER_TABS.WORK_STATUS,
+      };
+      toast.error(err, { title: "Cannot Update Work Status", duration: 4500, isClosable: true });
+      if (prereqGateMap[errCode] !== undefined || err?.gate) {
+        const targetTab =
+          prereqGateMap[errCode] ??
+          (err?.gate === "kyc"
+            ? DRAWER_TABS.KYC
+            : err?.gate === "bank"
+            ? DRAWER_TABS.BANK
+            : DRAWER_TABS.WORK_STATUS);
+        setActiveTab(targetTab);
+      }
     } finally {
       setActionLoading(false);
     }
@@ -767,7 +815,13 @@ export default function TechnicianDetailsDrawer({
   const handleSaveKycNumbers = async () => {
     setSavingKycEdit(true);
     try {
-      await dispatch(editTechnicianKYC({ id: selectedTechnician._id, body: kycEditForm })).unwrap();
+      const res = await dispatch(editTechnicianKYC({ id: selectedTechnician._id, body: kycEditForm })).unwrap();
+      const updatedKyc = res?.result?.result || res?.result || res?.data || res;
+      if (updatedKyc && typeof updatedKyc === "object" && (updatedKyc._id || updatedKyc.aadhaarNumber !== undefined)) {
+        setKYCData(updatedKyc);
+      } else {
+        await loadKycDetails(selectedTechnician._id);
+      }
       toast({
         title: "KYC Details Saved",
         description: "Technician identity document numbers updated successfully.",
@@ -776,10 +830,12 @@ export default function TechnicianDetailsDrawer({
         isClosable: true,
       });
       setIsEditingKyc(false);
-      await loadKycDetails(selectedTechnician._id);
-      onDataChanged?.();
+      await onDataChanged?.({
+        technicianId: selectedTechnician._id,
+        kycPatch: updatedKyc && typeof updatedKyc === "object" ? updatedKyc : undefined,
+      });
     } catch (e) {
-      toast.error(e, { title: "Save Error", description: "Failed to update KYC numbers.", duration: 3000, isClosable: true });
+      toast.error(e, { title: "Save Error", duration: 3500, isClosable: true });
     } finally {
       setSavingKycEdit(false);
     }
@@ -796,28 +852,29 @@ export default function TechnicianDetailsDrawer({
       });
     }
 
-    if (status === "approved") {
-      const docs = activeKycRec?.documents || {};
-      const hasDocs = Boolean(docs.aadhaarUrl || docs.panUrl || docs.dlUrl || docs.idUrl || docs.profileUrl);
-
-      if (!hasDocs && !isKycApproved) {
-        return toast({
-          title: "Cannot Approve KYC",
-          description: "Missing required identity documents. Technician must upload Aadhaar, PAN, or Driving License before approval.",
-          status: "warning",
-          duration: 4000,
-          isClosable: true,
-        });
-      }
+    if (status === "approved" && !kycChecklist.isCompleteForApproval && !isKycApproved) {
+      return toast({
+        title: "Cannot Approve KYC",
+        description: `Missing required items: ${kycChecklist.missingFields.join(", ")}. Complete these before approving.`,
+        status: "warning",
+        duration: 5000,
+        isClosable: true,
+      });
     }
 
     try {
       setKYcLoading(true);
-      await dispatch(verifyTechnicianKYC({
+      const res = await dispatch(verifyTechnicianKYC({
         technicianId: selectedTechnician._id,
         status: status,
         rejectionReason: status === "rejected" ? kycRejectionReason : null,
       })).unwrap();
+      const updatedKyc = res?.result?.result || res?.result || res?.data || res;
+      const resolvedKyc =
+        updatedKyc && typeof updatedKyc === "object" && (updatedKyc._id || updatedKyc.verificationStatus)
+          ? updatedKyc
+          : { ...(activeKycRec || {}), technicianId: selectedTechnician._id, verificationStatus: status, kycVerified: status === "approved" };
+      setKYCData(resolvedKyc);
       toast({
         title: status === "approved" ? "KYC Approved" : "KYC Rejected",
         description: `Technician identity verification marked as ${status}.`,
@@ -827,8 +884,11 @@ export default function TechnicianDetailsDrawer({
       });
       setShowKycRejection(false);
       setKycRejectionReason("");
-      await loadKycDetails(selectedTechnician._id);
-      onDataChanged?.();
+      await onDataChanged?.({
+        technicianId: selectedTechnician._id,
+        optimisticPatch: { kycVerified: status === "approved" },
+        kycPatch: resolvedKyc,
+      });
     } catch (e) {
       const serverReason =
         (typeof e === "string"
@@ -840,7 +900,7 @@ export default function TechnicianDetailsDrawer({
         title: "Verification Error",
         description: serverReason || "Failed to submit KYC verification.",
         status: "error",
-        duration: 4500,
+        duration: 5000,
         isClosable: true,
       });
     } finally {
@@ -862,7 +922,13 @@ export default function TechnicianDetailsDrawer({
     }
     setSavingBankEdit(true);
     try {
-      await dispatch(editTechnicianBank({ id: selectedTechnician._id, body: bankEditForm })).unwrap();
+      const res = await dispatch(editTechnicianBank({ id: selectedTechnician._id, body: bankEditForm })).unwrap();
+      const updatedKyc = res?.result?.result || res?.result || res?.data || res;
+      if (updatedKyc && typeof updatedKyc === "object" && (updatedKyc._id || updatedKyc.bankDetails)) {
+        setKYCData(updatedKyc);
+      } else {
+        await loadKycDetails(selectedTechnician._id);
+      }
       toast({
         title: "Bank Details Updated",
         description: "Technician payout bank details updated successfully.",
@@ -871,9 +937,12 @@ export default function TechnicianDetailsDrawer({
         isClosable: true,
       });
       setIsEditingBank(false);
-      onDataChanged?.();
+      await onDataChanged?.({
+        technicianId: selectedTechnician._id,
+        kycPatch: updatedKyc && typeof updatedKyc === "object" ? updatedKyc : undefined,
+      });
     } catch (e) {
-      toast.error(e, { title: "Save Error", description: "Failed to update bank details.", duration: 3000, isClosable: true });
+      toast.error(e, { title: "Save Error", duration: 3500, isClosable: true });
     } finally {
       setSavingBankEdit(false);
     }
@@ -902,11 +971,22 @@ export default function TechnicianDetailsDrawer({
 
     try {
       setActionLoading(true);
-      await dispatch(verifyTechnicianBank({
+      const res = await dispatch(verifyTechnicianBank({
         technicianId: selectedTechnician._id,
         verified: verified,
         bankRejectionReason: !verified ? bankRejectionReason : null,
       })).unwrap();
+      const updatedKyc = res?.result?.result || res?.result || res?.data || res;
+      const resolvedKyc =
+        updatedKyc && typeof updatedKyc === "object" && (updatedKyc._id || updatedKyc.bankVerificationStatus !== undefined)
+          ? updatedKyc
+          : {
+              ...(activeKycRec || {}),
+              technicianId: selectedTechnician._id,
+              bankVerified: verified,
+              bankVerificationStatus: verified ? "approved" : "rejected",
+            };
+      setKYCData(resolvedKyc);
       toast({
         title: verified ? "Bank Verified" : "Bank Rejected",
         description: verified
@@ -918,7 +998,11 @@ export default function TechnicianDetailsDrawer({
       });
       setShowBankRejection(false);
       setBankRejectionReason("");
-      onDataChanged?.();
+      await onDataChanged?.({
+        technicianId: selectedTechnician._id,
+        optimisticPatch: { bankVerified: verified, isBankVerified: verified },
+        kycPatch: resolvedKyc,
+      });
     } catch (e) {
       const serverReason =
         (typeof e === "string" ? e : e?.message || e?.data?.message || "")
@@ -937,7 +1021,7 @@ export default function TechnicianDetailsDrawer({
   };
 
   const docs = activeKycRec?.documents || {};
-  const hasIdentityDocs = Boolean(docs.aadhaarUrl || docs.panUrl || docs.dlUrl || docs.idUrl || docs.profileUrl);
+  const hasIdentityDocs = kycChecklist.isCompleteForApproval;
 
   return (
     <>
@@ -1296,6 +1380,43 @@ export default function TechnicianDetailsDrawer({
                 </Box>
               </SimpleGrid>
             </Box>
+
+            {eligibility.isEligible && workStatus !== "approved" && allowWorkStatus && (
+              <Alert
+                status="success"
+                variant="subtle"
+                borderRadius="12px"
+                border="1px solid"
+                borderColor="green.200"
+                justifyContent="space-between"
+                alignItems="center"
+                flexWrap="wrap"
+                gap={3}
+                py={2.5}
+                px={3.5}
+              >
+                <HStack spacing={2.5}>
+                  <AlertIcon m={0} />
+                  <Box>
+                    <Text fontSize="xs" fontWeight="bold" color="green.900">
+                      All 4 Gates Verified (Training, KYC, Bank &amp; District Zone Coverage)
+                    </Text>
+                    <Text fontSize="2xs" color="green.800">
+                      Technician is eligible to go live for bookings.
+                    </Text>
+                  </Box>
+                </HStack>
+                <Button
+                  size="xs"
+                  colorScheme="green"
+                  leftIcon={<FaCheckCircle />}
+                  isLoading={actionLoading}
+                  onClick={() => handleSetWorkStatusAction("approved")}
+                >
+                  Approve Work Status Now
+                </Button>
+              </Alert>
+            )}
 
             {/* GOVERNANCE & VERIFICATION PIPELINE TRACKER */}
             <Box
@@ -2134,8 +2255,51 @@ export default function TechnicianDetailsDrawer({
                       </SimpleGrid>
                     )}
 
-                    {/* KYC Decision Toolbar */}
+                    {/* KYC 6/6 Readiness Checklist & Decision Toolbar */}
                     <Box pt={3} borderTop="1px solid" borderColor="gray.100">
+                      {!isKycApproved && (
+                        <Box
+                          mb={3}
+                          p={3}
+                          borderRadius="10px"
+                          bg={kycChecklist.isCompleteForApproval ? "green.50" : "orange.50"}
+                          border="1px solid"
+                          borderColor={kycChecklist.isCompleteForApproval ? "green.200" : "orange.200"}
+                        >
+                          <Flex justify="space-between" align="center" mb={2} flexWrap="wrap" gap={2}>
+                            <Text fontSize="xs" fontWeight="bold" color={kycChecklist.isCompleteForApproval ? "green.800" : "orange.900"}>
+                              {kycChecklist.isCompleteForApproval
+                                ? "6/6 Required Identity Fields & Images Complete"
+                                : `Missing ${kycChecklist.missingCount} Required KYC Item${kycChecklist.missingCount === 1 ? "" : "s"} Before Approval`}
+                            </Text>
+                            {!kycChecklist.isCompleteForApproval && allowVerifyKyc && !isEditingKyc && (
+                              <Button
+                                size="xs"
+                                variant="outline"
+                                colorScheme="purple"
+                                leftIcon={<FaEdit />}
+                                onClick={() => setIsEditingKyc(true)}
+                              >
+                                Fill Missing Numbers
+                              </Button>
+                            )}
+                          </Flex>
+                          <SimpleGrid columns={{ base: 2, sm: 3 }} spacing={1.5}>
+                            {kycChecklist.items.map((item) => (
+                              <HStack key={item.key} spacing={1.5} fontSize="2xs">
+                                {item.passed ? (
+                                  <FaCheckCircle color="#16a34a" size="11px" />
+                                ) : (
+                                  <FaTimesCircle color="#dc2626" size="11px" />
+                                )}
+                                <Text color={item.passed ? "green.800" : "red.700"} fontWeight={item.passed ? "medium" : "bold"}>
+                                  {item.label}
+                                </Text>
+                              </HStack>
+                            ))}
+                          </SimpleGrid>
+                        </Box>
+                      )}
                       {showKycRejection ? (
                         <Box p={3} bg="red.50" borderRadius="8px" border="1px solid" borderColor="red.200">
                           <Text fontSize="xs" fontWeight="bold" color="red.800" mb={1.5}>
@@ -2184,7 +2348,7 @@ export default function TechnicianDetailsDrawer({
                           <Tooltip
                             label={
                               !hasIdentityDocs && !isKycApproved
-                                ? "Cannot approve: Missing required identity documents"
+                                ? `Cannot approve: Missing ${kycChecklist.missingFields.join(", ")}`
                                 : ""
                             }
                             hasArrow
@@ -2202,7 +2366,14 @@ export default function TechnicianDetailsDrawer({
                             </Button>
                           </Tooltip>
                         </Flex>
-                      ) : null}
+                      ) : (
+                        <Alert status="info" borderRadius="8px" fontSize="xs">
+                          <AlertIcon />
+                          <Text>
+                            Bank account verification and payout account edits are restricted to <strong>Owner</strong> accounts.
+                          </Text>
+                        </Alert>
+                      )}
                     </Box>
                   </Box>
                 </TabPanel>
@@ -2736,7 +2907,14 @@ export default function TechnicianDetailsDrawer({
                             {isBankApproved ? "Already Verified ✓" : "Verify Bank Account"}
                           </Button>
                         </Flex>
-                      ) : null}
+                      ) : (
+                        <Alert status="info" borderRadius="8px" fontSize="xs">
+                          <AlertIcon />
+                          <Text>
+                            Bank account verification and payout account edits are restricted to <strong>Owner</strong> accounts.
+                          </Text>
+                        </Alert>
+                      )}
                     </Box>
                   </Box>
                 </TabPanel>
@@ -3154,38 +3332,100 @@ export default function TechnicianDetailsDrawer({
                           </Flex>
                         )}
 
+                        {blockedDistricts.length > 0 && (
+                          <VStack align="stretch" spacing={1.5} mb={2.5}>
+                            {blockedDistricts.map((district) => (
+                              <Flex
+                                key={`blocked-${district.id}`}
+                                align="center"
+                                justify="space-between"
+                                bg="orange.50"
+                                border="1px solid"
+                                borderColor="orange.200"
+                                borderRadius="8px"
+                                px={2.5}
+                                py={1.5}
+                                fontSize="2xs"
+                                gap={2}
+                              >
+                                <Text color="orange.900">
+                                  <strong>{district.name}</strong>{" "}
+                                  {!district.isActive
+                                    ? "(District Inactive)"
+                                    : !district.isJobEnabled
+                                    ? "(Jobs Disabled)"
+                                    : "(0 Active Zones in Zone Management — not dispatch ready)"}
+                                </Text>
+                                {allowManageDistrictCoverage && district.id && (
+                                  <IconButton
+                                    size="2xs"
+                                    minW="16px"
+                                    h="16px"
+                                    variant="ghost"
+                                    colorScheme="red"
+                                    icon={<FaTimes size="8px" />}
+                                    aria-label={`Remove ${district.name}`}
+                                    isDisabled={districtActionLoading}
+                                    onClick={() => handleRevokeDistrictAction(district.id)}
+                                  />
+                                )}
+                              </Flex>
+                            ))}
+                          </VStack>
+                        )}
+
                         {allowManageDistrictCoverage ? (
                           availableDistricts.length > 0 ? (
-                            <HStack spacing={2} pt={1}>
-                              <Select
-                                size="xs"
-                                borderRadius="8px"
-                                value={selectedDistrictId}
-                                onChange={(e) => setSelectedDistrictId(e.target.value)}
-                                aria-label="Select operational district"
-                                flex="1"
-                              >
-                                {availableDistricts.map((d) => {
-                                  const dId = String(d._id || d.id);
-                                  const dName = d.name || d.districtName || d.city || dId;
-                                  return (
-                                    <option key={dId} value={dId}>
-                                      {dName}
-                                    </option>
-                                  );
-                                })}
-                              </Select>
-                              <Button
-                                size="xs"
-                                colorScheme="teal"
-                                leftIcon={<FaPlus fontSize="9px" />}
-                                isDisabled={!selectedDistrictId}
-                                isLoading={districtActionLoading}
-                                onClick={() => handleGrantDistrictAction(selectedDistrictId)}
-                              >
-                                Grant District
-                              </Button>
-                            </HStack>
+                            <Box pt={1}>
+                              <HStack spacing={2}>
+                                <Select
+                                  size="xs"
+                                  borderRadius="8px"
+                                  value={selectedDistrictId}
+                                  onChange={(e) => setSelectedDistrictId(e.target.value)}
+                                  aria-label="Select operational district"
+                                  flex="1"
+                                >
+                                  {assignableDistricts.length === 0 && (
+                                    <option value="">No active districts with active zones available</option>
+                                  )}
+                                  {availableDistricts.map((d) => {
+                                    const dId = String(d._id || d.id);
+                                    const dName = d.name || d.districtName || d.city || dId;
+                                    const statusSuffix = !d.isActive
+                                      ? " (Inactive)"
+                                      : !d.isJobEnabled
+                                      ? " (Jobs Disabled)"
+                                      : !d.hasActiveZone
+                                      ? " (0 Active Zones)"
+                                      : typeof d.activeZonesCount === "number"
+                                      ? ` (${d.activeZonesCount} zone${d.activeZonesCount === 1 ? "" : "s"})`
+                                      : "";
+                                    return (
+                                      <option key={dId} value={dId} disabled={!d.isOperational}>
+                                        {dName}
+                                        {statusSuffix}
+                                      </option>
+                                    );
+                                  })}
+                                </Select>
+                                <Button
+                                  size="xs"
+                                  colorScheme="teal"
+                                  leftIcon={<FaPlus fontSize="9px" />}
+                                  isDisabled={!selectedDistrictId}
+                                  isLoading={districtActionLoading}
+                                  onClick={() => handleGrantDistrictAction(selectedDistrictId)}
+                                >
+                                  Grant District
+                                </Button>
+                              </HStack>
+                              {assignableDistricts.length === 0 && (
+                                <Text fontSize="3xs" color="orange.600" mt={1.5}>
+                                  Only districts with Jobs Enabled and at least 1 active zone in Zone Management can unlock Gate 4.
+                                </Text>
+                              )}
+                            </Box>
                           ) : (
                             <Text fontSize="2xs" color="gray.500" fontStyle="italic">
                               {approvedDistricts.length > 0
@@ -3438,3 +3678,5 @@ export default function TechnicianDetailsDrawer({
   </>
   );
 }
+
+export default React.memo(TechnicianDetailsDrawer);

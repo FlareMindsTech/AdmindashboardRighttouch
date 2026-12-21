@@ -26,6 +26,7 @@ import {
   TagLabel,
   TagCloseButton,
   Select,
+  useColorMode,
 } from "@chakra-ui/react";
 import {
   FaSearch,
@@ -42,7 +43,6 @@ import {
   FaBan,
   FaUndoAlt,
   FaWallet,
-  FaShieldAlt,
 } from "react-icons/fa";
 import { MdFileDownload, MdArrowDropDown } from "react-icons/md";
 
@@ -63,10 +63,9 @@ import {
   FreezePayoutModal,
   TechnicianWalletDetailsCard,
   TechnicianSearchCombobox,
-  SendMoneyModal,
+  PayoutSummaryCards,
   RecordManualPaymentModal,
   TechnicianWalletAdjustmentModal,
-  PenaltyPolicyTab,
   WalletTransactionsTab,
 } from "components/TechnicianPayouts";
 
@@ -86,6 +85,7 @@ import { getWithdrawals } from "api/wallet";
 import { useAppDispatch, useAppSelector } from "store/hooks";
 import {
   fetchTechnicians as fetchTechniciansShared,
+  fetchKYCRecords,
   selectTechnicians,
 } from "store/slices/techniciansSlice";
 import {
@@ -110,7 +110,8 @@ const STATUS_TABS = [
 ];
 
 export default function TechnicianPayouts() {
-  const isDark = false;
+  const { colorMode } = useColorMode();
+  const isDark = colorMode === "dark";
   const toast = useAppToast();
   const dispatch = useAppDispatch();
 
@@ -125,7 +126,7 @@ export default function TechnicianPayouts() {
   const rawTechnicians = useAppSelector(selectTechnicians);
   const techniciansList = useMemo(() => rawTechnicians || [], [rawTechnicians]);
 
-  // Console Mode: "queue" (Disbursement Queue) vs "directory" (Technician Wallets & Liquidity)
+  // Console Mode: "queue" (Payout Requests) | "directory" (Technician Wallets) | "transactions" (Transaction History)
   const [consoleMode, setConsoleMode] = useState("queue");
 
   // Local Component State
@@ -154,6 +155,10 @@ export default function TechnicianPayouts() {
       setActiveTabId(statusParam);
       setPage(1);
     }
+    const modeParam = params.get("mode");
+    if (modeParam && ["queue", "directory", "transactions"].includes(modeParam)) {
+      setConsoleMode(modeParam);
+    }
   }, [location.search]);
 
   // Tab & Filters State
@@ -181,8 +186,6 @@ export default function TechnicianPayouts() {
   const [targetFreezeTech, setTargetFreezeTech] = useState(null);
   const [selectedProfileTechId, setSelectedProfileTechId] = useState(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-  const [isSendMoneyOpen, setIsSendMoneyOpen] = useState(false);
-  const [sendMoneyInitialTechId, setSendMoneyInitialTechId] = useState("");
   const [isRecordManualOpen, setIsRecordManualOpen] = useState(false);
   const [recordManualTechId, setRecordManualTechId] = useState("");
   const [isWalletAdjustmentOpen, setIsWalletAdjustmentOpen] = useState(false);
@@ -208,9 +211,10 @@ export default function TechnicianPayouts() {
     reduxRole === "owner"
   );
 
-  // 2. Fetch Technicians for Send Money & Wallet Console dropdown
+  // 2. Fetch Technicians & KYC summaries for Technician Wallets & Record Payment modal
   useEffect(() => {
     dispatch(fetchTechniciansShared());
+    dispatch(fetchKYCRecords());
   }, [dispatch]);
 
   // 3. Fetch Platform Wallet Summary & Auto Payout Summary
@@ -352,37 +356,19 @@ export default function TechnicianPayouts() {
     setPage(1);
   };
 
-  const handleOpenSendMoney = (techOrId) => {
+  const handleOpenRecordManual = (techOrId) => {
     const id =
       typeof techOrId === "string"
         ? techOrId
         : techOrId?._id || techOrId?.id || techOrId?.technicianId || "";
-    setSendMoneyInitialTechId(id || selectedTechFilter || "");
-    setIsSendMoneyOpen(true);
+    setRecordManualTechId(id || selectedTechFilter || "");
+    setIsRecordManualOpen(true);
   };
 
   const handleOpenWalletAdjustment = (source = "bonus", technicianId = "") => {
     setWalletAdjustmentInitialSource(source);
     setWalletAdjustmentInitialTechId(technicianId || "");
     setIsWalletAdjustmentOpen(true);
-  };
-
-  const handleSendMoneySuccess = () => {
-    const alreadyShowingAll =
-      consoleMode === "queue" && activeTabId === "all" && page === 1;
-
-    setConsoleMode("queue");
-    setActiveTabId("all");
-    setPage(1);
-    setWalletRefreshKey((key) => key + 1);
-    refreshSummaries();
-    dispatch(fetchTechniciansShared({ force: true }));
-
-    // When tab/page change, the effect refetches with the new values. If the
-    // queue is already on "All Withdrawals", refresh it explicitly instead.
-    if (alreadyShowingAll) {
-      fetchWithdrawalsList();
-    }
   };
 
   // Trigger Refresh
@@ -554,7 +540,7 @@ export default function TechnicianPayouts() {
         {/* ================= 1. PAGE HEADER ================= */}
         <PageHeader
           title="Pay to Technician"
-          subtitle="Review withdrawal requests, release payouts and track every transfer."
+          subtitle="Manage payout requests, inspect technician wallets, and record offline payments."
           mb={0}
         >
 
@@ -721,32 +707,23 @@ export default function TechnicianPayouts() {
             px={4}
           >
             <HStack spacing={2}>
-              <Text>Transaction Records</Text>
+              <Text>Transaction History</Text>
             </HStack>
           </Button>
-          {isOwner && (
-            <Button
-              size="sm"
-              borderRadius="10px"
-              variant={consoleMode === "penalty" ? "solid" : "ghost"}
-              colorScheme={consoleMode === "penalty" ? "teal" : "gray"}
-              leftIcon={<FaShieldAlt />}
-              onClick={() => setConsoleMode("penalty")}
-              fontWeight="800"
-              fontSize="xs"
-              px={4}
-            >
-              <HStack spacing={2}>
-                <Text>Penalty & Policy</Text>
-              </HStack>
-            </Button>
-          )}
         </HStack>
         </Box>
 
         {/* ================= MODE A: DISBURSEMENT QUEUE ================= */}
         {consoleMode === "queue" && (
-          <VStack spacing={6} align="stretch" minW={0} w="100%">
+          <VStack spacing={5} align="stretch" minW={0} w="100%">
+            <PayoutSummaryCards
+              walletSummary={reduxWalletSummary}
+              autoPayoutSummary={reduxAutoSummary}
+              activeTab={activeTabId}
+              onSelectTab={handleTabSelect}
+              loading={loading && withdrawals.length === 0}
+            />
+
             {/* MAIN CONTENT CARD */}
             <Card {...containerCardStyle} minW={0} w="100%">
               <CardBody p={{ base: "16px", md: "24px" }} minW={0} w="100%">
@@ -822,7 +799,7 @@ export default function TechnicianPayouts() {
                           </InputLeftElement>
                           <Input
                             borderRadius="10px"
-                            placeholder="Search by Tech, Mobile, ID, or UTR..."
+                            placeholder="Search by Tech, Mobile, ID, or UTR…"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                             bg={isDark ? "gray.900" : "white"}
@@ -1018,7 +995,7 @@ export default function TechnicianPayouts() {
                     onFreezeTechnician={(tech) => setTargetFreezeTech(tech)}
                     onRetry={fetchWithdrawalsList}
                     onResetFilters={handleResetFilters}
-                    onOpenDirectPayout={() => handleOpenSendMoney(null)}
+                    onOpenDirectPayout={() => handleOpenRecordManual(null)}
                   />
                 </VStack>
               </CardBody>
@@ -1034,7 +1011,8 @@ export default function TechnicianPayouts() {
             refreshKey={walletRefreshKey}
             onSelectTechnician={(id) => setSelectedTechFilter(id)}
             onOpenFreeze={(tech) => setTargetFreezeTech(tech)}
-            onOpenSendMoney={(tech) => handleOpenSendMoney(tech)}
+            onOpenRecordPayment={(tech) => handleOpenRecordManual(tech)}
+            onOpenSendMoney={(tech) => handleOpenRecordManual(tech)}
             onFilterTableByTech={(id) => {
               setSelectedTechFilter(id);
               setConsoleMode("queue");
@@ -1042,25 +1020,17 @@ export default function TechnicianPayouts() {
           />
         )}
 
-        {/* ================= MODE C: TRANSACTION RECORDS ================= */}
+        {/* ================= MODE C: TRANSACTION HISTORY ================= */}
         {consoleMode === "transactions" && (
           <Card {...containerCardStyle}>
             <CardBody p={{ base: "16px", md: "24px" }}>
-              <WalletTransactionsTab />
+              <WalletTransactionsTab
+                technicians={techniciansList}
+                initialTechnicianId={selectedTechFilter}
+                refreshKey={walletRefreshKey}
+              />
             </CardBody>
           </Card>
-        )}
-
-        {/* ================= MODE D: PENALTY & POLICY ================= */}
-        {consoleMode === "penalty" && isOwner && (
-          <PenaltyPolicyTab
-            technicians={techniciansList}
-            isOwner={isOwner}
-            onRecordManualPenalty={(techId) =>
-              handleOpenWalletAdjustment("penalty", techId)
-            }
-            onChanged={refreshSummaries}
-          />
         )}
       </VStack>
 
@@ -1072,9 +1042,13 @@ export default function TechnicianPayouts() {
         onClose={() => setSelectedProfileTechId(null)}
         technicianId={selectedProfileTechId}
         onOpenFreeze={(tech) => setTargetFreezeTech(tech)}
+        onOpenRecordPayment={(tech) => {
+          setSelectedProfileTechId(null);
+          handleOpenRecordManual(tech);
+        }}
         onOpenSendMoney={(tech) => {
           setSelectedProfileTechId(null);
-          handleOpenSendMoney(tech);
+          handleOpenRecordManual(tech);
         }}
         onViewReceipt={(id) => setTargetReceiptId(id)}
         onViewWithdrawalDetails={(id) => setSelectedDrawerId(id)}
@@ -1170,17 +1144,6 @@ export default function TechnicianPayouts() {
             fetchWithdrawalsList();
             refreshSummaries();
           }}
-        />
-      )}
-
-      {/* Direct Admin Payout Modal */}
-      {isSendMoneyOpen && (
-        <SendMoneyModal
-          isOpen={isSendMoneyOpen}
-          onClose={() => setIsSendMoneyOpen(false)}
-          technicians={techniciansList}
-          initialTechnicianId={sendMoneyInitialTechId}
-          onSuccess={handleSendMoneySuccess}
         />
       )}
 

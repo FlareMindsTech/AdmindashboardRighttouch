@@ -30,7 +30,7 @@ export default function TechnicianSearchCombobox({
   technicians = [],
   selectedTechId = "",
   onSelect,
-  placeholder = "Search technician by name or phone...",
+  placeholder = "Search technician by name or phone…",
   allowAll = false,
   allLabel = "All Technicians",
   isDark = false,
@@ -152,7 +152,8 @@ export default function TechnicianSearchCombobox({
           cursor={isDisabled ? "not-allowed" : "pointer"}
           _hover={!isDisabled ? { borderColor: isDark ? "teal.400" : "teal.500" } : {}}
           _focus={{ borderColor: "teal.500", boxShadow: "0 0 0 1px #008080" }}
-          transition="all 0.15s ease-in-out"
+          transitionProperty="border-color, box-shadow"
+          transitionDuration="0.15s"
         >
           <HStack spacing={2} overflow="hidden" flex="1" mr={2}>
             <Icon as={FaUser} color="teal.600" boxSize={3.5} flexShrink={0} />
@@ -218,7 +219,7 @@ export default function TechnicianSearchCombobox({
               </InputLeftElement>
               <Input
                 ref={inputRef}
-                placeholder="Search by name or phone..."
+                placeholder="Search by name or phone…"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 borderRadius="8px"
@@ -266,6 +267,10 @@ export default function TechnicianSearchCombobox({
             >
               {allowAll && !search && (
                 <Flex
+                  as="button"
+                  type="button"
+                  w="100%"
+                  textAlign="left"
                   p={2}
                   mb={1}
                   borderRadius="8px"
@@ -338,6 +343,10 @@ export default function TechnicianSearchCombobox({
                   const isSelected = String(id) === String(selectedTechId);
                   return (
                     <Flex
+                      as="button"
+                      type="button"
+                      w="100%"
+                      textAlign="left"
                       key={id}
                       p={2}
                       mb={1}

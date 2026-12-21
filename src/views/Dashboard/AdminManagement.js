@@ -42,8 +42,15 @@ import {
   TechnicianDetailsDrawer,
   DeleteTechnicianDialog,
   WorkStatusPrerequisitesModal,
-  evaluateWorkStatusEligibility,
 } from "components/AdminManagement";
+import {
+  findMatchingKycRecord,
+  isTechnicianKycApproved,
+  isTechnicianBankApproved,
+  getTechnicianApprovedDistricts,
+  evaluateWorkStatusEligibility,
+  getKycMissingChecklist,
+} from "utils/technicianApprovalUtils";
 import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import {
   FaSearch,
@@ -116,86 +123,7 @@ import { ADMIN_TECHNICIAN_EVENT } from "hooks/useAdminSocket";
 import { useAdminLiveSync } from "hooks/useAdminLiveSync";
 
 import { getErrorMessage } from "errors/normalizeError";
-// High-performance index cache for O(1) KYC record lookups
-const kycIndexCache = new WeakMap();
-
-const getKycIndex = (kycRecords) => {
-  if (!Array.isArray(kycRecords) || kycRecords.length === 0) return null;
-  let index = kycIndexCache.get(kycRecords);
-  if (index) return index;
-
-  const byId = new Map();
-  const byEmail = new Map();
-  const byPhone = new Map();
-
-  for (let i = 0; i < kycRecords.length; i++) {
-    const k = kycRecords[i];
-    if (!k) continue;
-
-    const kTechId = String(
-      k.technicianId?._id ||
-      k.technicianId ||
-      k.technician?._id ||
-      k.technician ||
-      ""
-    );
-    if (kTechId) byId.set(kTechId, k);
-
-    const kUserId = String(
-      k.userId?._id ||
-      k.userId ||
-      k.user?._id ||
-      k.user ||
-      ""
-    );
-    if (kUserId) byId.set(kUserId, k);
-
-    const kRecId = String(k._id || k.id || "");
-    if (kRecId) byId.set(kRecId, k);
-
-    const kEmail = (k.email || k.userId?.email || k.technicianId?.email || "").toLowerCase().trim();
-    if (kEmail) byEmail.set(kEmail, k);
-
-    const kPhone = (k.phone || k.mobileNumber || k.mobile || k.personalDetails?.phone || k.technicianId?.mobileNumber || k.userId?.mobileNumber || "").toString().replace(/\D/g, "");
-    if (kPhone && kPhone.length >= 8) {
-      byPhone.set(kPhone.slice(-10), k);
-    }
-  }
-
-  index = { byId, byEmail, byPhone };
-  kycIndexCache.set(kycRecords, index);
-  return index;
-};
-
-// Find matching KYC record for a technician safely with O(1) indexed lookup
-const findKYCRecord = (admin, kycRecords = []) => {
-  if (!admin) return null;
-  const index = getKycIndex(kycRecords);
-  if (!index) return null;
-
-  const adminId = String(admin._id || admin.id || "");
-  if (adminId && index.byId.has(adminId)) return index.byId.get(adminId);
-
-  const adminUserId = String(
-    admin.userId?._id ||
-    (typeof admin.userId === "string" ? admin.userId : "") ||
-    admin.user?._id ||
-    (typeof admin.user === "string" ? admin.user : "") ||
-    ""
-  );
-  if (adminUserId && index.byId.has(adminUserId)) return index.byId.get(adminUserId);
-
-  const adminEmail = (admin.email || admin.userId?.email || "").toLowerCase().trim();
-  if (adminEmail && index.byEmail.has(adminEmail)) return index.byEmail.get(adminEmail);
-
-  const adminPhone = (admin.mobileNumber || admin.phone || admin.userId?.mobileNumber || admin.userId?.phone || "").toString().replace(/\D/g, "");
-  if (adminPhone && adminPhone.length >= 8) {
-    const p10 = adminPhone.slice(-10);
-    if (index.byPhone.has(p10)) return index.byPhone.get(p10);
-  }
-
-  return null;
-};
+const findKYCRecord = findMatchingKycRecord;
 
 // Helper to resolve technician name safely
 const getTechnicianName = (tech, kycRecords = []) => {
@@ -510,60 +438,6 @@ const getTechnicianSpecialization = (tech) => {
   return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
 };
 
-const getDistrictRefId = (ref) =>
-  String(
-    typeof ref === "object"
-      ? ref?._id || ref?.id || ""
-      : ref || ""
-  );
-
-const getTechnicianApprovedDistricts = (tech, masterDistricts = []) => {
-  if (!tech) return [];
-  // Only explicit admin/owner-approved operational district grants count as
-  // dispatch coverage; registration district/profile metadata is excluded.
-  const explicitDistrictEntries = [
-    ...(Array.isArray(tech.districts) ? tech.districts : []),
-    ...(Array.isArray(tech.serviceDistricts) ? tech.serviceDistricts : []),
-  ].filter((ref) => typeof ref !== "object" || ref?.isEnabled !== false);
-
-  const refs = [
-    ...(Array.isArray(tech.enabledDistrictIds) ? tech.enabledDistrictIds : []),
-    ...(Array.isArray(tech.allowedCityIds) ? tech.allowedCityIds : []),
-    ...explicitDistrictEntries,
-  ];
-  const map = new Map();
-
-  refs.forEach((ref) => {
-    if (!ref) return;
-    const id = getDistrictRefId(ref);
-    if (!id || map.has(id)) return;
-
-    const masterMatch = (masterDistricts || []).find(
-      (district) =>
-        String(district?._id || district?.id || "") === id ||
-        String(district?.name || district?.districtName || district?.city || "").toLowerCase() === id.toLowerCase() ||
-        (typeof ref === "object" &&
-          String(district?.name || district?.districtName || district?.city || "").toLowerCase() ===
-            String(ref?.name || ref?.districtName || ref?.city || "").toLowerCase())
-    );
-
-    const name =
-      (typeof ref === "object" && (ref.name || ref.districtName || ref.city)) ||
-      masterMatch?.name ||
-      masterMatch?.districtName ||
-      masterMatch?.city ||
-      id;
-
-    map.set(id, {
-      id,
-      name: String(name).trim(),
-      city: typeof ref === "object" ? ref.city || masterMatch?.city || "" : masterMatch?.city || "",
-    });
-  });
-
-  return Array.from(map.values());
-};
-
 const getTechnicianApprovedDistrictNames = (tech, masterDistricts = []) =>
   getTechnicianApprovedDistricts(tech, masterDistricts).map((district) => district.name);
 
@@ -644,53 +518,9 @@ const getTechnicianImage = (tech, kycRecords = []) => {
   return "";
 };
 
-const isTechnicianKYCVerified = (admin, kycRecords = []) => {
-  if (!admin) return false;
-  const kycMatch = findKYCRecord(admin, kycRecords);
-  const status = (
-    kycMatch?.status ||
-    kycMatch?.verificationStatus ||
-    admin?.kycStatus ||
-    admin?.kycDetails?.status ||
-    admin?.kyc?.status ||
-    admin?.kyc?.verificationStatus ||
-    ""
-  ).toLowerCase();
+const isTechnicianKYCVerified = isTechnicianKycApproved;
 
-  return (
-    status === "approved" ||
-    status === "verified" ||
-    admin?.kycVerified === true ||
-    admin?.isKycVerified === true ||
-    admin?.kyc?.isVerified === true ||
-    admin?.kycDetails?.verified === true
-  );
-};
-
-const isTechnicianBankVerified = (admin, kycRecords = []) => {
-  if (!admin) return false;
-  const kycMatch = findKYCRecord(admin, kycRecords);
-  const bankStatus = (
-    kycMatch?.bankDetails?.verificationStatus ||
-    kycMatch?.bankDetails?.status ||
-    admin?.bankDetails?.verificationStatus ||
-    admin?.bankDetails?.status ||
-    admin?.bankVerificationStatus ||
-    admin?.kyc?.bankDetails?.status ||
-    ""
-  ).toLowerCase();
-
-  return Boolean(
-    kycMatch?.bankDetails?.verified === true ||
-    kycMatch?.bankVerified === true ||
-    bankStatus === "approved" ||
-    bankStatus === "verified" ||
-    admin?.bankVerified === true ||
-    admin?.isBankVerified === true ||
-    admin?.bankDetails?.verified === true ||
-    admin?.kyc?.bankDetails?.verified === true
-  );
-};
+const isTechnicianBankVerified = isTechnicianBankApproved;
 
 const isNewTechnician = (admin) => {
   if (!admin) return false;
@@ -1059,100 +889,197 @@ function AdminManagement() {
     }
   }, [authInitialized, authUser, userRole, toast, navigate]);
 
-  // 2. Fetch Technicians and KYC Data (CRUD page: force fresh reads via
-  // shared thunks; parsing/sorting/guards below are unchanged)
-  const fetchData = async (quiet = false) => {
-    if (!currentUser) return;
-    const isQuiet = quiet === true;
-    if (!isQuiet) {
-      setLoading(true);
-      setTableLoading(true);
-    }
-    setError("");
-    try {
-      const [adminsResult, kycResult, distResult] = await Promise.allSettled([
-        dispatch(fetchTechnicians({ force: true })).unwrap().then((r) => r.list),
-        dispatch(fetchKYCRecords({ force: true })).unwrap().then((r) => r.list),
-        getAllDistricts(),
-      ]);
+  const masterDistrictsRef = useRef([]);
+  masterDistrictsRef.current = masterDistricts;
 
-      if (!isMountedRef.current) return;
+  const getApprovedDistrictsForTech = useCallback(
+    (tech) => getTechnicianApprovedDistricts(tech, masterDistricts),
+    [masterDistricts]
+  );
 
-      // The technician list is the page's main data: if it failed, show the error
-      // state with Retry instead of an empty "no match" table.
-      if (adminsResult.status === "rejected") {
-        throw adminsResult.reason;
-      }
+  const upsertTechnicianRecord = useCallback((techId, updaterOrFresh) => {
+    if (!techId || !isMountedRef.current) return;
+    const applyPatch = (item) => {
+      if (!item || String(item._id) !== String(techId)) return item;
+      return typeof updaterOrFresh === "function"
+        ? updaterOrFresh(item)
+        : { ...item, ...updaterOrFresh };
+    };
+    setAdminData((prev) => prev.map(applyPatch));
+    setSelectedTechnician((prev) => (prev ? applyPatch(prev) : prev));
+    setWorkStatusPrereqTech((prev) => (prev ? applyPatch(prev) : prev));
+  }, []);
 
-      const adminsResponse = adminsResult.status === "fulfilled" ? adminsResult.value : {};
-      const kycResponse = kycResult.status === "fulfilled" ? kycResult.value : {};
-      const distResponse = distResult.status === "fulfilled" ? distResult.value : {};
-
-      const admins =
-        adminsResponse.result ||
-        adminsResponse.data?.admins ||
-        adminsResponse.data ||
-        adminsResponse?.admins ||
-        adminsResponse ||
-        [];
-      const kycRecords = kycResponse.result || kycResponse.data || kycResponse || [];
-      const distList = distResponse.result || distResponse.data || distResponse.districts || (Array.isArray(distResponse) ? distResponse : []);
-
-      if (Array.isArray(distList) && isMountedRef.current) {
-        if (isOwner) {
-          setMasterDistricts(distList);
-        } else {
-          const allowed = new Set(assignedDistrictIds.map(String));
-          setMasterDistricts(
-            allowed.size > 0
-              ? distList.filter((d) => allowed.has(String(d._id || d.id)))
-              : []
-          );
+  const upsertKycRecord = useCallback((techId, kycPatch) => {
+    if (!kycPatch || typeof kycPatch !== "object" || !isMountedRef.current) return;
+    setAllKycRecords((prev) => {
+      const list = Array.isArray(prev) ? prev : [];
+      const patchId = String(kycPatch._id || "");
+      const targetTechId = String(
+        techId || kycPatch.technicianId?._id || kycPatch.technicianId || ""
+      );
+      let matched = false;
+      const next = list.map((rec) => {
+        const recTechId = String(rec?.technicianId?._id || rec?.technicianId || "");
+        if (
+          (patchId && String(rec?._id || "") === patchId) ||
+          (targetTechId && recTechId === targetTechId)
+        ) {
+          matched = true;
+          return { ...rec, ...kycPatch };
         }
+        return rec;
+      });
+      return matched ? next : [kycPatch, ...next];
+    });
+  }, []);
+
+  // Surgical single-technician refresh: updates UI immediately and fetches only 1 technician record
+  // instead of re-downloading all paginated technicians, KYC records, and 200 districts.
+  const syncSingleTechnician = useCallback(
+    async (techId, { optimisticPatch, kycPatch } = {}) => {
+      if (!techId || !isMountedRef.current) return;
+      if (optimisticPatch) {
+        upsertTechnicianRecord(techId, optimisticPatch);
       }
-      if (Array.isArray(kycRecords) && isMountedRef.current) {
-        setAllKycRecords(kycRecords);
+      if (kycPatch) {
+        upsertKycRecord(techId, kycPatch);
       }
-      if (Array.isArray(admins) && isMountedRef.current) {
-        const sortedAdmins = [...admins].sort(
-          (a, b) => new Date(b.createdAt || b._id) - new Date(a.createdAt || a._id)
-        );
-        setAdminData(sortedAdmins);
+      try {
+        const { data, error: singleErr } = await getTechnicianById(techId);
+        if (!isMountedRef.current) return;
+        if (!singleErr && data) {
+          const freshTech = data?.result || data?.data || data;
+          if (freshTech && freshTech._id) {
+            upsertTechnicianRecord(techId, freshTech);
+          }
+        }
+      } catch (_err) {
+        // Optimistic state remains intact; ignore silent single-row sync errors.
       }
-      if (isMountedRef.current) {
-        setDataLoaded(true);
-      }
-    } catch (err) {
-      if (!isMountedRef.current) return;
-      console.error("Error fetching data:", err);
-      const rawMessage = err?.response?.data?.message || err?.message || "";
-      const errorMessage = getErrorMessage(err, "Could not load the technician list. Please try again.");
+    },
+    [upsertTechnicianRecord, upsertKycRecord]
+  );
+
+  // 2. Fetch Technicians and KYC Data (CRUD page: force fresh reads via shared thunks)
+  const fetchData = useCallback(
+    async (quietOrOpts = false) => {
+      if (!currentUser) return;
       if (
-        err?.status === 401 ||
-        err?.response?.status === 401 ||
-        rawMessage.includes("token not found") ||
-        rawMessage.includes("Session expired") ||
-        rawMessage.includes("401")
+        quietOrOpts &&
+        typeof quietOrOpts === "object" &&
+        quietOrOpts.technicianId
       ) {
-        toast({
-          title: "Session Expired",
-          description: "Please log in again.",
-          status: "error",
-          duration: 3000,
-          isClosable: true,
-        });
-        clearAuth();
-        navigate("/auth/signin");
+        await syncSingleTechnician(quietOrOpts.technicianId, quietOrOpts);
         return;
       }
-      setError(errorMessage);
-    } finally {
-      if (isMountedRef.current) {
-        setLoading(false);
-        setTableLoading(false);
+
+      const opts = typeof quietOrOpts === "object" && quietOrOpts !== null ? quietOrOpts : {};
+      const isQuiet = quietOrOpts === true || opts.quiet === true;
+      const shouldFetchDistricts =
+        opts.includeDistricts === true || !isQuiet || masterDistrictsRef.current.length === 0;
+
+      if (!isQuiet) {
+        setLoading(true);
+        setTableLoading(true);
       }
-    }
-  };
+      setError("");
+      try {
+        const [adminsResult, kycResult, distResult] = await Promise.allSettled([
+          dispatch(fetchTechnicians({ force: true })).unwrap().then((r) => r.list),
+          dispatch(fetchKYCRecords({ force: true })).unwrap().then((r) => r.list),
+          shouldFetchDistricts
+            ? getAllDistricts()
+            : Promise.resolve({ result: masterDistrictsRef.current }),
+        ]);
+
+        if (!isMountedRef.current) return;
+
+        // The technician list is the page's main data: if it failed, show the error
+        // state with Retry instead of an empty "no match" table.
+        if (adminsResult.status === "rejected") {
+          throw adminsResult.reason;
+        }
+
+        const adminsResponse = adminsResult.status === "fulfilled" ? adminsResult.value : {};
+        const kycResponse = kycResult.status === "fulfilled" ? kycResult.value : {};
+        const distResponse = distResult.status === "fulfilled" ? distResult.value : {};
+
+        const admins =
+          adminsResponse.result ||
+          adminsResponse.data?.admins ||
+          adminsResponse.data ||
+          adminsResponse?.admins ||
+          adminsResponse ||
+          [];
+        const kycRecords = kycResponse.result || kycResponse.data || kycResponse || [];
+        const distList = distResponse.result || distResponse.data || distResponse.districts || (Array.isArray(distResponse) ? distResponse : []);
+
+        if (shouldFetchDistricts && Array.isArray(distList) && isMountedRef.current) {
+          if (isOwner) {
+            setMasterDistricts(distList);
+          } else {
+            const allowed = new Set(assignedDistrictIds.map(String));
+            setMasterDistricts(
+              allowed.size > 0
+                ? distList.filter((d) => allowed.has(String(d._id || d.id)))
+                : []
+            );
+          }
+        }
+        if (Array.isArray(kycRecords) && isMountedRef.current) {
+          setAllKycRecords(kycRecords);
+        }
+        if (Array.isArray(admins) && isMountedRef.current) {
+          const sortedAdmins = [...admins].sort(
+            (a, b) => new Date(b.createdAt || b._id) - new Date(a.createdAt || a._id)
+          );
+          setAdminData(sortedAdmins);
+          setSelectedTechnician((prev) => {
+            if (!prev?._id) return prev;
+            return sortedAdmins.find((a) => a._id === prev._id) || prev;
+          });
+          setWorkStatusPrereqTech((prev) => {
+            if (!prev?._id) return prev;
+            return sortedAdmins.find((a) => a._id === prev._id) || prev;
+          });
+        }
+        if (isMountedRef.current) {
+          setDataLoaded(true);
+        }
+      } catch (err) {
+        if (!isMountedRef.current) return;
+        console.error("Error fetching data:", err);
+        const rawMessage = err?.response?.data?.message || err?.message || "";
+        const errorMessage = getErrorMessage(err, "Could not load the technician list. Please try again.");
+        if (
+          err?.status === 401 ||
+          err?.response?.status === 401 ||
+          rawMessage.includes("token not found") ||
+          rawMessage.includes("Session expired") ||
+          rawMessage.includes("401")
+        ) {
+          toast({
+            title: "Session Expired",
+            description: "Please log in again.",
+            status: "error",
+            duration: 3000,
+            isClosable: true,
+          });
+          clearAuth();
+          navigate("/auth/signin");
+          return;
+        }
+        setError(errorMessage);
+      } finally {
+        if (isMountedRef.current) {
+          setLoading(false);
+          setTableLoading(false);
+        }
+      }
+    },
+    [currentUser, dispatch, isOwner, assignedDistrictIds, syncSingleTechnician, toast, navigate]
+  );
 
   useEffect(() => {
     if (currentUser) {
@@ -1413,7 +1340,6 @@ function AdminManagement() {
   const handleToggleTraining = async (tech, nextStatus) => {
     const targetStatus = typeof nextStatus === "boolean" ? nextStatus : !tech.trainingCompleted;
     try {
-      setLoading(true);
       setPrereqCompletingTraining(true);
       await dispatch(setTrainingStatus({ id: tech._id, completed: targetStatus })).unwrap();
       toast({
@@ -1423,27 +1349,12 @@ function AdminManagement() {
         duration: 3000,
         isClosable: true,
       });
-      await fetchData();
-      if (selectedTechnician && selectedTechnician._id === tech._id) {
-        setSelectedTechnician((prev) => ({ ...prev, trainingCompleted: targetStatus }));
-      }
-      if (workStatusPrereqTech && workStatusPrereqTech._id === tech._id) {
-        const updatedTech = { ...workStatusPrereqTech, trainingCompleted: targetStatus };
-        setWorkStatusPrereqTech(updatedTech);
-        const updatedEval = evaluateWorkStatusEligibility(
-          updatedTech,
-          allKycRecords,
-          masterDistricts,
-          isTechnicianKYCVerified,
-          isTechnicianBankVerified,
-          getTechnicianApprovedDistricts
-        );
-        setWorkStatusPrereqEvaluation(updatedEval);
-      }
+      await syncSingleTechnician(tech._id, {
+        optimisticPatch: { trainingCompleted: targetStatus },
+      });
     } catch (err) {
-      toast.error(err, { title: "Training Update Error", description: "Failed to update training status.", duration: 3000, isClosable: true });
+      toast.error(err, { title: "Training Update Error", duration: 3500, isClosable: true });
     } finally {
-      setLoading(false);
       setPrereqCompletingTraining(false);
     }
   };
@@ -1469,35 +1380,34 @@ function AdminManagement() {
           title: "District Assignment Failed",
           description: error,
           status: "error",
-          duration: 3500,
+          duration: 4000,
           isClosable: true,
         });
         return;
       }
       const updatedAllowed = data?.allowedDistricts || data?.result?.allowedDistricts;
       const updatedEnabledIds = data?.enabledDistrictIds || data?.result?.enabledDistrictIds;
+      const zoneWarning = data?.warning || data?.result?.warning;
       toast({
-        title: "District Access Granted",
-        description: "Operational district coverage has been assigned.",
-        status: "success",
-        duration: 3000,
+        title: zoneWarning ? "District Assigned (Needs Active Zone)" : "District Access Granted",
+        description:
+          zoneWarning ||
+          "Operational district coverage has been assigned.",
+        status: zoneWarning ? "warning" : "success",
+        duration: zoneWarning ? 5000 : 3000,
         isClosable: true,
       });
-      if (updatedAllowed || updatedEnabledIds) {
-        const patchTech = (prev) =>
-          prev && prev._id === tech._id
+      await syncSingleTechnician(tech._id, {
+        optimisticPatch:
+          updatedAllowed || updatedEnabledIds
             ? {
-                ...prev,
                 ...(updatedAllowed ? { allowedDistricts: updatedAllowed, districts: updatedAllowed } : {}),
                 ...(updatedEnabledIds ? { enabledDistrictIds: updatedEnabledIds } : {}),
               }
-            : prev;
-        setSelectedTechnician(patchTech);
-        setWorkStatusPrereqTech(patchTech);
-      }
-      await fetchData(true);
+            : null,
+      });
     } catch (err) {
-      toast.error(err, { title: "District Assignment Error", duration: 3000, isClosable: true });
+      toast.error(err, { title: "District Assignment Error", duration: 3500, isClosable: true });
     } finally {
       setPrereqAssigningDistrict(false);
     }
@@ -1509,10 +1419,7 @@ function AdminManagement() {
     const updatedEval = evaluateWorkStatusEligibility(
       workStatusPrereqTech,
       allKycRecords,
-      masterDistricts,
-      isTechnicianKYCVerified,
-      isTechnicianBankVerified,
-      getTechnicianApprovedDistricts
+      masterDistricts
     );
     setWorkStatusPrereqEvaluation(updatedEval);
   }, [isWorkStatusPrereqModalOpen, workStatusPrereqTech, allKycRecords, masterDistricts]);
@@ -1540,10 +1447,7 @@ function AdminManagement() {
       const evaluation = evaluateWorkStatusEligibility(
         tech,
         allKycRecords,
-        masterDistricts,
-        isTechnicianKYCVerified,
-        isTechnicianBankVerified,
-        getTechnicianApprovedDistricts
+        masterDistricts
       );
       if (!evaluation.isEligible) {
         setWorkStatusPrereqTech(tech);
@@ -1554,7 +1458,6 @@ function AdminManagement() {
     }
 
     try {
-      setLoading(true);
       if (workStatus === "approved") {
         setPrereqApprovingWorkStatus(true);
       }
@@ -1572,17 +1475,35 @@ function AdminManagement() {
         duration: 3000,
         isClosable: true,
       });
-      await fetchData();
-      if (selectedTechnician && selectedTechnician._id === tech._id) {
-        setSelectedTechnician((prev) => ({ ...prev, workStatus: workStatus, status: workStatus === "approved" ? "Active" : "Inactive" }));
-      }
+      await syncSingleTechnician(tech._id, {
+        optimisticPatch: {
+          workStatus,
+          status: workStatus === "approved" ? "Active" : "Inactive",
+        },
+      });
       if (isWorkStatusPrereqModalOpen) {
         setIsWorkStatusPrereqModalOpen(false);
       }
     } catch (err) {
-      toast.error(err, { title: "Status Update Error", description: "Failed to update work status.", duration: 3000, isClosable: true });
+      const errCode = err?.code || "";
+      const prereqCodes = new Set([
+        "TRAINING_REQUIRED",
+        "KYC_NOT_APPROVED",
+        "BANK_NOT_APPROVED",
+        "COVERAGE_REQUIRED",
+      ]);
+      toast.error(err, { title: "Cannot Update Work Status", duration: 4500, isClosable: true });
+      if (prereqCodes.has(errCode) || err?.gate) {
+        const refreshedEval = evaluateWorkStatusEligibility(
+          tech,
+          allKycRecords,
+          masterDistricts
+        );
+        setWorkStatusPrereqTech(tech);
+        setWorkStatusPrereqEvaluation(refreshedEval);
+        setIsWorkStatusPrereqModalOpen(true);
+      }
     } finally {
-      setLoading(false);
       setPrereqApprovingWorkStatus(false);
     }
   };
@@ -1654,18 +1575,17 @@ function AdminManagement() {
     }
 
     if (status === "approved") {
-      let rec = Array.isArray(kycData)
+      const rec = Array.isArray(kycData)
         ? kycData.find((d) => (d.technicianId?._id || d.technicianId) === selectedTechForKYC?._id) || kycData[0]
         : kycData;
-      const docs = rec?.documents || {};
-      const hasDocs = Boolean(docs.aadhaarUrl || docs.panUrl || docs.dlUrl || docs.idUrl || docs.profileUrl);
+      const checklist = getKycMissingChecklist(rec, selectedTechForKYC);
 
-      if (!hasDocs) {
+      if (!checklist.isCompleteForApproval) {
         return toast({
           title: "Cannot Approve KYC",
-          description: "Missing required identity documents. Technician must upload Aadhaar, PAN, or Driving License before approval.",
+          description: `Missing required items: ${checklist.missingFields.join(", ")}. Complete these before approving.`,
           status: "warning",
-          duration: 4000,
+          duration: 5000,
           isClosable: true,
         });
       }
@@ -2956,7 +2876,7 @@ function AdminManagement() {
         getTechnicianPhone={getTechnicianPhone}
         getTechnicianEmail={getTechnicianEmail}
         getTechnicianDistrict={getTechnicianDistrict}
-        getTechnicianApprovedDistricts={(tech) => getTechnicianApprovedDistricts(tech, masterDistricts)}
+        getTechnicianApprovedDistricts={getApprovedDistrictsForTech}
         getTechnicianAddress={getTechnicianAddress}
         getTechnicianSpecialization={getTechnicianSpecialization}
         getImageUrl={getImageUrl}

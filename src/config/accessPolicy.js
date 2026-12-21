@@ -56,9 +56,9 @@ export const ADMIN_PERMISSION_MODULES = Object.freeze([
       },
       {
         key: "verify_kyc",
-        label: "Verify KYC, Bank & GSTIN",
+        label: "Verify KYC & GSTIN",
         description:
-          "Approve, reject, or update technician KYC, bank, and GSTIN details.",
+          "Approve, reject, or update technician KYC documents and GSTIN details (Bank verification is Owner-only).",
       },
       {
         key: "manage_training",

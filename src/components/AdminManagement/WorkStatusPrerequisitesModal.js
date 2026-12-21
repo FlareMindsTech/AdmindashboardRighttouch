@@ -33,98 +33,12 @@ import {
   FaPhoneAlt,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
+import {
+  evaluateWorkStatusEligibility,
+  getAvailableAssignableDistricts,
+} from "utils/technicianApprovalUtils";
 
-/**
- * Evaluates whether a technician meets all four required prerequisites
- * before their Work Status can be set to "Approved".
- */
-export const evaluateWorkStatusEligibility = (
-  tech,
-  allKycRecords = [],
-  masterDistricts = [],
-  isTechnicianKYCVerifiedFn,
-  isTechnicianBankVerifiedFn,
-  getTechnicianApprovedDistrictsFn
-) => {
-  if (!tech) {
-    return {
-      isEligible: false,
-      completedCount: 0,
-      totalCount: 4,
-      missingGates: ["training", "kyc", "bank", "coverage"],
-      gates: {
-        training: { passed: false, label: "Training Completion", note: "Pending" },
-        kyc: { passed: false, label: "Identity & KYC Verification", note: "Pending" },
-        bank: { passed: false, label: "Bank & Payout Verification", note: "Pending" },
-        coverage: { passed: false, label: "Operational District Coverage", note: "Pending" },
-      },
-      approvedDistricts: [],
-    };
-  }
-
-  const isGate1Complete = Boolean(tech.trainingCompleted);
-
-  const isGate2Complete = isTechnicianKYCVerifiedFn
-    ? isTechnicianKYCVerifiedFn(tech, allKycRecords)
-    : false;
-
-  const isGate3Complete = isTechnicianBankVerifiedFn
-    ? isTechnicianBankVerifiedFn(tech, allKycRecords)
-    : false;
-
-  const approvedDistricts = getTechnicianApprovedDistrictsFn
-    ? getTechnicianApprovedDistrictsFn(tech, masterDistricts)
-    : [];
-  const hasDistrictCoverage = approvedDistricts.length > 0;
-
-  const gateStates = [
-    ["training", isGate1Complete],
-    ["kyc", isGate2Complete],
-    ["bank", isGate3Complete],
-    ["coverage", hasDistrictCoverage],
-  ];
-  const missingGates = gateStates.filter(([, passed]) => !passed).map(([key]) => key);
-  const completedCount = 4 - missingGates.length;
-  const isEligible = completedCount === 4;
-
-  return {
-    isEligible,
-    completedCount,
-    totalCount: 4,
-    missingGates,
-    gates: {
-      training: {
-        passed: isGate1Complete,
-        label: "Gate 1: Training Completion",
-        note: isGate1Complete
-          ? "Training verified and completed"
-          : "Required training must be completed before activation",
-      },
-      kyc: {
-        passed: isGate2Complete,
-        label: "Gate 2: Identity & KYC Documents",
-        note: isGate2Complete
-          ? "Government identity (Aadhaar / PAN) verified"
-          : "Aadhaar and PAN verification pending review",
-      },
-      bank: {
-        passed: isGate3Complete,
-        label: "Gate 3: Bank Account & Payouts",
-        note: isGate3Complete
-          ? "Bank account verified for settlement payouts"
-          : "Bank account details pending verification",
-      },
-      coverage: {
-        passed: hasDistrictCoverage,
-        label: "Gate 4: Operational District Coverage",
-        note: hasDistrictCoverage
-          ? `${approvedDistricts.length} operational district(s) actively assigned`
-          : "At least one operational district must be assigned",
-      },
-    },
-    approvedDistricts,
-  };
-};
+export { evaluateWorkStatusEligibility };
 
 const WorkStatusPrerequisitesModal = ({
   isOpen,
@@ -151,29 +65,26 @@ const WorkStatusPrerequisitesModal = ({
   const navigate = useNavigate();
   const [selectedDistrictId, setSelectedDistrictId] = useState("");
 
-  const availableDistricts = useMemo(() => {
-    const list = Array.isArray(masterDistricts) ? masterDistricts : [];
-    const approvedIds = new Set(
-      (evaluation?.approvedDistricts || []).map((d) => String(d.id || d._id || ""))
-    );
-    return list
-      .filter((d) => {
-        const id = String(d?._id || d?.id || "");
-        return id && !approvedIds.has(id);
-      })
-      .sort((a, b) =>
-        String(a?.name || a?.districtName || "").localeCompare(
-          String(b?.name || b?.districtName || "")
-        )
-      );
-  }, [masterDistricts, evaluation?.approvedDistricts]);
+  const availableDistricts = useMemo(
+    () =>
+      getAvailableAssignableDistricts(
+        evaluation?.assignedDistricts || evaluation?.approvedDistricts || [],
+        masterDistricts
+      ),
+    [masterDistricts, evaluation?.assignedDistricts, evaluation?.approvedDistricts]
+  );
+
+  const assignableDistricts = useMemo(
+    () => availableDistricts.filter((d) => d.isOperational),
+    [availableDistricts]
+  );
 
   useEffect(() => {
     if (!isOpen) {
       setSelectedDistrictId("");
       return;
     }
-    if (availableDistricts.length === 0) {
+    if (assignableDistricts.length === 0) {
       setSelectedDistrictId("");
       return;
     }
@@ -186,7 +97,7 @@ const WorkStatusPrerequisitesModal = ({
     )
       .trim()
       .toLowerCase();
-    const matched = availableDistricts.find((d) => {
+    const matched = assignableDistricts.find((d) => {
       const id = String(d?._id || d?.id || "");
       const name = String(d?.name || d?.districtName || d?.city || "")
         .trim()
@@ -194,12 +105,12 @@ const WorkStatusPrerequisitesModal = ({
       return (regName && (name === regName || id === regName)) || String(technician?.districtId || "") === id;
     });
     setSelectedDistrictId((prev) => {
-      if (prev && availableDistricts.some((d) => String(d?._id || d?.id) === prev)) {
+      if (prev && assignableDistricts.some((d) => String(d?._id || d?.id) === prev)) {
         return prev;
       }
-      return String(matched?._id || matched?.id || availableDistricts[0]?._id || availableDistricts[0]?.id || "");
+      return String(matched?._id || matched?.id || assignableDistricts[0]?._id || assignableDistricts[0]?.id || "");
     });
-  }, [isOpen, availableDistricts, technician]);
+  }, [isOpen, assignableDistricts, technician]);
 
   if (!technician || !evaluation) return null;
 
@@ -736,6 +647,16 @@ const WorkStatusPrerequisitesModal = ({
                     <Text fontSize="2xs" color="gray.500" mt={0.5}>
                       {gates.coverage.note}
                     </Text>
+                    {!gates.coverage.passed && Array.isArray(evaluation?.blockedDistricts) && evaluation.blockedDistricts.length > 0 && (
+                      <Text fontSize="3xs" color="orange.600" mt={1}>
+                        Assigned but blocked:{" "}
+                        {evaluation.blockedDistricts
+                          .map((d) =>
+                            `${d.name} (${!d.isActive ? "Inactive" : !d.isJobEnabled ? "Jobs Disabled" : "0 Active Zones"})`
+                          )
+                          .join(", ")}
+                      </Text>
+                    )}
                   </Box>
                 </HStack>
 
@@ -761,40 +682,65 @@ const WorkStatusPrerequisitesModal = ({
               </Flex>
 
               {!gates.coverage.passed && canManageDistrictCoverage && onAssignDistrict && availableDistricts.length > 0 && (
-                <HStack spacing={2} mt={3} pt={2.5} borderTop="1px dashed" borderColor="gray.200">
-                  <Select
-                    size="xs"
-                    borderRadius="8px"
-                    bg="gray.50"
-                    value={selectedDistrictId}
-                    onChange={(e) => setSelectedDistrictId(e.target.value)}
-                    aria-label="Select district to grant"
-                    flex="1"
-                  >
-                    {availableDistricts.map((d) => {
-                      const dId = String(d._id || d.id);
-                      const dName = d.name || d.districtName || d.city || dId;
-                      return (
-                        <option key={dId} value={dId}>
-                          {dName}
-                        </option>
-                      );
-                    })}
-                  </Select>
-                  <Button
-                    size="xs"
-                    colorScheme="teal"
-                    borderRadius="8px"
-                    px={3}
-                    flexShrink={0}
-                    isDisabled={!selectedDistrictId}
-                    isLoading={isAssigningDistrict}
-                    loadingText="Granting"
-                    onClick={() => onAssignDistrict(selectedDistrictId)}
-                  >
-                    Grant District
-                  </Button>
-                </HStack>
+                <Box mt={3} pt={2.5} borderTop="1px dashed" borderColor="gray.200">
+                  <HStack spacing={2}>
+                    <Select
+                      size="xs"
+                      borderRadius="8px"
+                      bg="gray.50"
+                      value={selectedDistrictId}
+                      onChange={(e) => setSelectedDistrictId(e.target.value)}
+                      aria-label="Select district to grant"
+                      flex="1"
+                    >
+                      {assignableDistricts.length === 0 && (
+                        <option value="">No active districts with active zones available</option>
+                      )}
+                      {availableDistricts.map((d) => {
+                        const dId = String(d._id || d.id);
+                        const dName = d.name || d.districtName || d.city || dId;
+                        const statusSuffix = !d.isActive
+                          ? " (Inactive)"
+                          : !d.isJobEnabled
+                          ? " (Jobs Disabled)"
+                          : !d.hasActiveZone
+                          ? " (0 Active Zones)"
+                          : typeof d.activeZonesCount === "number"
+                          ? ` (${d.activeZonesCount} zone${d.activeZonesCount === 1 ? "" : "s"})`
+                          : "";
+                        return (
+                          <option key={dId} value={dId} disabled={!d.isOperational}>
+                            {dName}
+                            {statusSuffix}
+                          </option>
+                        );
+                      })}
+                    </Select>
+                    <Button
+                      size="xs"
+                      colorScheme="teal"
+                      borderRadius="8px"
+                      px={3}
+                      flexShrink={0}
+                      isDisabled={!selectedDistrictId}
+                      isLoading={isAssigningDistrict}
+                      loadingText="Granting"
+                      onClick={() => onAssignDistrict(selectedDistrictId)}
+                    >
+                      Grant District
+                    </Button>
+                  </HStack>
+                  {assignableDistricts.length === 0 && (
+                    <Flex justify="space-between" align="center" mt={2} gap={2}>
+                      <Text fontSize="3xs" color="orange.600">
+                        Districts need jobs enabled and at least 1 active zone before activation.
+                      </Text>
+                      <Button size="xs" variant="link" colorScheme="teal" onClick={handleNavigateToCityZones}>
+                        Configure Zones
+                      </Button>
+                    </Flex>
+                  )}
+                </Box>
               )}
             </Box>
           </VStack>
@@ -866,4 +812,4 @@ const WorkStatusPrerequisitesModal = ({
   );
 };
 
-export default WorkStatusPrerequisitesModal;
+export default React.memo(WorkStatusPrerequisitesModal);

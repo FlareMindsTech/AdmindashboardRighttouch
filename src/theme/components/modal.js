@@ -43,12 +43,32 @@ export const modalStyles = {
     Drawer: {
       baseStyle: {
         overlay: {
-          bg: "blackAlpha.600",
+          bg: "blackAlpha.500",
           backdropFilter: "none",
+          willChange: "opacity",
+        },
+        dialogContainer: {
+          overscrollBehavior: "contain",
         },
         dialog: {
           willChange: "transform",
+          transform: "translateZ(0)",
+          backfaceVisibility: "hidden",
+          contain: "layout style",
+          boxShadow: "-8px 0 32px rgba(15, 23, 42, 0.14)",
+          transitionProperty: "transform",
+          transitionDuration: "0.22s",
           transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)",
+          overscrollBehavior: "contain",
+          "@media (prefers-reduced-motion: reduce)": {
+            transitionDuration: "0.01ms",
+          },
+        },
+        body: {
+          overscrollBehavior: "contain",
+          sx: {
+            WebkitOverflowScrolling: "touch",
+          },
         },
       },
     },

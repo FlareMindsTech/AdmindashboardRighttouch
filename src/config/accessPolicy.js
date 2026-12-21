@@ -601,6 +601,11 @@ export const canAccessRoute = (userOrRole, route) => {
     return false;
   }
 
+  // Enforce OWNER_ONLY_PATHS before moduleKey permissions so non-Owner Admins cannot bypass.
+  if (isOwnerOnlyPath(route.path)) {
+    return false;
+  }
+
   if (route.moduleKey) {
     return hasActionPermission(
       userOrRole,

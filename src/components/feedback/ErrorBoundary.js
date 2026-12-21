@@ -229,9 +229,9 @@ function ErrorFallback({ error, isChunkError: chunkError, onReload, onDashboard 
 
   const handleHardRefresh = () => {
     try {
-      if (window.sessionStorage) window.sessionStorage.clear();
-      if (window.localStorage) {
-        // clear temporary session tokens/cache if needed
+      // Do not wipe sessionStorage auth tokens on a UI retry reload.
+      if (window.sessionStorage) {
+        window.sessionStorage.removeItem("rt_return_to");
       }
     } catch {}
     window.location.reload();

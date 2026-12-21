@@ -526,7 +526,6 @@ export default function OwnerProfile() {
         fname: updatedData.name || ownerData.name,
         lname: updatedData.lname || ownerData.lname || "",
         email: updatedData.email || ownerData.email,
-        role: updatedData.role || ownerData.role,
       };
 
       const res = await updateMyProfile(profilePayload);

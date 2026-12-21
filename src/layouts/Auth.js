@@ -11,11 +11,11 @@ import routes from "routes.js";
 export default function Pages(props) {
   const { ...rest } = props;
   // ref for the wrapper div
-  const wrapper = React.createRef();
+  const wrapper = React.useRef(null);
   React.useEffect(() => {
     document.body.style.overflow = "unset";
     return function cleanup() {};
-  });
+  }, []);
 
   const getActiveRoute = (routes) => {
     let activeRoute = "Default Brand Text";

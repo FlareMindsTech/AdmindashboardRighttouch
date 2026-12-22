@@ -27,6 +27,10 @@ export const removeTechnicianDistrictPermission = async (technicianId, districtI
 
 /* ================= TECHNICIAN CITY ZONE PERMISSIONS ================= */
 
+// Instant-job service radius (km, 1–100) for one technician.
+export const updateTechnicianServiceRadius = (technicianId, serviceRadiusKm) =>
+  handle(apiClient.patch(`/admin/technicians/${technicianId}/service-radius`, { serviceRadiusKm }));
+
 export const getTechnicianZonePermissions = (technicianId) =>
   handle(apiClient.get(`/admin/technicians/${technicianId}/city-zones`));
 

@@ -75,6 +75,7 @@ import { getTechnicianWalletOverview, freezeTechnicianPayout } from "api/wallet"
 import {
   addTechnicianDistrictPermission,
   removeTechnicianDistrictPermission,
+  updateTechnicianServiceRadius,
 } from "api/technicianDistricts";
 import { MdOutlinePending, MdOutlineVerifiedUser, MdOutlineAccountBalance } from "react-icons/md";
 import { useAppDispatch, useAppSelector } from "store/hooks";
@@ -282,6 +283,12 @@ function TechnicianDetailsDrawer({
   const [savingBankEdit, setSavingBankEdit] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [districtActionLoading, setDistrictActionLoading] = useState(false);
+  const [radiusInput, setRadiusInput] = useState("");
+  const [radiusSaving, setRadiusSaving] = useState(false);
+  const currentRadiusKm = Number(selectedTechnician?.serviceRadiusKm) || 10;
+  useEffect(() => {
+    setRadiusInput(String(Number(selectedTechnician?.serviceRadiusKm) || 10));
+  }, [selectedTechnician?._id, selectedTechnician?.serviceRadiusKm]);
   const [selectedDistrictId, setSelectedDistrictId] = useState("");
   const [showSuspendBox, setShowSuspendBox] = useState(false);
   const [suspendReason, setSuspendReason] = useState("");
@@ -575,6 +582,32 @@ function TechnicianDetailsDrawer({
   // masked values and cannot edit or approve bank data.
   const canViewFullBank = Boolean(isOwner);
   const canReviewBank = Boolean(isOwner);
+
+  // --- Instant-job service radius ---
+  const handleSaveRadius = async () => {
+    const km = Number(radiusInput);
+    if (!Number.isFinite(km) || km < 1 || km > 100) {
+      toast({ title: "Invalid radius", description: "Enter a radius between 1 and 100 km.", status: "warning", duration: 3000, isClosable: true });
+      return;
+    }
+    if (!allowManageDistrictCoverage) {
+      toast({ title: "Permission required", description: "You do not have permission to change coverage.", status: "warning", duration: 3000, isClosable: true });
+      return;
+    }
+    try {
+      setRadiusSaving(true);
+      const { data, error } = await updateTechnicianServiceRadius(selectedTechnician._id, km);
+      if (error) throw new Error(error);
+      const savedKm = Number(data?.result?.serviceRadiusKm) || km;
+      toast({ title: "Service radius updated", description: `Instant jobs within ${savedKm} km will now be offered.`, status: "success", duration: 3000, isClosable: true });
+      if (setSelectedTechnician) setSelectedTechnician({ ...selectedTechnician, serviceRadiusKm: savedKm });
+      await onDataChanged?.({ technicianId: selectedTechnician._id, optimisticPatch: { serviceRadiusKm: savedKm } });
+    } catch (err) {
+      toast({ title: "Could not update radius", description: err?.message || String(err), status: "error", duration: 3500, isClosable: true });
+    } finally {
+      setRadiusSaving(false);
+    }
+  };
 
   // --- Inline Gate 4 District Coverage Handlers ---
   const handleGrantDistrictAction = async (districtIdToGrant) => {
@@ -1964,6 +1997,41 @@ function TechnicianDetailsDrawer({
                             )}
                             <Text fontSize="2xs" color="gray.500" mt={2}>
                               Coverage districts authorize dispatch assignment in the booking scheduler.
+                            </Text>
+                          </Box>
+
+                          <Box pt={2} borderTop="1px dashed" borderColor="gray.100">
+                            <Text color="gray.600" fontWeight="medium" mb={1}>
+                              Instant Job Radius:
+                            </Text>
+                            <HStack spacing={2}>
+                              <Input
+                                size="sm"
+                                type="number"
+                                min={1}
+                                max={100}
+                                step={1}
+                                w="90px"
+                                value={radiusInput}
+                                onChange={(e) => setRadiusInput(e.target.value)}
+                                isDisabled={!allowManageDistrictCoverage || radiusSaving}
+                                aria-label="Instant job radius in km"
+                              />
+                              <Text color="gray.600">km</Text>
+                              {allowManageDistrictCoverage && (
+                                <Button
+                                  size="xs"
+                                  colorScheme="teal"
+                                  onClick={handleSaveRadius}
+                                  isLoading={radiusSaving}
+                                  isDisabled={Number(radiusInput) === currentRadiusKm}
+                                >
+                                  Save
+                                </Button>
+                              )}
+                            </HStack>
+                            <Text fontSize="2xs" color="gray.500" mt={1}>
+                              Instant jobs farther than this (straight line) are not offered. Scheduled jobs use the districts above. Default 10 km.
                             </Text>
                           </Box>
 

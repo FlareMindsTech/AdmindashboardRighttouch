@@ -147,9 +147,13 @@ export default function RecordManualPaymentModal({
   const amountPaise = Math.round(
     (Number.isFinite(amountNum) ? Math.max(0, amountNum) : 0) * 100
   );
+  // Matches the backend rules: a deduction never silently turns into a
+  // "no deduction" entry, and a pending payout always holds the money.
+  const insufficientForDeduct =
+    deductFromWallet && Boolean(technicianId) && amountPaise > 0 && amountPaise > availablePaise;
+  const pendingNeedsDeduct = status === "pending" && !deductFromWallet;
   const willDeductWallet =
     deductFromWallet &&
-    status === "paid" &&
     amountPaise > 0 &&
     availablePaise >= amountPaise;
 
@@ -254,7 +258,9 @@ export default function RecordManualPaymentModal({
           <Text fontSize="xs" color="gray.500">
             {amountPaise > 0 && technicianId
               ? willDeductWallet
-                ? `Deducts ${formatInr(amountPaise)} from wallet`
+                ? status === "paid"
+                  ? `Deducts ${formatInr(amountPaise)} from wallet`
+                  : `Holds ${formatInr(amountPaise)} from wallet until marked paid`
                 : "Logs in payment history without wallet deduction"
               : "No withdrawal request required"}
           </Text>
@@ -270,7 +276,13 @@ export default function RecordManualPaymentModal({
               onClick={handleSubmit}
               isLoading={submitting}
               loadingText="Saving…"
-              isDisabled={!technicianId || !Number.isFinite(amountNum) || amountNum <= 0}
+              isDisabled={
+                !technicianId ||
+                !Number.isFinite(amountNum) ||
+                amountNum <= 0 ||
+                insufficientForDeduct ||
+                pendingNeedsDeduct
+              }
             >
               Save Payment Entry
               {amountPaise > 0 ? ` (${formatInr(amountPaise)})` : ""}
@@ -503,14 +515,18 @@ export default function RecordManualPaymentModal({
           <FormControl display="flex" alignItems="center" justifyContent="space-between" gap={3}>
             <Box flex="1">
               <FormLabel htmlFor="manual-pay-deduct" fontSize="xs" fontWeight="700" mb={0.5}>
-                Deduct from technician wallet balance (if sufficient)
+                Deduct from technician wallet balance
               </FormLabel>
-              <Text fontSize="2xs" color="gray.500">
-                {deductFromWallet && status === "paid" && technicianId && amountPaise > availablePaise
+              <Text fontSize="2xs" color={insufficientForDeduct || pendingNeedsDeduct ? "orange.500" : "gray.500"}>
+                {pendingNeedsDeduct
+                  ? "Pending Settlement holds the amount from the wallet until you mark it paid, so this must be on."
+                  : insufficientForDeduct
                   ? `Available balance (${formatInr(availablePaise)}) is less than ${formatInr(
                       amountPaise
-                    )}, so this will be recorded as a ledger entry without modifying wallet balance.`
-                  : "When enabled and Paid is selected with enough wallet balance, reduces available balance accordingly."}
+                    )}. Lower the amount, or turn this off to record the payment without touching the wallet.`
+                  : status === "paid"
+                  ? "On: the amount comes out of the wallet. Off: recorded in history only, wallet unchanged."
+                  : "Pending Settlement holds the amount from the wallet until you mark it paid."}
               </Text>
             </Box>
             <Switch

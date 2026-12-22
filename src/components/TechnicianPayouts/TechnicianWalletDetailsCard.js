@@ -110,6 +110,7 @@ export default function TechnicianWalletDetailsCard({
   onOpenRecordPayment,
   onOpenFreeze,
   onFilterTableByTech,
+  onViewFullHistory,
 }) {
   const { colorMode } = useColorMode();
   const isDark = colorMode === "dark";
@@ -205,6 +206,9 @@ export default function TechnicianWalletDetailsCard({
   const activeWd = overview?.activeWithdrawal;
   const recentWds = overview?.recentWithdrawals || [];
   const recentTxs = overview?.recentTransactions || [];
+  const totalWds = overview?.historyCounts?.withdrawals ?? recentWds.length;
+  const totalTxs = overview?.historyCounts?.transactions ?? recentTxs.length;
+  const countLabel = (shown, total) => (total > shown ? `${shown} of ${total}` : `${shown}`);
 
   const kycRecordsList = useMemo(() => {
     if (Array.isArray(reduxKYCRecords)) return reduxKYCRecords;
@@ -885,14 +889,26 @@ export default function TechnicianWalletDetailsCard({
                         Transaction History
                       </Text>
                     </HStack>
-                    <TabList gap={1.5}>
-                      <Tab fontSize="xs" borderRadius="full">
-                        Recorded Payments &amp; Payouts ({recentWds.length})
-                      </Tab>
-                      <Tab fontSize="xs" borderRadius="full">
-                        Wallet Ledger ({recentTxs.length})
-                      </Tab>
-                    </TabList>
+                    <HStack spacing={2} flexWrap="wrap">
+                      <TabList gap={1.5}>
+                        <Tab fontSize="xs" borderRadius="full">
+                          Recorded Payments &amp; Payouts ({countLabel(recentWds.length, totalWds)})
+                        </Tab>
+                        <Tab fontSize="xs" borderRadius="full">
+                          Wallet Ledger ({countLabel(recentTxs.length, totalTxs)})
+                        </Tab>
+                      </TabList>
+                      {onViewFullHistory && (
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          colorScheme="teal"
+                          onClick={() => onViewFullHistory(overview?.technician?._id || techId)}
+                        >
+                          View full history
+                        </Button>
+                      )}
+                    </HStack>
                   </Flex>
 
                   <TabPanels>
@@ -932,6 +948,16 @@ export default function TechnicianWalletDetailsCard({
                                     </Td>
                                     <Td>
                                       <PayoutStatusBadge status={w.status} size="sm" showIcon={false} />
+                                      {w.payoutProvider === "manual_record" && w.walletDeducted === false && (
+                                        <Text fontSize="2xs" color="gray.500" mt={0.5}>
+                                          Not from wallet
+                                        </Text>
+                                      )}
+                                      {w.revertedAt && (
+                                        <Text fontSize="2xs" color="orange.500" mt={0.5}>
+                                          Reverted
+                                        </Text>
+                                      )}
                                     </Td>
                                     <Td fontSize="2xs" fontFamily="mono">{ref}</Td>
                                     <Td fontSize="xs" color="gray.500" maxW="200px" isTruncated>
@@ -965,7 +991,10 @@ export default function TechnicianWalletDetailsCard({
                               </Tr>
                             </Thead>
                             <Tbody>
-                              {recentTxs.map((tx) => (
+                              {recentTxs.map((tx) => {
+                                const ledgerOnly =
+                                  tx.payout?.payoutProvider === "manual_record" && tx.netAmountPaise === 0;
+                                return (
                                 <Tr key={tx._id}>
                                   <Td fontSize="xs" whiteSpace="nowrap">
                                     {formatShortDate(tx.payout?.paymentDate || tx.createdAt)}
@@ -990,16 +1019,22 @@ export default function TechnicianWalletDetailsCard({
                                     fontWeight="700"
                                     isNumeric
                                     sx={{ fontVariantNumeric: "tabular-nums" }}
-                                    color={tx.type === "credit" ? "green.600" : "red.600"}
+                                    color={ledgerOnly ? "gray.600" : tx.type === "credit" ? "green.600" : "red.600"}
                                   >
-                                    {tx.type === "credit" ? "+" : "-"}
+                                    {ledgerOnly ? "" : tx.type === "credit" ? "+" : "-"}
                                     {formatInr(tx.amountPaise)}
+                                    {ledgerOnly && (
+                                      <Text fontSize="2xs" color="gray.500" fontWeight="500">
+                                        Not from wallet
+                                      </Text>
+                                    )}
                                   </Td>
                                   <Td fontSize="xs" color="gray.500" maxW="200px" isTruncated>
                                     {tx.reasonNote || tx.note || "—"}
                                   </Td>
                                 </Tr>
-                              ))}
+                                );
+                              })}
                             </Tbody>
                           </Table>
                         </Box>
@@ -1025,4 +1060,5 @@ TechnicianWalletDetailsCard.propTypes = {
   onOpenRecordPayment: PropTypes.func,
   onOpenFreeze: PropTypes.func,
   onFilterTableByTech: PropTypes.func,
+  onViewFullHistory: PropTypes.func,
 };

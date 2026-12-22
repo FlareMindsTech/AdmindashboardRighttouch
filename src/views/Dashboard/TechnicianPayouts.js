@@ -1017,6 +1017,10 @@ export default function TechnicianPayouts() {
               setSelectedTechFilter(id);
               setConsoleMode("queue");
             }}
+            onViewFullHistory={(id) => {
+              setSelectedTechFilter(id);
+              setConsoleMode("transactions");
+            }}
           />
         )}
 

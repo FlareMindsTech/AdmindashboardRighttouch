@@ -44,6 +44,11 @@ import {
 import {
   fitRadiusInDistrict,
 } from "views/utils/zoneGeometryOperations";
+import {
+  getDistrictBoundaryGeometry,
+  getDistrictLabel,
+  inspectZoneContainment,
+} from "views/utils/geozonePolicy";
 
 import { getErrorMessage } from "errors/normalizeError";
 const BRAND = "#008080";
@@ -187,7 +192,8 @@ export default function CreateZonePage({ isEditing: isEditingProp }) {
     const requestId = ++zoneFitRequestRef.current;
     setErrorMessage("");
     const distName = sz.district || districtName || "Tamil Nadu";
-    const boundary = getTnDistrictBoundary(distName);
+    const boundary =
+      getDistrictBoundaryGeometry(selectedDistrict) || getTnDistrictBoundary(distName);
 
     const payload = {
       lat: sz.lat,
@@ -242,6 +248,38 @@ export default function CreateZonePage({ isEditing: isEditingProp }) {
       parsedPolygon = JSON.parse(formData.polygonCoordinates);
     } catch {
       setErrorMessage("Invalid polygon boundary format.");
+      return;
+    }
+
+    const parentContainment = inspectZoneContainment(parsedPolygon, selectedDistrict);
+    if (selectedDistrict && !parentContainment.checked) {
+      const msg = `The boundary for "${getDistrictLabel(
+        selectedDistrict
+      )}" could not be resolved. Refresh the district data before saving this zone.`;
+      setErrorMessage(msg);
+      toast({
+        title: "District Boundary Missing",
+        description: msg,
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+      });
+      return;
+    }
+    if (parentContainment.checked && !parentContainment.contained) {
+      const msg = `Zone boundary extends outside the parent district (${(
+        parentContainment.outsideRatio * 100
+      ).toFixed(1)}% outside). Move or resize the boundary so it stays inside ${
+        selectedDistrict ? getDistrictLabel(selectedDistrict) : "the district"
+      }.`;
+      setErrorMessage(msg);
+      toast({
+        title: "Boundary Outside District",
+        description: msg,
+        status: "error",
+        duration: 5000,
+        isClosable: true,
+      });
       return;
     }
 

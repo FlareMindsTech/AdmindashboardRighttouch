@@ -3176,14 +3176,23 @@ import { getErrorMessage } from "errors/normalizeError";
       return { polygon: { type: "Polygon", coordinates: closed }, error: "" };
     };
 
-    const buildFittedCircleGeoJson = async (lat, lng, radiusKm, targetDistrictName) => {
+    const buildFittedCircleGeoJson = async (
+      lat,
+      lng,
+      radiusKm,
+      targetDistrictName,
+      districtRecord = null
+    ) => {
       const requestedKm = Number(radiusKm) || 5;
+      const boundary =
+        getDistrictBoundaryGeometry(districtRecord) ||
+        getTnDistrictBoundary(targetDistrictName);
 
       const payload = {
         lat,
         lng,
         radiusKm: requestedKm,
-        districtGeometry: getTnDistrictBoundary(targetDistrictName),
+        districtGeometry: boundary,
         districtRing: null,
         requireInsideDistrict: false,
         fallbackToCircle: true,
@@ -3230,7 +3239,8 @@ import { getErrorMessage } from "errors/normalizeError";
         sz.lat,
         sz.lng,
         sz.radius_km || 5,
-        distName
+        distName,
+        presetParent
       );
       if (requestId !== zoneFitRequestRef.current) return;
 
@@ -3294,7 +3304,8 @@ import { getErrorMessage } from "errors/normalizeError";
         city.lat,
         city.lng,
         5,
-        targetTnDistrict?.name || city.district || ""
+        targetTnDistrict?.name || city.district || "",
+        matchingDistrict
       );
       if (requestId !== zoneFitRequestRef.current) return;
 
@@ -3354,7 +3365,8 @@ import { getErrorMessage } from "errors/normalizeError";
           lat,
           lng,
           5,
-          zoneParentTnDistrict?.name || query
+          zoneParentTnDistrict?.name || query,
+          zoneParentDistrict
         );
         if (requestId !== zoneFitRequestRef.current) return;
         setZoneModalError("");

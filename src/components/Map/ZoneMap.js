@@ -78,6 +78,74 @@ export const TN_BOUNDS = [
   [13.52, 80.34],
 ];
 
+const isPolygonGeometry = (geometry) =>
+  Boolean(
+    geometry &&
+      (geometry.type === "Polygon" || geometry.type === "MultiPolygon") &&
+      Array.isArray(geometry.coordinates) &&
+      geometry.coordinates.length > 0
+  );
+
+/**
+ * Backend zone validation uses the Operational District polygon persisted in
+ * MongoDB. Prefer that authoritative geometry over the bundled map overlay so
+ * drawing, snapping, clipping and hit-testing cannot produce a zone that the
+ * server will reject as outside the parent district.
+ */
+const getDistrictRecordPolygon = (record) => {
+  if (!record || typeof record !== "object") return null;
+  const backendRecord = record.backendRecord || {};
+  const candidates = [
+    record.polygon,
+    record.officialBoundary,
+    record.geoJson,
+    record.boundary,
+    record.geometry,
+    backendRecord.polygon,
+    backendRecord.officialBoundary,
+    backendRecord.geoJson,
+    backendRecord.boundary,
+    backendRecord.geometry,
+  ];
+  return candidates.find(isPolygonGeometry) || null;
+};
+
+const normalizeDistrictKey = (value) =>
+  String(value || "")
+    .toLowerCase()
+    .replace(/\s+operational\s+range$/i, "")
+    .trim();
+
+const findMatchingDistrictRecord = (districts, { id = null, name = "", code = "" } = {}) => {
+  const list = (Array.isArray(districts) ? districts : []).filter(Boolean);
+  if (!list.length) return null;
+  if (id) {
+    const byId = list.find((d) => {
+      const rec = d.backendRecord || d;
+      return String(rec._id || rec.id || d._id || d.id || "") === String(id);
+    });
+    if (byId) return byId;
+  }
+  const targetName = normalizeDistrictKey(name);
+  const targetCode = String(code || "").toLowerCase().trim();
+  if (!targetName && !targetCode) return null;
+  return (
+    list.find((d) => {
+      const rec = d.backendRecord || d;
+      const names = [rec.name, rec.city, d.name, d.city]
+        .map(normalizeDistrictKey)
+        .filter(Boolean);
+      const codes = [rec.code, d.code]
+        .map((c) => String(c || "").toLowerCase().trim())
+        .filter(Boolean);
+      return (
+        (targetName && names.includes(targetName)) ||
+        (targetCode && codes.includes(targetCode))
+      );
+    }) || null
+  );
+};
+
 export const TN_MAX_BOUNDS = [
   [7.2, 75.0],
   [14.2, 81.5],
@@ -345,6 +413,20 @@ export default function ZoneMap({
   const [overlayLoading, setOverlayLoading] = useState(() => !getCachedDistrictOverlay()?.length);
   const [overlayError, setOverlayError] = useState("");
 
+  const effectiveTnFeatures = useMemo(() => {
+    if (!Array.isArray(tnFeatures) || !tnFeatures.length) return [];
+    if (!Array.isArray(effectiveDistricts) || !effectiveDistricts.length) return tnFeatures;
+    return tnFeatures.map((feature) => {
+      const props = feature?.properties || {};
+      const match = findMatchingDistrictRecord(effectiveDistricts, {
+        name: props.district || props.name || "",
+        code: props.code || props.dtcode || "",
+      });
+      const storedPolygon = match ? getDistrictRecordPolygon(match) : null;
+      return storedPolygon ? { ...feature, geometry: storedPolygon } : feature;
+    });
+  }, [tnFeatures, effectiveDistricts]);
+
   // Canonical active district name & official boundary feature
   const canonicalActiveDistrict = useMemo(() => {
     const raw = (selectedTnDistrict || selectedDistrictName || districtName || "").trim();
@@ -354,20 +436,34 @@ export default function ZoneMap({
   }, [selectedTnDistrict, selectedDistrictName, districtName]);
 
   const activeDistrictFeature = useMemo(() => {
-    if (!canonicalActiveDistrict || !Array.isArray(tnFeatures)) return null;
+    if (!canonicalActiveDistrict || !Array.isArray(effectiveTnFeatures)) return null;
     const lower = canonicalActiveDistrict.toLowerCase();
     return (
-      tnFeatures.find((f) => {
+      effectiveTnFeatures.find((f) => {
         const dName = (f.properties?.district || f.properties?.name || "").toLowerCase();
         const dCode = (f.properties?.code || f.properties?.dtcode || "").toLowerCase();
         return dName === lower || dCode === lower || lower.includes(dName) || dName.includes(lower);
       }) || null
     );
-  }, [canonicalActiveDistrict, tnFeatures]);
+  }, [canonicalActiveDistrict, effectiveTnFeatures]);
+
+  const selectedDistrictRecord = useMemo(
+    () =>
+      findMatchingDistrictRecord(effectiveDistricts, {
+        id: selectedDistrictId,
+        name: canonicalActiveDistrict || selectedDistrictName || districtName,
+      }),
+    [effectiveDistricts, selectedDistrictId, canonicalActiveDistrict, selectedDistrictName, districtName]
+  );
+
+  const authoritativeDistrictGeometry = useMemo(
+    () => getDistrictRecordPolygon(selectedDistrictRecord) || activeDistrictFeature?.geometry || null,
+    [selectedDistrictRecord, activeDistrictFeature]
+  );
 
   const activeDistrictRing = useMemo(() => {
-    if (!activeDistrictFeature?.geometry?.coordinates) return null;
-    const geom = activeDistrictFeature.geometry;
+    if (!authoritativeDistrictGeometry?.coordinates) return null;
+    const geom = authoritativeDistrictGeometry;
     if (geom.type === "Polygon") {
       return geom.coordinates[0];
     }
@@ -383,7 +479,7 @@ export default function ZoneMap({
       return largest;
     }
     return null;
-  }, [activeDistrictFeature]);
+  }, [authoritativeDistrictGeometry]);
 
   // Inject sleek dark vector canvas and district pill label styling globally
   useEffect(() => {
@@ -794,7 +890,7 @@ export default function ZoneMap({
         lat,
         lng,
         radiusKm: requestedKm,
-        districtGeometry: activeDistrictFeature?.geometry || null,
+        districtGeometry: authoritativeDistrictGeometry,
         districtRing: activeDistrictRing,
         requireInsideDistrict: true,
         fallbackToCircle: false,
@@ -835,7 +931,7 @@ export default function ZoneMap({
         `⚠️ Could not place a zone here. Click inside ${canonicalActiveDistrict || "the district"} and retry.`
       );
     },
-    [activeDistrictFeature, activeDistrictRing, emitPolygon, canonicalActiveDistrict]
+    [authoritativeDistrictGeometry, activeDistrictRing, emitPolygon, canonicalActiveDistrict]
   );
 
   const mapCallbacksRef = useRef({});
@@ -1255,7 +1351,7 @@ export default function ZoneMap({
     g.districts.clearLayers();
     g.districtLabels.clearLayers();
 
-    if (!layers.districts || !Array.isArray(tnFeatures) || !tnFeatures.length) return;
+    if (!layers.districts || !Array.isArray(effectiveTnFeatures) || !effectiveTnFeatures.length) return;
 
     const districtConflictSet = new Set();
     (conflictDistrictNames || []).forEach((name) => {
@@ -1317,7 +1413,7 @@ export default function ZoneMap({
     };
 
     const layer = L.geoJSON(
-      { type: "FeatureCollection", features: tnFeatures.filter((f) => f?.geometry?.coordinates) },
+      { type: "FeatureCollection", features: effectiveTnFeatures.filter((f) => f?.geometry?.coordinates) },
       {
         style: (feature) => {
           const visual = visualFor(feature);
@@ -1495,7 +1591,7 @@ export default function ZoneMap({
     layer.addTo(g.districts);
   }, [
     layers.districts,
-    tnFeatures,
+    effectiveTnFeatures,
     selectedTnDistrict,
     selectedDistrictName,
     selectedDistrictId,
@@ -1526,7 +1622,7 @@ export default function ZoneMap({
         fitTamilNadu();
         return;
       }
-      const feat = (tnFeatures || []).find((f) => {
+      const feat = (effectiveTnFeatures || []).find((f) => {
         const dName = (f.properties?.district || f.properties?.name || "").toLowerCase();
         const dCode = (f.properties?.code || f.properties?.dtcode || "").toLowerCase();
         const aLower = active.toLowerCase();
@@ -1544,7 +1640,7 @@ export default function ZoneMap({
         }
       }
     },
-    [canonicalActiveDistrict, selectedTnDistrict, districtName, tnFeatures, fitTamilNadu]
+    [canonicalActiveDistrict, selectedTnDistrict, districtName, effectiveTnFeatures, fitTamilNadu]
   );
 
   const fitAll = useCallback(() => {
@@ -1568,7 +1664,7 @@ export default function ZoneMap({
         fitTamilNadu();
         return;
       }
-      const feat = tnFeatures.find((f) => {
+      const feat = effectiveTnFeatures.find((f) => {
         const n = f.properties?.district || f.properties?.name;
         return n?.toLowerCase() === distName.toLowerCase();
       });
@@ -1612,7 +1708,7 @@ export default function ZoneMap({
       if (onCitySelect && d) onCitySelect({ name: d.name, code: d.code, lat, lng });
       setStatus(`Selected ${distName} — Official Survey of India Boundary`);
     },
-    [fitTamilNadu, tnFeatures, editable, drawMode, emitPolygon, effectiveDistricts, onSelectDistrict, onCitySelect]
+    [fitTamilNadu, effectiveTnFeatures, editable, drawMode, emitPolygon, effectiveDistricts, onSelectDistrict, onCitySelect]
   );
 
   // ---- toolbar actions ----
@@ -1633,9 +1729,9 @@ export default function ZoneMap({
     let polygon = { type: "Polygon", coordinates: [ring] };
     let cutToDistrict = false;
 
-    if (activeDistrictFeature?.geometry?.coordinates) {
+    if (authoritativeDistrictGeometry?.coordinates) {
       try {
-        const geom = activeDistrictFeature.geometry;
+        const geom = authoritativeDistrictGeometry;
         const districtInput = geom.type === "MultiPolygon" ? geom.coordinates : [geom.coordinates];
         const clipped = polygonClipping.intersection(districtInput, [[[...ring]]]);
         if (clipped && clipped.length > 0) {

@@ -9,6 +9,7 @@ import {
   generateCircularGeoJSON,
   calculatePolygonCentroid,
   isPointInPolygon,
+  isPointInGeometry,
   computePlusCode,
   normalizeTnDistrictName,
 } from "./tamilNaduDistrictsData";
@@ -24,6 +25,7 @@ export {
   generateCircularGeoJSON,
   calculatePolygonCentroid,
   isPointInPolygon,
+  isPointInGeometry,
   computePlusCode,
   normalizeTnDistrictName,
 };
@@ -287,16 +289,8 @@ export const detectParentDistrict = (lat, lon) => {
       }
     }
 
-    if (boundary.type === "Polygon" && boundary.coordinates?.[0]) {
-      if (isPointInPolygon([nLon, nLat], boundary.coordinates[0])) {
-        return d;
-      }
-    } else if (boundary.type === "MultiPolygon" && boundary.coordinates) {
-      for (const poly of boundary.coordinates) {
-        if (poly?.[0] && isPointInPolygon([nLon, nLat], poly[0])) {
-          return d;
-        }
-      }
+    if (isPointInGeometry([nLon, nLat], boundary)) {
+      return d;
     }
   }
 

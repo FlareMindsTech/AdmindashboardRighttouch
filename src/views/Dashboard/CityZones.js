@@ -106,6 +106,7 @@ import {
   evaluateDistrictOverlap,
   getDistrictBoundaryGeometry,
   getDistrictLabel,
+  inspectDistrictBoundaryAccuracy,
   inspectZoneContainment,
   isActiveDistrictRecord,
   parseGeozoneApiError,
@@ -1729,7 +1730,8 @@ import { getErrorMessage } from "errors/normalizeError";
           isJobEnabled: d.isJobEnabled !== false,
           isConfigured: true,
           polygon: d.polygon || officialBoundary,
-          officialBoundary: d.polygon || officialBoundary,
+          officialBoundary: officialBoundary,
+          boundaryAccuracy: inspectDistrictBoundaryAccuracy({ ...d, tnDistrict: tn }),
           tnDistrict: tn,
           displayCode: d.code || tn?.code || tn?.dtcode,
           backendRecord: d,
@@ -1767,6 +1769,7 @@ import { getErrorMessage } from "errors/normalizeError";
           isConfigured: false,
           polygon: officialBoundary,
           officialBoundary: officialBoundary,
+          boundaryAccuracy: { checked: true, isAccurate: true, needsSync: false, coveragePercent: 100 },
           tnDistrict: tnDist,
           displayCode: tnDist.code || tnDist.dtcode,
           backendRecord: null,
@@ -1796,7 +1799,8 @@ import { getErrorMessage } from "errors/normalizeError";
           isJobEnabled: d.isJobEnabled !== false,
           isConfigured: true,
           polygon: d.polygon || officialBoundary,
-          officialBoundary: d.polygon || officialBoundary,
+          officialBoundary: officialBoundary,
+          boundaryAccuracy: inspectDistrictBoundaryAccuracy({ ...d, tnDistrict: tn }),
           tnDistrict: tn,
           displayCode: d.code || tn?.code || tn?.dtcode,
           backendRecord: d,
@@ -2543,6 +2547,57 @@ import { getErrorMessage } from "errors/normalizeError";
         } finally {
           setIsSubmitting(false);
         }
+      }
+    };
+
+    const outdatedDistricts = useMemo(
+      () =>
+        createdDistrictsList.filter(
+          (d) => d.boundaryAccuracy?.checked && d.boundaryAccuracy?.needsSync
+        ),
+      [createdDistrictsList]
+    );
+
+    const handleSyncDistrictBoundaries = async (targets = outdatedDistricts) => {
+      if (!targets?.length) return;
+      try {
+        setIsLoading(true);
+        let synced = 0;
+        for (const dist of targets) {
+          const officialBoundary =
+            dist.boundaryAccuracy?.officialGeometry ||
+            (dist.tnDistrict ? getTnDistrictBoundary(dist.tnDistrict.name) : null) ||
+            getTnDistrictBoundary(dist.name || dist.city);
+          if (!officialBoundary || !dist._id) continue;
+          await updateDistrict(dist._id, {
+            name: dist.name,
+            city: dist.city || dist.tnDistrict?.capital || dist.name,
+            code: dist.displayCode || dist.code || dist.tnDistrict?.code,
+            state: dist.state || "Tamil Nadu",
+            country: dist.country || "India",
+            polygon: officialBoundary,
+            officialBoundary,
+          });
+          synced++;
+        }
+        toast({
+          title: "Official TN Boundaries Synced",
+          description: `Updated ${synced} district(s) to full official Tamil Nadu boundaries.`,
+          status: "success",
+          duration: 3000,
+          isClosable: true,
+        });
+        await fetchData();
+      } catch (err) {
+        toast({
+          title: "Boundary Sync Failed",
+          description: parseGeozoneApiError(err)?.message || getErrorMessage(err, "Failed to sync district boundaries."),
+          status: "error",
+          duration: 4000,
+          isClosable: true,
+        });
+      } finally {
+        setIsLoading(false);
       }
     };
 
@@ -5154,6 +5209,19 @@ import { getErrorMessage } from "errors/normalizeError";
                     </Button>
                   )}
 
+                  {activeTab === 0 && isOwner && outdatedDistricts.length > 0 && (
+                    <Button
+                      size="sm"
+                      colorScheme="orange"
+                      variant="solid"
+                      leftIcon={<MdPublic />}
+                      isLoading={isLoading}
+                      onClick={() => handleSyncDistrictBoundaries(outdatedDistricts)}
+                    >
+                      Sync Official Boundaries ({outdatedDistricts.length})
+                    </Button>
+                  )}
+
                   <Box flex="1" />
 
                   <RefreshButton
@@ -5347,11 +5415,34 @@ import { getErrorMessage } from "errors/normalizeError";
                                     </HStack>
                                   </Td>
                                   <Td py={3}>
-                                    <Tooltip label="Official Survey of India GeoJSON Boundary Loaded">
-                                      <Badge colorScheme={dist.polygon || dist.officialBoundary ? "teal" : "gray"} borderRadius="full" px={2.5} fontWeight="600" fontSize="10px">
-                                        {dist.polygon || dist.officialBoundary ? "Official SOI GeoJSON" : "No Boundary"}
-                                      </Badge>
-                                    </Tooltip>
+                                    {dist.boundaryAccuracy?.checked && dist.boundaryAccuracy?.needsSync ? (
+                                      <HStack spacing={1.5}>
+                                        <Tooltip label={`Stored polygon covers only ${dist.boundaryAccuracy.coveragePercent}% of official Tamil Nadu district boundary`}>
+                                          <Badge colorScheme="orange" borderRadius="full" px={2.5} fontWeight="600" fontSize="10px">
+                                            Partial ({dist.boundaryAccuracy.coveragePercent}%)
+                                          </Badge>
+                                        </Tooltip>
+                                        {isOwner && dist._id && (
+                                          <Button
+                                            size="xs"
+                                            variant="ghost"
+                                            colorScheme="orange"
+                                            fontSize="10px"
+                                            px={1.5}
+                                            h="20px"
+                                            onClick={() => handleSyncDistrictBoundaries([dist])}
+                                          >
+                                            Sync
+                                          </Button>
+                                        )}
+                                      </HStack>
+                                    ) : (
+                                      <Tooltip label="Official Survey of India GeoJSON Boundary Loaded">
+                                        <Badge colorScheme={dist.polygon || dist.officialBoundary ? "teal" : "gray"} borderRadius="full" px={2.5} fontWeight="600" fontSize="10px">
+                                          {dist.polygon || dist.officialBoundary ? "Official SOI GeoJSON" : "No Boundary"}
+                                        </Badge>
+                                      </Tooltip>
+                                    )}
                                   </Td>
                                   <Td py={3} textAlign="right">
                                     <HStack spacing={1.5} justify="flex-end">

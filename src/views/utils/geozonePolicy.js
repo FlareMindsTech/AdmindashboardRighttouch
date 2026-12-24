@@ -4,13 +4,118 @@ import {
   findTnDistrictForRecord,
   getTnDistrictBoundary,
 } from "../../data/tamilNaduLocations";
-import { geometryArea, toMultiPolygonCoordinates } from "./zoneGeometry";
+import {
+  geometryArea,
+  multiPolygonToGeoJSON,
+  pickLargestPolygonPart,
+  toMultiPolygonCoordinates,
+} from "./zoneGeometry";
+import { microInsetPolygonInsideDistrict } from "./zoneGeometryOperations";
 
 const MIN_OVERLAP_AREA = 1e-9;
 const CONTAINMENT_AREA_TOLERANCE = 1e-6;
 
 const districtIdOf = (district) =>
   district?._id || district?.backendRecord?._id || district?.id || "";
+
+export const getPersistedDistrictPolygon = (district) => {
+  if (!district || typeof district !== "object") return null;
+  const record = district.backendRecord || district;
+  const candidates = [
+    record.polygon,
+    record.geoJson,
+    record.boundary,
+    district.polygon,
+    district.geoJson,
+    district.boundary,
+    record.officialBoundary,
+    district.officialBoundary,
+  ];
+  for (const candidate of candidates) {
+    if (toMultiPolygonCoordinates(candidate)) return candidate;
+  }
+  return null;
+};
+
+/**
+ * Compares a persisted Operational District record against the canonical Survey of India
+ * Tamil Nadu boundary so partial/rectangular boundaries (e.g. a small bounding box saved
+ * instead of the full district) are surfaced cleanly for 1-click official sync.
+ */
+export const inspectDistrictBoundaryAccuracy = (district) => {
+  const tnDistrict =
+    district?.tnDistrict ||
+    findTnDistrictForRecord(district) ||
+    findTnDistrict(district?.name) ||
+    findTnDistrict(district?.city);
+  const officialGeometry = tnDistrict ? getTnDistrictBoundary(tnDistrict.name) : null;
+  const officialMulti = toMultiPolygonCoordinates(officialGeometry);
+  const storedGeometry = getPersistedDistrictPolygon(district);
+  const storedMulti = toMultiPolygonCoordinates(storedGeometry);
+
+  if (!officialMulti) {
+    return {
+      checked: false,
+      isAccurate: Boolean(storedMulti),
+      needsSync: false,
+      tnDistrict: null,
+      officialGeometry: null,
+      storedGeometry,
+      coverageRatio: storedMulti ? 1 : 0,
+      coveragePercent: storedMulti ? 100 : 0,
+      excessRatio: 0,
+    };
+  }
+
+  if (!storedMulti) {
+    return {
+      checked: true,
+      isAccurate: false,
+      needsSync: true,
+      tnDistrict,
+      officialGeometry,
+      storedGeometry: null,
+      coverageRatio: 0,
+      coveragePercent: 0,
+      excessRatio: 0,
+    };
+  }
+
+  try {
+    const officialArea = geometryArea(officialGeometry);
+    const storedArea = geometryArea(storedGeometry);
+    const inter = polygonClipping.intersection(storedMulti, officialMulti);
+    const interArea = inter?.length
+      ? geometryArea({ type: "MultiPolygon", coordinates: inter })
+      : 0;
+    const coverageRatio = officialArea > 0 ? Math.min(1, interArea / officialArea) : 1;
+    const excessRatio = storedArea > 0 ? Math.max(0, (storedArea - interArea) / storedArea) : 0;
+    const isAccurate = coverageRatio >= 0.95 && excessRatio <= 0.05;
+    return {
+      checked: true,
+      isAccurate,
+      needsSync: !isAccurate,
+      tnDistrict,
+      officialGeometry,
+      storedGeometry,
+      coverageRatio,
+      coveragePercent: Math.round(coverageRatio * 100),
+      excessRatio,
+    };
+  } catch {
+    return {
+      checked: false,
+      isAccurate: true,
+      needsSync: false,
+      tnDistrict,
+      officialGeometry,
+      storedGeometry,
+      coverageRatio: 1,
+      coveragePercent: 100,
+      excessRatio: 0,
+    };
+  }
+};
 
 export const getDistrictBoundaryGeometry = (district) => {
   if (!district) return null;
@@ -198,6 +303,53 @@ export const buildDistrictPolygonDecision = (
       tnDistrictName || "the district"
     }.`,
   };
+};
+
+export const autoFitPolygonInsideDistrict = (zonePolygon, district) => {
+  const zoneMulti = toMultiPolygonCoordinates(zonePolygon);
+  const districtBoundary = getDistrictBoundaryGeometry(district);
+  const districtMulti = toMultiPolygonCoordinates(districtBoundary);
+  if (!zoneMulti || !districtMulti) return null;
+
+  try {
+    const intersection = polygonClipping.intersection(districtMulti, zoneMulti);
+    if (!intersection || intersection.length === 0) return null;
+    const rawGeo = multiPolygonToGeoJSON(intersection);
+    const single = pickLargestPolygonPart(rawGeo) || rawGeo;
+    return microInsetPolygonInsideDistrict(single, districtBoundary);
+  } catch {
+    return null;
+  }
+};
+
+export const trimDistrictOverlapPolygon = (
+  polygon,
+  existingDistricts = [],
+  excludeDistrictId = null
+) => {
+  const subject = toMultiPolygonCoordinates(polygon);
+  if (!subject) return null;
+
+  let current = subject;
+  for (const district of existingDistricts || []) {
+    const districtId = districtIdOf(district);
+    if (excludeDistrictId && districtId && String(districtId) === String(excludeDistrictId)) {
+      continue;
+    }
+    const boundary = getDistrictBoundaryGeometry(district);
+    const distMulti = toMultiPolygonCoordinates(boundary);
+    if (!distMulti) continue;
+    try {
+      const diff = polygonClipping.difference(current, distMulti);
+      if (!diff || diff.length === 0) return null;
+      current = diff;
+    } catch {
+      continue;
+    }
+  }
+
+  const trimmedGeo = multiPolygonToGeoJSON(current);
+  return pickLargestPolygonPart(trimmedGeo) || trimmedGeo;
 };
 
 export const resolveDistrictPolygonForSave = (

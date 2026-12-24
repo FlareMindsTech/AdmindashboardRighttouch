@@ -8,6 +8,10 @@ import {
   HStack,
   Icon,
   IconButton,
+  Input,
+  InputGroup,
+  InputLeftElement,
+  InputRightElement,
   Select,
   Spinner,
   Skeleton,
@@ -21,13 +25,27 @@ import "leaflet/dist/leaflet.css";
 import { CITY_LOOKUP, TAMIL_NADU_CITIES, calculatePolygonCentroid, generateCircularGeoJSON } from "./DistrictMap.js";
 import { detectParentDistrict, findTnDistrict, getDistrictCities, TAMIL_NADU_DISTRICTS, formatCleanCityName } from "../../data/tamilNaduLocations";
 import { getCachedDistrictOverlay, loadDistrictOverlay } from "./districtOverlayStore";
-import { computePlusCode, isPointInPolygon, getSubzonesByDistrict, TAMIL_NADU_SUBZONES } from "../../data/tamilNaduDistrictsData";
+import { computePlusCode, isPointInGeometry, isPointInPolygon, getSubzonesByDistrict, TAMIL_NADU_SUBZONES } from "../../data/tamilNaduDistrictsData";
 import polygonClipping from "polygon-clipping";
 import {
+  ZONE_COLOR_PALETTE,
+  assignDistinctZoneColors,
+  bboxOfPolygon,
+  estimatePolygonAreaSqKm,
   geometriesIntersect,
   getZoneId,
+  hashZoneKey,
+  multiPolygonToGeoJSON,
+  pickLargestPolygonPart,
+  pickNextDistinctZoneColor,
 } from "../../views/utils/zoneGeometry";
-import { fitRadiusInDistrict } from "../../views/utils/zoneGeometryOperations";
+import {
+  clipPolygonToDistrict,
+  evaluateZoneOverlap,
+  fitRadiusInDistrict,
+  microInsetPolygonInsideDistrict,
+} from "../../views/utils/zoneGeometryOperations";
+import { inspectDistrictBoundaryAccuracy } from "../../views/utils/geozonePolicy";
 import {
   isGeometryWorkerSupported,
   runGeometryTask,
@@ -45,33 +63,7 @@ if (L?.Canvas?.prototype && !L.Canvas.prototype._safeRedrawPatched) {
   L.Canvas.prototype._safeRedrawPatched = true;
 }
 
-export const ZONE_COLOR_PALETTE = [
-  { border: "#059669", fill: "#10b981", name: "Emerald" },
-  { border: "#2563eb", fill: "#3b82f6", name: "Blue" },
-  { border: "#7c3aed", fill: "#8b5cf6", name: "Violet" },
-  { border: "#ea580c", fill: "#f97316", name: "Orange" },
-  { border: "#db2777", fill: "#ec4899", name: "Pink" },
-  { border: "#0891b2", fill: "#06b6d4", name: "Cyan" },
-  { border: "#ca8a04", fill: "#eab308", name: "Amber" },
-  { border: "#dc2626", fill: "#ef4444", name: "Red" },
-  { border: "#4f46e5", fill: "#6366f1", name: "Indigo" },
-  { border: "#0d9488", fill: "#14b8a6", name: "Teal" },
-  { border: "#65a30d", fill: "#84cc16", name: "Lime" },
-  { border: "#c026d3", fill: "#d946ef", name: "Fuchsia" },
-  { border: "#0f766e", fill: "#2dd4bf", name: "Turquoise" },
-  { border: "#b45309", fill: "#d97706", name: "Bronze" },
-  { border: "#1d4ed8", fill: "#60a5fa", name: "Sky" },
-  { border: "#be123c", fill: "#fb7185", name: "Rose" },
-];
-
-const hashZoneKey = (value) => {
-  const input = String(value || "");
-  let hash = 0;
-  for (let i = 0; i < input.length; i += 1) {
-    hash = (hash * 31 + input.charCodeAt(i)) | 0;
-  }
-  return Math.abs(hash);
-};
+export { ZONE_COLOR_PALETTE };
 
 export const TN_BOUNDS = [
   [8.06, 76.18],
@@ -276,6 +268,38 @@ export function getClosestPointOnRing(pt, ring) {
   return closest;
 }
 
+function clampPointToDistrictGeometry(pt, geometry, fallbackRing) {
+  if (geometry?.coordinates) {
+    if (isPointInGeometry(pt, geometry)) {
+      return { snapped: false, lngLat: pt };
+    }
+    const outerRings =
+      geometry.type === "Polygon"
+        ? [geometry.coordinates[0]]
+        : geometry.type === "MultiPolygon"
+        ? geometry.coordinates.map((poly) => poly?.[0])
+        : [];
+    let best = pt;
+    let bestDistSq = Infinity;
+    for (const ring of outerRings) {
+      if (!Array.isArray(ring) || ring.length < 3) continue;
+      const candidate = getClosestPointOnRing(pt, ring);
+      const dx = candidate[0] - pt[0];
+      const dy = candidate[1] - pt[1];
+      const dSq = dx * dx + dy * dy;
+      if (dSq < bestDistSq) {
+        bestDistSq = dSq;
+        best = candidate;
+      }
+    }
+    return bestDistSq < Infinity ? { snapped: true, lngLat: best } : { snapped: false, lngLat: pt };
+  }
+  if (fallbackRing && fallbackRing.length >= 3 && !isPointInPolygon(pt, fallbackRing)) {
+    return { snapped: true, lngLat: getClosestPointOnRing(pt, fallbackRing) };
+  }
+  return { snapped: false, lngLat: pt };
+}
+
 const NO_DISTRICT_CONFLICTS = [];
 
 export default function ZoneMap({
@@ -286,6 +310,7 @@ export default function ZoneMap({
   polygonCoordinates = "",
   onPolygonChange,
   onValidationChange,
+  onOverlapChange,
   onCitySelect,
   height = "380px",
   interactive = true,
@@ -360,38 +385,14 @@ export default function ZoneMap({
     [cityOptions]
   );
   const cappedZones = useMemo(() => effectiveZones.slice(0, 300), [effectiveZones]);
-  const zoneColorAssignments = useMemo(() => {
-    const assignments = new Map();
-    const assigned = [];
-    const sortedZones = [...cappedZones].sort((a, b) => {
-      const aKey = String(getZoneId(a) || a?.zoneCode || a?.name || "");
-      const bKey = String(getZoneId(b) || b?.zoneCode || b?.name || "");
-      return aKey.localeCompare(bKey);
-    });
-
-    for (const zone of sortedZones) {
-      const zoneKey = String(getZoneId(zone) || zone?.zoneCode || zone?.name || "");
-      if (!zoneKey) continue;
-      let index = hashZoneKey(zoneKey) % ZONE_COLOR_PALETTE.length;
-      let attempts = 0;
-      while (attempts < ZONE_COLOR_PALETTE.length) {
-        let hasSameColorOverlap = false;
-        for (const entry of assigned) {
-          if (entry.index !== index || !entry.polygon || !zone?.polygon) continue;
-          if (geometriesIntersect(entry.polygon, zone.polygon)) {
-            hasSameColorOverlap = true;
-            break;
-          }
-        }
-        if (!hasSameColorOverlap) break;
-        index = (index + 1) % ZONE_COLOR_PALETTE.length;
-        attempts += 1;
-      }
-      assignments.set(zoneKey, ZONE_COLOR_PALETTE[index]);
-      assigned.push({ index, polygon: zone.polygon });
-    }
-    return assignments;
-  }, [cappedZones]);
+  const zoneColorAssignments = useMemo(
+    () => assignDistinctZoneColors(cappedZones),
+    [cappedZones]
+  );
+  const draftZoneColor = useMemo(
+    () => pickNextDistinctZoneColor(zoneColorAssignments),
+    [zoneColorAssignments]
+  );
   const selectZone = onSelectZone || onZoneSelect;
 
   const tileLayerRef = useRef(null);
@@ -399,7 +400,6 @@ export default function ZoneMap({
   const [radius, setRadius] = useState(radiusKm || 10);
   const [drawMode, setDrawMode] = useState(mode === "polygon");
   const [draftPoints, setDraftPoints] = useState([]); // [lat,lng][]
-  const [conflictZoneKeys, setConflictZoneKeys] = useState([]);
   const [status, setStatus] = useState("");
   const [mapGeocode, setMapGeocode] = useState(null);
   const [tileFallback, setTileFallback] = useState(false);
@@ -413,19 +413,13 @@ export default function ZoneMap({
   const [overlayLoading, setOverlayLoading] = useState(() => !getCachedDistrictOverlay()?.length);
   const [overlayError, setOverlayError] = useState("");
 
+  // Preserve all 38 canonical official Tamil Nadu district boundaries for the map
+  // grid so an outdated or partial DB polygon (e.g. a small legacy box) never
+  // carves a blank white hole into the state map.
   const effectiveTnFeatures = useMemo(() => {
     if (!Array.isArray(tnFeatures) || !tnFeatures.length) return [];
-    if (!Array.isArray(effectiveDistricts) || !effectiveDistricts.length) return tnFeatures;
-    return tnFeatures.map((feature) => {
-      const props = feature?.properties || {};
-      const match = findMatchingDistrictRecord(effectiveDistricts, {
-        name: props.district || props.name || "",
-        code: props.code || props.dtcode || "",
-      });
-      const storedPolygon = match ? getDistrictRecordPolygon(match) : null;
-      return storedPolygon ? { ...feature, geometry: storedPolygon } : feature;
-    });
-  }, [tnFeatures, effectiveDistricts]);
+    return tnFeatures;
+  }, [tnFeatures]);
 
   // Canonical active district name & official boundary feature
   const canonicalActiveDistrict = useMemo(() => {
@@ -652,9 +646,34 @@ export default function ZoneMap({
   const parsedPolygon = useMemo(() => parsePolygonProp(polygonCoordinates), [polygonCoordinates]);
   const validation = useMemo(() => validatePolygonGeoJSON(parsedPolygon), [parsedPolygon]);
 
+  const liveOverlap = useMemo(() => {
+    if (!editable || !parsedPolygon || viewMode === "state") {
+      return {
+        hasOverlap: false,
+        overlappingZones: [],
+        conflictZoneKeys: [],
+        conflictNames: "",
+        overlapHighlightGeoJSON: null,
+        totalOverlapRatio: 0,
+        maxOverlapRatio: 0,
+      };
+    }
+    return evaluateZoneOverlap({
+      candidatePolygon: parsedPolygon,
+      siblingZones: effectiveZones,
+      excludeZoneId: selectedZoneId,
+    });
+  }, [editable, parsedPolygon, viewMode, effectiveZones, selectedZoneId]);
+
+  const conflictZoneKeys = liveOverlap.conflictZoneKeys;
+
   useEffect(() => {
     if (onValidationChange) onValidationChange(validation);
   }, [validation, onValidationChange]);
+
+  useEffect(() => {
+    if (onOverlapChange) onOverlapChange(liveOverlap);
+  }, [liveOverlap, onOverlapChange]);
 
   const updateGeocode = useCallback(
     (lat, lng) => {
@@ -880,8 +899,73 @@ export default function ZoneMap({
   // ---- interactions ----
   const radiusRequestRef = useRef(0);
 
+  const districtCities = useMemo(() => {
+    const act = (canonicalActiveDistrict || selectedTnDistrict || selectedDistrictName || districtName || "").trim();
+    return act ? getDistrictCities(act) : [];
+  }, [canonicalActiveDistrict, selectedTnDistrict, selectedDistrictName, districtName]);
+
+  const districtSubzones = useMemo(() => {
+    const act = (canonicalActiveDistrict || selectedTnDistrict || selectedDistrictName || districtName || "").trim();
+    return act ? getSubzonesByDistrict(act) : [];
+  }, [canonicalActiveDistrict, selectedTnDistrict, selectedDistrictName, districtName]);
+
+  const suggestPlaceAtCoordinate = useCallback(
+    (lat, lng) => {
+      const districtLabel = canonicalActiveDistrict || districtName || detectParentDistrict(lat, lng)?.name || "";
+      let bestSub = null;
+      let bestSubDist = Infinity;
+      for (const sz of districtSubzones) {
+        if (!Number.isFinite(Number(sz.lat)) || !Number.isFinite(Number(sz.lng))) continue;
+        const d = Math.hypot(lat - Number(sz.lat), lng - Number(sz.lng));
+        if (d < bestSubDist) {
+          bestSubDist = d;
+          bestSub = sz;
+        }
+      }
+      let bestCity = null;
+      let bestCityDist = Infinity;
+      for (const c of districtCities) {
+        if (!Number.isFinite(Number(c.lat)) || !Number.isFinite(Number(c.lng))) continue;
+        const d = Math.hypot(lat - Number(c.lat), lng - Number(c.lng));
+        if (d < bestCityDist) {
+          bestCityDist = d;
+          bestCity = c;
+        }
+      }
+
+      const useCity = bestCity && bestCityDist < Math.min(bestSubDist, 0.08);
+      const useSubzone = !useCity && bestSub && bestSubDist < 0.16;
+      const distKm = Math.round((useCity ? bestCityDist : bestSubDist) * 111 * 10) / 10;
+
+      const suggestedCity =
+        (useCity && bestCity?.name) ||
+        (useSubzone && bestSub?.district) ||
+        districtLabel ||
+        cityName ||
+        "";
+      const cleanSubName = useSubzone ? formatCleanCityName(bestSub.name, districtLabel) : "";
+      const baseTitle = useCity
+        ? bestCity.name
+        : cleanSubName || (districtLabel ? `${districtLabel} Sector` : "Service Zone");
+      const suggestedCode = useCity
+        ? bestCity.code
+        : useSubzone
+        ? bestSub.id || bestSub.admin_code
+        : "";
+
+      return {
+        suggestedName: baseTitle,
+        suggestedCity,
+        suggestedCode: suggestedCode || "",
+        pincode: (useSubzone && bestSub?.pincode) || "",
+        nearestDistanceKm: Number.isFinite(distKm) ? distKm : null,
+      };
+    },
+    [canonicalActiveDistrict, districtName, cityName, districtSubzones, districtCities]
+  );
+
   const handleRadiusAt = useCallback(
-    async (lat, lng, km) => {
+    async (lat, lng, km, hintPlace = null) => {
       const requestedKm = Number(km) || 5;
       const requestId = ++radiusRequestRef.current;
       setStatus(`Calculating ${requestedKm} KM zone…`);
@@ -908,30 +992,90 @@ export default function ZoneMap({
       if (requestId !== radiusRequestRef.current) return;
 
       if (result.outsideDistrict) {
-        setStatus(`⚠️ Click inside ${canonicalActiveDistrict || "the district"} to create zone`);
+        setStatus(`⚠️ Click inside ${canonicalActiveDistrict || "the district"} boundary to create zone`);
         return;
       }
 
       setCenter([lat, lng]);
 
       if (result.polygon) {
+        const areaSqKm = result.areaSqKm || estimatePolygonAreaSqKm(result.polygon);
         emitPolygon(result.polygon);
-        setConflictZoneKeys([]);
+
+        const localSuggestion = suggestPlaceAtCoordinate(lat, lng);
+        const suggestedName = hintPlace?.name || localSuggestion.suggestedName;
+        const suggestedCity = hintPlace?.city || localSuggestion.suggestedCity;
+        const suggestedCode = hintPlace?.code || localSuggestion.suggestedCode;
+
+        if (mapCallbacksRef.current?.onCitySelect) {
+          mapCallbacksRef.current.onCitySelect({
+            name: suggestedName,
+            fullName: suggestedName,
+            city: suggestedCity,
+            code: suggestedCode,
+            zoneCode: suggestedCode,
+            pincode: hintPlace?.pincode || localSuggestion.pincode,
+            lat,
+            lng,
+            radiusKm: requestedKm,
+            areaSqKm,
+            cutToDistrict: result.cutToDistrict,
+            isAutoClick: true,
+          });
+        }
+
         setStatus(
-          `Zone inside ${canonicalActiveDistrict || "district"} • ${requestedKm} KM radius${
-            result.cutToDistrict ? " (cut to district border)" : ""
-          }`
+          `${suggestedName} • ${requestedKm} km (${areaSqKm} km²${
+            result.cutToDistrict ? ", bordered to district" : ""
+          })`
         );
+
+        // Optional precision reverse lookup when user clicked far from listed presets
+        if (
+          !hintPlace?.skipReverseGeocode &&
+          (localSuggestion.nearestDistanceKm === null || localSuggestion.nearestDistanceKm > 2.5) &&
+          typeof fetch === "function"
+        ) {
+          fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(
+              lat
+            )}&lon=${encodeURIComponent(lng)}&zoom=14&addressdetails=1`
+          )
+            .then((r) => (r.ok ? r.json() : null))
+            .then((rev) => {
+              if (!rev || requestId !== radiusRequestRef.current) return;
+              const addr = rev.address || {};
+              const resolvedPlace =
+                addr.suburb || addr.neighbourhood || addr.village || addr.town || addr.city_district || rev.name;
+              if (!resolvedPlace) return;
+              if (mapCallbacksRef.current?.onCitySelect) {
+                mapCallbacksRef.current.onCitySelect({
+                  name: resolvedPlace,
+                  fullName: rev.display_name || resolvedPlace,
+                  city: addr.town || addr.city || suggestedCity,
+                  code: suggestedCode,
+                  zoneCode: suggestedCode,
+                  pincode: addr.postcode || "",
+                  lat,
+                  lng,
+                  radiusKm: requestedKm,
+                  areaSqKm,
+                  cutToDistrict: result.cutToDistrict,
+                  isAutoClick: true,
+                });
+              }
+            })
+            .catch(() => {});
+        }
         return;
       }
 
-      setConflictZoneKeys([]);
       emitPolygon(null);
       setStatus(
         `⚠️ Could not place a zone here. Click inside ${canonicalActiveDistrict || "the district"} and retry.`
       );
     },
-    [authoritativeDistrictGeometry, activeDistrictRing, emitPolygon, canonicalActiveDistrict]
+    [authoritativeDistrictGeometry, activeDistrictRing, emitPolygon, canonicalActiveDistrict, suggestPlaceAtCoordinate]
   );
 
   const mapCallbacksRef = useRef({});
@@ -955,6 +1099,7 @@ export default function ZoneMap({
       allowRadiusSelect,
       radius,
       radiusKm,
+      authoritativeDistrictGeometry,
       activeDistrictRing,
       canonicalActiveDistrict,
     };
@@ -982,95 +1127,158 @@ export default function ZoneMap({
       const cityChanged = cityViewKeyRef.current !== key;
       cityViewKeyRef.current = key;
       if (!cityChanged) return;
+      // Avoid recentering away from a click/drawn polygon when autofill updates form city
+      if (parsedPolygon) return;
 
       setCenter(hit);
       if (leafletMap.current && mapAliveRef.current) {
         leafletMap.current.setView(hit, 12, { animate: true });
       }
-      if (editable && mode === "radius" && !parsedPolygon) {
+      if (editable && mode === "radius") {
         const rad = radius || radiusKm || 5;
         handleRadiusAt(hit[0], hit[1], rad);
       }
     }
   }, [cityName, selectedCityName, presetCities, editable, mode, parsedPolygon, radius, radiusKm, handleRadiusAt]);
 
-  const districtCities = useMemo(() => {
-    const act = (canonicalActiveDistrict || selectedTnDistrict || selectedDistrictName || districtName || "").trim();
-    const all = act ? getDistrictCities(act) : [];
-    const activeCity = (selectedCityName || cityName || "").trim();
-    if (activeCity) {
-      const cNorm = activeCity.split("(")[0].trim().toLowerCase();
-      const matched = all.filter((c) => {
-        const n = (c.name || "").toLowerCase().trim();
-        return n === cNorm || n.includes(cNorm) || cNorm.includes(n);
-      });
-      if (matched.length > 0) return matched;
-    }
-    return all;
-  }, [canonicalActiveDistrict, selectedTnDistrict, selectedDistrictName, districtName, cityName, selectedCityName]);
+  const [locationQuery, setLocationQuery] = useState("");
+  const [locationMenuOpen, setLocationMenuOpen] = useState(false);
+  const [remoteSearchResults, setRemoteSearchResults] = useState([]);
+  const [remoteSearchLoading, setRemoteSearchLoading] = useState(false);
+  const searchAbortRef = useRef(null);
 
-  const districtSubzones = useMemo(() => {
-    const act = (canonicalActiveDistrict || selectedTnDistrict || selectedDistrictName || districtName || "").trim();
-    const all = act ? getSubzonesByDistrict(act) : [];
-    const activeCity = (selectedCityName || cityName || "").trim();
-    if (activeCity) {
-      const cNorm = activeCity.split("(")[0].trim().toLowerCase();
-      const matched = all.filter((sz) => {
-        const szName = (sz.name || "").toLowerCase();
-        const szDist = (sz.district || "").toLowerCase();
-        const szCity = (sz.city || "").toLowerCase();
-        return (
-          szName.includes(cNorm) ||
-          szCity.includes(cNorm) ||
-          cNorm.includes(szCity)
-        );
-      });
-      if (matched.length > 0) return matched;
-    }
-    return all;
-  }, [canonicalActiveDistrict, selectedTnDistrict, selectedDistrictName, districtName, cityName, selectedCityName]);
+  const localSearchOptions = useMemo(() => {
+    const q = locationQuery.trim().toLowerCase();
+    const entries = [];
+    const seen = new Set();
 
-  const handleSelectCityOrZone = useCallback(
-    (key) => {
-      if (!key) return;
-      const [type, val] = key.split(":");
-      let targetItem = null;
-      if (type === "zone") {
-        targetItem = districtSubzones.find((sz) => sz.name === val || sz.id === val);
-      } else if (type === "city") {
-        targetItem = districtCities.find((c) => c.name === val || c.code === val);
-      }
-      if (!targetItem) return;
-
-      const lat = Number(targetItem.lat);
-      const lng = Number(targetItem.lng);
-      if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
-
-      if (leafletMap.current && mapAliveRef.current) {
-        leafletMap.current.setView([lat, lng], 12);
-      }
-
-      const rad = targetItem.radius_km || radiusKm || 5;
-      handleRadiusAt(lat, lng, rad);
-
-      const itemName = type === "zone" ? targetItem.name : `${targetItem.name} Zone`;
-      const itemCity = targetItem.district || targetItem.city || canonicalActiveDistrict || "";
-      const itemCode = targetItem.id || targetItem.code || targetItem.admin_code || "";
-
-      if (onCitySelect) {
-        onCitySelect({
-          name: itemName,
-          city: itemCity,
-          code: itemCode,
-          zoneCode: itemCode,
-          lat,
-          lng,
+    for (const sz of districtSubzones) {
+      const cleanName = formatCleanCityName(sz.name, canonicalActiveDistrict);
+      const key = `sz:${sz.name}`;
+      if (seen.has(key)) continue;
+      const searchable = `${sz.name} ${cleanName} ${sz.pincode || ""} ${sz.type || ""}`.toLowerCase();
+      if (!q || searchable.includes(q)) {
+        seen.add(key);
+        entries.push({
+          key,
+          kind: "subzone",
+          label: cleanName || sz.name,
+          fullName: sz.name,
+          subtitle: [sz.pincode, sz.type].filter(Boolean).join(" • ") || `${sz.radius_km || 5} km hub`,
+          city: sz.district || canonicalActiveDistrict,
+          code: sz.id || sz.admin_code || "",
+          pincode: sz.pincode || "",
+          radiusKm: sz.radius_km || 5,
+          lat: Number(sz.lat),
+          lng: Number(sz.lng),
         });
       }
+    }
 
-      setStatus(`Selected ${targetItem.name} • ${rad} KM zone clipped to ${canonicalActiveDistrict || "district"} border`);
+    for (const c of districtCities) {
+      const key = `city:${c.name}`;
+      if (seen.has(key)) continue;
+      const searchable = `${c.name} ${c.code || ""} ${c.district || ""}`.toLowerCase();
+      if (!q || searchable.includes(q)) {
+        seen.add(key);
+        entries.push({
+          key,
+          kind: "city",
+          label: c.name,
+          fullName: c.name,
+          subtitle: `${c.code || "Town"} • ${c.district || canonicalActiveDistrict}`,
+          city: c.name,
+          code: c.code || "",
+          radiusKm: radius || radiusKm || 5,
+          lat: Number(c.lat),
+          lng: Number(c.lng),
+        });
+      }
+    }
+
+    return entries.slice(0, 24);
+  }, [locationQuery, districtSubzones, districtCities, canonicalActiveDistrict, radius, radiusKm]);
+
+  const handleDistrictPlaceSearch = useCallback(async () => {
+    const query = locationQuery.trim();
+    if (!query || query.length < 2 || !canonicalActiveDistrict) return;
+    if (searchAbortRef.current) searchAbortRef.current.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+
+    setRemoteSearchLoading(true);
+    setLocationMenuOpen(true);
+    try {
+      const bbox = authoritativeDistrictGeometry ? bboxOfPolygon(authoritativeDistrictGeometry) : null;
+      const viewboxParam = bbox ? `&viewbox=${bbox[0]},${bbox[3]},${bbox[2]},${bbox[1]}&bounded=1` : "";
+      const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8${viewboxParam}&q=${encodeURIComponent(
+        `${query}, ${canonicalActiveDistrict}, Tamil Nadu, India`
+      )}`;
+      const res = await fetch(url, { signal: controller.signal });
+      if (!res.ok) throw new Error("Location lookup unavailable");
+      const items = await res.json();
+      const insideDistrict = (Array.isArray(items) ? items : [])
+        .map((item, idx) => {
+          const lat = Number(item.lat);
+          const lng = Number(item.lon);
+          if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+          if (authoritativeDistrictGeometry && !isPointInGeometry([lng, lat], authoritativeDistrictGeometry)) {
+            return null;
+          }
+          const shortTitle =
+            item.name ||
+            item.address?.suburb ||
+            item.address?.town ||
+            item.address?.village ||
+            item.address?.city ||
+            item.display_name?.split(",")[0] ||
+            query;
+          return {
+            key: `osm:${item.place_id || idx}`,
+            kind: "osm",
+            label: shortTitle,
+            fullName: item.display_name || shortTitle,
+            subtitle: [item.address?.postcode, item.type || "Location inside district"].filter(Boolean).join(" • "),
+            city: item.address?.town || item.address?.city || item.address?.county || canonicalActiveDistrict,
+            code: "",
+            pincode: item.address?.postcode || "",
+            radiusKm: radius || radiusKm || 5,
+            lat,
+            lng,
+          };
+        })
+        .filter(Boolean);
+      setRemoteSearchResults(insideDistrict);
+      if (!insideDistrict.length && localSearchOptions.length === 0) {
+        setStatus(`No locations found inside ${canonicalActiveDistrict} for "${query}"`);
+      }
+    } catch (err) {
+      if (err?.name !== "AbortError") {
+        setRemoteSearchResults([]);
+      }
+    } finally {
+      setRemoteSearchLoading(false);
+    }
+  }, [locationQuery, canonicalActiveDistrict, authoritativeDistrictGeometry, radius, radiusKm, localSearchOptions.length]);
+
+  const handleSelectSearchEntry = useCallback(
+    async (entry) => {
+      if (!entry || !Number.isFinite(entry.lat) || !Number.isFinite(entry.lng)) return;
+      setLocationMenuOpen(false);
+      setLocationQuery(entry.label);
+      if (leafletMap.current && mapAliveRef.current) {
+        leafletMap.current.setView([entry.lat, entry.lng], 12, { animate: true });
+      }
+      const targetRadius = entry.radiusKm || radius || radiusKm || 5;
+      await handleRadiusAt(entry.lat, entry.lng, targetRadius, {
+        name: entry.label,
+        city: entry.city || canonicalActiveDistrict,
+        code: entry.code || "",
+        pincode: entry.pincode || "",
+        skipReverseGeocode: true,
+      });
     },
-    [districtSubzones, districtCities, canonicalActiveDistrict, radiusKm, handleRadiusAt, onCitySelect]
+    [radius, radiusKm, handleRadiusAt, canonicalActiveDistrict]
   );
 
   useEffect(() => {
@@ -1081,15 +1289,15 @@ export default function ZoneMap({
       const { lat, lng } = e.latlng;
       updateGeocode(lat, lng);
       if (drawMode) {
-        if (activeDistrictRing && activeDistrictRing.length >= 3) {
-          if (!isPointInPolygon([lng, lat], activeDistrictRing)) {
-            const snapped = getClosestPointOnRing([lng, lat], activeDistrictRing);
-            setDraftPoints((prev) => [...prev, [snapped[1], snapped[0]]]);
-            setStatus(`📍 Snapped to ${canonicalActiveDistrict} border (boundary constrained)`);
-            return;
-          }
+        const clamped = clampPointToDistrictGeometry(
+          [lng, lat],
+          authoritativeDistrictGeometry,
+          activeDistrictRing
+        );
+        setDraftPoints((prev) => [...prev, [clamped.lngLat[1], clamped.lngLat[0]]]);
+        if (clamped.snapped) {
+          setStatus(`📍 Snapped to ${canonicalActiveDistrict} border (boundary constrained)`);
         }
-        setDraftPoints((prev) => [...prev, [lat, lng]]);
       } else {
         handleRadiusAt(lat, lng, radius);
       }
@@ -1098,7 +1306,7 @@ export default function ZoneMap({
     return () => {
       map.off("click", onClick);
     };
-  }, [editable, drawMode, radius, handleRadiusAt, activeDistrictRing, canonicalActiveDistrict, updateGeocode]);
+  }, [editable, drawMode, radius, handleRadiusAt, authoritativeDistrictGeometry, activeDistrictRing, canonicalActiveDistrict, updateGeocode]);
 
   // ---- render layers ----
   useEffect(() => {
@@ -1115,31 +1323,65 @@ export default function ZoneMap({
     // boundary (editable polygon)
     if (layers.boundary && parsedPolygon) {
       try {
+        const previewAreaSqKm = estimatePolygonAreaSqKm(parsedPolygon);
         const layer = L.geoJSON(parsedPolygon, {
           style: {
-            color: validation.valid ? "#10b981" : "#DC2626",
+            color: validation.valid ? draftZoneColor.border : "#DC2626",
             weight: 3.5,
-            fillColor: validation.valid ? "#34d399" : "#FCA5A5",
-            fillOpacity: 0.45,
+            fillColor: validation.valid ? draftZoneColor.fill : "#FCA5A5",
+            fillOpacity: validation.valid ? 0.42 : 0.45,
             dashArray: null,
           },
         });
-        layer.bindTooltip(`📍 <b>${districtName || cityName || "Boundary"}</b><br/>${validation.reason}`, { sticky: true });
+        layer.bindTooltip(
+          `📍 <b>${districtName || cityName || "New Zone Coverage"}</b>${
+            previewAreaSqKm ? ` · ${previewAreaSqKm} km²` : ""
+          }<br/>${validation.reason}`,
+          { sticky: true }
+        );
         layer.addTo(g.boundary);
         if (layer.getBounds().isValid()) bounds.extend(layer.getBounds());
-        // draggable vertex markers in draw mode
+        if (liveOverlap.hasOverlap && liveOverlap.overlapHighlightGeoJSON) {
+          try {
+            const overlapLayer = L.geoJSON(liveOverlap.overlapHighlightGeoJSON, {
+              interactive: false,
+              style: {
+                color: "#c084fc",
+                weight: 2,
+                fillColor: "#a855f7",
+                fillOpacity: 0.14,
+                dashArray: "5,4",
+              },
+            });
+            overlapLayer.addTo(g.boundary);
+          } catch {
+            /* ignore */
+          }
+        }
+        // draggable vertex markers in draw mode — strictly stay inside district boundary
         if (editable && drawMode) {
           const ring = parsedPolygon.coordinates[0].slice(0, -1); // [lng,lat]
           ring.forEach(([lng, lat], idx) => {
             const m = L.marker([lat, lng], { draggable: true, icon: vertexIcon(false) });
             m.on("dragend", () => {
               const p = m.getLatLng();
-              const next = parsedPolygon.coordinates[0].map((pt, i) =>
-                i === idx ? [p.lng, p.lat] : pt
+              const clamped = clampPointToDistrictGeometry(
+                [p.lng, p.lat],
+                authoritativeDistrictGeometry,
+                activeDistrictRing
               );
-              // keep closure
-              if (idx === 0) next[next.length - 1] = [p.lng, p.lat];
-              mapCallbacksRef.current.emitPolygon({ type: "Polygon", coordinates: [next, ...parsedPolygon.coordinates.slice(1)] });
+              const next = parsedPolygon.coordinates[0].map((pt, i) =>
+                i === idx ? clamped.lngLat : pt
+              );
+              if (idx === 0) next[next.length - 1] = clamped.lngLat;
+              const rawUpdated = { type: "Polygon", coordinates: [next, ...parsedPolygon.coordinates.slice(1)] };
+              const clippedUpdated = authoritativeDistrictGeometry
+                ? clipPolygonToDistrict(rawUpdated, authoritativeDistrictGeometry, clamped.lngLat) || rawUpdated
+                : rawUpdated;
+              mapCallbacksRef.current.emitPolygon(clippedUpdated);
+              if (clamped.snapped) {
+                setStatus(`📍 Border clamped strictly inside ${canonicalActiveDistrict || "district"}`);
+              }
             });
             m.addTo(g.boundary);
             vertexMarkers.current.push(m);
@@ -1177,29 +1419,29 @@ export default function ZoneMap({
       zonesToRender.forEach((z, idx) => {
         if (!z?.polygon?.coordinates) return;
         const zoneKey = String(getZoneId(z) || z.name || "");
-        const isConflict = conflictKeys.has(zoneKey);
+        const isShared = conflictKeys.has(zoneKey);
         const sel = selectedZoneId && String(getZoneId(z)) === String(selectedZoneId);
         const isActive = z.active !== false;
         const colorPair =
           zoneColorAssignments.get(zoneKey) ||
           ZONE_COLOR_PALETTE[hashZoneKey(zoneKey || idx) % ZONE_COLOR_PALETTE.length];
-        const strokeColor = isConflict ? "#ef4444" : sel ? "#f59e0b" : isActive ? colorPair.border : "#64748b";
-        const fillColor = isConflict ? "#ef4444" : sel ? "#fbbf24" : isActive ? colorPair.fill : "#475569";
+        const strokeColor = sel ? "#ffffff" : isActive ? colorPair.border : "#64748b";
+        const fillColor = isActive ? colorPair.fill : "#475569";
         try {
           const layer = L.geoJSON(z.polygon, {
             style: {
               color: strokeColor,
-              weight: isConflict ? 3.5 : sel ? 3.5 : 2.5,
+              weight: sel ? 3.5 : isShared ? 3.0 : 2.2,
               fillColor: fillColor,
-              fillOpacity: isConflict ? 0.35 : sel ? 0.55 : isActive ? 0.45 : 0.15,
-              dashArray: isConflict ? "7,4" : isActive ? null : "3,3",
+              fillOpacity: sel ? 0.55 : isShared ? 0.36 : isActive ? 0.38 : 0.15,
+              dashArray: isShared ? "6,3" : isActive ? null : "3,3",
             },
           });
           layer.bindTooltip(
             `<div style="font-family:inherit;font-size:12px;padding:3px 5px;">` +
-            `<div style="font-weight:700;color:${isConflict ? "#ef4444" : colorPair.fill};">📍 ${z.name || "Zone"} ${z.zoneCode ? `(${z.zoneCode})` : ""}</div>` +
-            `<div style="font-size:10px;color:${isConflict ? "#fca5a5" : "#94a3b8"};margin-top:2px;">${
-              isConflict ? "⚠️ Conflicts with the boundary being drawn" : isActive ? "Active Service Zone 🟢" : "Inactive ⚪"
+            `<div style="font-weight:700;color:${colorPair.fill};">📍 ${z.name || "Zone"} ${z.zoneCode ? `(${z.zoneCode})` : ""}</div>` +
+            `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">${
+              isShared ? "✓ Shared coverage area (Overlap allowed)" : isActive ? "Active Service Zone 🟢" : "Inactive ⚪"
             }</div>` +
             `</div>`,
             { sticky: true, className: "custom-zone-tooltip" }
@@ -1339,7 +1581,7 @@ export default function ZoneMap({
           .addTo(g.customers);
       });
     }
-  }, [parsedPolygon, validation.valid, validation.reason, effectiveZones, cappedZones, zoneColorAssignments, technicians, customers, layers, center, cityName, districtName, selectedZoneId, editable, drawMode, draftPoints, mode, radiusKm, canonicalActiveDistrict, conflictZoneKeys]);
+  }, [parsedPolygon, validation.valid, validation.reason, liveOverlap, effectiveZones, cappedZones, zoneColorAssignments, draftZoneColor, authoritativeDistrictGeometry, activeDistrictRing, technicians, customers, layers, center, cityName, districtName, selectedZoneId, editable, drawMode, draftPoints, mode, radiusKm, canonicalActiveDistrict, conflictZoneKeys]);
 
   // ---- district overlay (single FeatureCollection layer) ----
   useEffect(() => {
@@ -1373,17 +1615,17 @@ export default function ZoneMap({
           selectedDistrictId &&
             effectiveDistricts.some(
               (d) =>
-                String(d._id) === String(selectedDistrictId) &&
-                (d.name?.toLowerCase() === lowerName || d.city?.toLowerCase() === lowerName)
+                String(d._id || d.id) === String(selectedDistrictId) &&
+                (normalizeDistrictKey(d.name) === lowerName || normalizeDistrictKey(d.city) === lowerName)
             )
         );
 
-      const backendMatch = effectiveDistricts.find(
-        (d) =>
-          d.name?.toLowerCase() === lowerName ||
-          d.city?.toLowerCase() === lowerName ||
-          d.code?.toLowerCase() === distCode.toLowerCase()
-      );
+      const backendMatch = findMatchingDistrictRecord(effectiveDistricts, {
+        name: distName,
+        code: distCode,
+      });
+      const boundaryAccuracy = backendMatch ? inspectDistrictBoundaryAccuracy(backendMatch) : null;
+      const isPartialCoverage = Boolean(boundaryAccuracy?.checked && boundaryAccuracy.needsSync);
       const isOperational = Boolean(
         backendMatch && backendMatch.active !== false && backendMatch.isActive !== false
       );
@@ -1396,19 +1638,29 @@ export default function ZoneMap({
         distCode,
         lowerName,
         backendMatch,
+        boundaryAccuracy,
+        isPartialCoverage,
         isCurrentSelected,
         isOperational,
         isConflict,
-        fillColor: isConflict ? "#ef4444" : isCurrentSelected || isOperational ? "#064e3b" : "#13253b",
+        fillColor: isConflict
+          ? "#ef4444"
+          : isPartialCoverage
+          ? "#0f5132"
+          : isCurrentSelected || isOperational
+          ? "#064e3b"
+          : "#13253b",
         strokeColor: isConflict
           ? "#ef4444"
+          : isPartialCoverage
+          ? "#f59e0b"
           : isCurrentSelected
           ? "#34d399"
           : isOperational
           ? "#10b981"
           : "rgba(56, 189, 248, 0.45)",
-        fillOpacity: isConflict ? 0.38 : isCurrentSelected ? 0.48 : isOperational ? 0.38 : 0.65,
-        weight: isConflict ? 3.5 : isCurrentSelected ? 3.0 : isOperational ? 2.0 : 1.4,
+        fillOpacity: isConflict ? 0.38 : isPartialCoverage ? 0.34 : isCurrentSelected ? 0.48 : isOperational ? 0.38 : 0.65,
+        weight: isConflict ? 3.5 : isCurrentSelected ? 3.0 : isPartialCoverage ? 2.4 : isOperational ? 2.0 : 1.4,
       };
     };
 
@@ -1422,13 +1674,22 @@ export default function ZoneMap({
             weight: visual.weight,
             fillColor: visual.fillColor,
             fillOpacity: visual.fillOpacity,
-            dashArray: visual.isConflict ? "7,4" : null,
+            dashArray: visual.isConflict ? "7,4" : visual.isPartialCoverage ? "6,4" : null,
             opacity: visual.isConflict || visual.isCurrentSelected ? 1.0 : 0.95,
           };
         },
         onEachFeature: (feature, geoLayer) => {
           const visual = visualFor(feature);
-          const { distName, distCode, backendMatch, isCurrentSelected, isOperational, isConflict } = visual;
+          const {
+            distName,
+            distCode,
+            backendMatch,
+            boundaryAccuracy,
+            isPartialCoverage,
+            isCurrentSelected,
+            isOperational,
+            isConflict,
+          } = visual;
           const centerCoord =
             feature.properties?.center ||
             (feature.properties?.lat && feature.properties?.lng
@@ -1444,14 +1705,31 @@ export default function ZoneMap({
                 <span>📍 ${distName}</span>
                 ${distCode ? `<span style="font-size: 10px; background: #1e293b; color: #94a3b8; padding: 1px 6px; border-radius: 4px; font-weight: 600;">${distCode}</span>` : ""}
               </div>
-              <div style="font-size: 11px; margin-top: 3px; font-weight: 600; color: ${isConflict ? "#fca5a5" : isCurrentSelected ? "#22d3ee" : isOperational ? "#34d399" : "#94a3b8"};">
-                ${isConflict ? "⚠️ Overlaps the boundary being created" : isCurrentSelected ? "🎯 Active Selected District" : isOperational ? "✓ Service Enabled" : "✕ Service Disabled"}
+              <div style="font-size: 11px; margin-top: 3px; font-weight: 600; color: ${isConflict ? "#fca5a5" : isPartialCoverage ? "#fbbf24" : isCurrentSelected ? "#22d3ee" : isOperational ? "#34d399" : "#94a3b8"};">
+                ${isConflict ? "⚠️ Overlaps the boundary being created" : isPartialCoverage ? `⚠️ Stored coverage is only ${boundaryAccuracy.coveragePercent}% of official district` : isCurrentSelected ? "🎯 Active Selected District" : isOperational ? "✓ Service Enabled" : "✕ Service Disabled"}
               </div>
               <div style="font-size: 10px; color: #38bdf8; margin-top: 3px;">
-                Click to focus district & inspect sub-zones
+                ${isPartialCoverage ? "Use Sync Official TN Boundaries to restore full district coverage" : "Click to focus district & inspect sub-zones"}
               </div>
             </div>
           `;
+
+          if (isPartialCoverage && boundaryAccuracy?.storedGeometry) {
+            try {
+              L.geoJSON(boundaryAccuracy.storedGeometry, {
+                interactive: false,
+                style: {
+                  color: "#fbbf24",
+                  weight: 2,
+                  fillColor: "#f59e0b",
+                  fillOpacity: 0.25,
+                  dashArray: "4,3",
+                },
+              }).addTo(g.districts);
+            } catch {
+              /* ignore invalid legacy box overlay */
+            }
+          }
 
           const isViewingThisDistrictDetail =
             canonicalActiveDistrict && canonicalActiveDistrict.toLowerCase() === visual.lowerName;
@@ -1464,6 +1742,8 @@ export default function ZoneMap({
           ) {
             const labelHtml = isConflict
               ? `<div class="district-name-badge default"><span>⚠️ ${distName}</span></div>`
+              : isPartialCoverage
+              ? `<div class="district-name-badge operational"><span>🟠 ${distName} (${boundaryAccuracy.coveragePercent}%)</span></div>`
               : isCurrentSelected
               ? `<div class="district-name-badge active-selected"><span>📍 ${distName}</span></div>`
               : isOperational
@@ -1520,7 +1800,7 @@ export default function ZoneMap({
                     weight: visual.weight,
                     fillColor: visual.fillColor,
                     fillOpacity: visual.fillOpacity,
-                    dashArray: isConflict ? "7,4" : null,
+                    dashArray: visual.isConflict ? "7,4" : visual.isPartialCoverage ? "6,4" : null,
                     opacity: isConflict ? 1.0 : 0.95,
                   });
                 }
@@ -1565,17 +1845,17 @@ export default function ZoneMap({
 
                 if (state.drawMode) {
                   const { lat, lng } = e.latlng;
-                  if (state.activeDistrictRing && state.activeDistrictRing.length >= 3) {
-                    if (!isPointInPolygon([lng, lat], state.activeDistrictRing)) {
-                      const snapped = getClosestPointOnRing([lng, lat], state.activeDistrictRing);
-                      setDraftPoints((prev) => [...prev, [snapped[1], snapped[0]]]);
-                      setStatus(
-                        `📍 Snapped to ${state.canonicalActiveDistrict || distName} border (boundary constrained)`
-                      );
-                      return;
-                    }
+                  const clamped = clampPointToDistrictGeometry(
+                    [lng, lat],
+                    state.authoritativeDistrictGeometry,
+                    state.activeDistrictRing
+                  );
+                  setDraftPoints((prev) => [...prev, [clamped.lngLat[1], clamped.lngLat[0]]]);
+                  if (clamped.snapped) {
+                    setStatus(
+                      `📍 Snapped to ${state.canonicalActiveDistrict || distName} border (boundary constrained)`
+                    );
                   }
-                  setDraftPoints((prev) => [...prev, [lat, lng]]);
                 } else if (state.mode === "radius" || state.allowRadiusSelect) {
                   callbacks.handleRadiusAt(e.latlng.lat, e.latlng.lng, state.radius || state.radiusKm || 5);
                 } else {
@@ -1690,9 +1970,10 @@ export default function ZoneMap({
       if (boundary && editable && !drawMode && mode !== "radius" && !allowRadiusSelect) {
         emitPolygon(boundary);
       }
-      const backendMatch = effectiveDistricts.find(
-        (x) => x.name?.toLowerCase() === distName.toLowerCase() || x.city?.toLowerCase() === distName.toLowerCase()
-      );
+      const backendMatch = findMatchingDistrictRecord(effectiveDistricts, {
+        name: distName,
+        code: d?.code || "",
+      });
       if (onSelectDistrict) {
         onSelectDistrict(
           backendMatch || {
@@ -1735,20 +2016,44 @@ export default function ZoneMap({
         const districtInput = geom.type === "MultiPolygon" ? geom.coordinates : [geom.coordinates];
         const clipped = polygonClipping.intersection(districtInput, [[[...ring]]]);
         if (clipped && clipped.length > 0) {
-          polygon = { type: "Polygon", coordinates: clipped[0] };
-          cutToDistrict = true;
+          const rawGeo = multiPolygonToGeoJSON(clipped);
+          const bestPoly = pickLargestPolygonPart(rawGeo, [draftPoints[0][1], draftPoints[0][0]]) || rawGeo;
+          if (bestPoly) {
+            polygon = microInsetPolygonInsideDistrict(bestPoly, authoritativeDistrictGeometry);
+            cutToDistrict = true;
+          }
         }
       } catch (err) {
         console.warn("polygonClipping finishDraft error:", err);
       }
     }
 
+    const areaSqKm = estimatePolygonAreaSqKm(polygon);
     emitPolygon(polygon);
-    setConflictZoneKeys([]);
     setDraftPoints([]);
+    const ringCoords = polygon.coordinates?.[0] || ring;
+    const centroid = calculatePolygonCentroid(ringCoords.slice(0, -1));
+    if (centroid && Number.isFinite(centroid[0])) {
+      setCenter(centroid);
+      const localSuggestion = suggestPlaceAtCoordinate(centroid[0], centroid[1]);
+      if (mapCallbacksRef.current?.onCitySelect) {
+        mapCallbacksRef.current.onCitySelect({
+          name: localSuggestion.suggestedName,
+          fullName: localSuggestion.suggestedName,
+          city: localSuggestion.suggestedCity,
+          code: localSuggestion.suggestedCode,
+          zoneCode: localSuggestion.suggestedCode,
+          lat: centroid[0],
+          lng: centroid[1],
+          areaSqKm,
+          cutToDistrict,
+          isAutoClick: true,
+        });
+      }
+    }
     setStatus(
-      `Polygon saved: ${polygon.coordinates?.[0]?.length - 1 || ring.length - 1} vertices${
-        cutToDistrict ? " (cut to district border)" : ""
+      `Polygon ready: ${ringCoords.length - 1} vertices • ${areaSqKm} km²${
+        cutToDistrict ? " (fitted inside district border)" : ""
       }.`
     );
   };
@@ -1771,60 +2076,152 @@ export default function ZoneMap({
           gap={2.5}
           flexWrap="wrap"
         >
-          {/* City & Zone Area Search within Separate District */}
-          {canonicalActiveDistrict && (districtSubzones.length > 0 || districtCities.length > 0) && (
-            <HStack spacing={1.5} flex={{ base: "1 1 100%", md: "1 1 250px" }} maxW="340px">
-              <Icon as={MdSearch} color="cyan.700" boxSize={4} />
-              <Select aria-label="Find a zone"
-                size="sm"
-                bg="#1e293b"
-                borderRadius="8px"
-                borderColor="cyan.500"
-                fontWeight="700"
-                color="white"
-                placeholder={
-                  (selectedCityName || cityName)
-                    ? `🔍 Zones in ${(selectedCityName || cityName).split("(")[0].trim()}...`
-                    : `🔍 Search City / Zone in ${canonicalActiveDistrict}...`
-                }
-                onChange={(e) => {
-                  handleSelectCityOrZone(e.target.value);
-                  e.target.value = "";
-                }}
-                _focus={{ borderColor: "cyan.400", boxShadow: "0 0 0 1px #06b6d4" }}
-              >
-                {districtSubzones.length > 0 && (
-                  <optgroup
-                    label={
-                      (selectedCityName || cityName)
-                        ? `⚡ ${(selectedCityName || cityName).split("(")[0].trim()} Zones (${districtSubzones.length})`
-                        : `⚡ ${canonicalActiveDistrict} Zone Areas (${districtSubzones.length})`
-                    }
-                  >
-                    {districtSubzones.map((sz) => (
-                      <option key={sz.id || sz.name} value={`zone:${sz.name}`} style={{ background: "#0f172a", color: "#38bdf8" }}>
-                        ⚡ Zone: {sz.name} ({sz.radius_km || 5} km)
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-                {districtCities.length > 0 && (
-                  <optgroup
-                    label={
-                      (selectedCityName || cityName)
-                        ? `📍 Selected City (${districtCities.length})`
-                        : `📍 ${canonicalActiveDistrict} Cities / Taluks (${districtCities.length})`
-                    }
-                  >
-                    {districtCities.map((c) => (
-                      <option key={c.name} value={`city:${c.name}`} style={{ background: "#0f172a", color: "#f8fafc" }}>
-                        📍 City: {c.name} {c.code ? `(${c.code})` : ""}
-                      </option>
-                    ))}
-                  </optgroup>
-                )}
-              </Select>
-            </HStack>
+          {/* Searchable Location Search inside Active District */}
+          {canonicalActiveDistrict && showSearch && (
+            <Box position="relative" flex={{ base: "1 1 100%", md: "1 1 280px" }} maxW="360px">
+              <HStack spacing={1.5}>
+                <InputGroup size="sm">
+                  <InputLeftElement pointerEvents="none">
+                    <Icon as={MdSearch} color="cyan.400" boxSize={4} />
+                  </InputLeftElement>
+                  <Input
+                    bg="#1e293b"
+                    borderRadius="8px"
+                    borderColor="cyan.500"
+                    color="white"
+                    fontWeight="600"
+                    fontSize="xs"
+                    placeholder={`Search location, pincode in ${canonicalActiveDistrict}...`}
+                    value={locationQuery}
+                    onFocus={() => setLocationMenuOpen(true)}
+                    onBlur={() => setTimeout(() => setLocationMenuOpen(false), 180)}
+                    onChange={(e) => {
+                      setLocationQuery(e.target.value);
+                      setLocationMenuOpen(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        if (localSearchOptions.length === 1 && remoteSearchResults.length === 0) {
+                          handleSelectSearchEntry(localSearchOptions[0]);
+                        } else {
+                          handleDistrictPlaceSearch();
+                        }
+                      } else if (e.key === "Escape") {
+                        setLocationMenuOpen(false);
+                      }
+                    }}
+                    _placeholder={{ color: "gray.400" }}
+                    _focus={{ borderColor: "cyan.400", boxShadow: "0 0 0 1px #06b6d4" }}
+                  />
+                  {locationQuery && (
+                    <InputRightElement>
+                      <IconButton
+                        size="xs"
+                        variant="ghost"
+                        colorScheme="cyan"
+                        aria-label="Clear search"
+                        icon={<MdClear />}
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          setLocationQuery("");
+                          setRemoteSearchResults([]);
+                        }}
+                      />
+                    </InputRightElement>
+                  )}
+                </InputGroup>
+                <Button
+                  size="sm"
+                  colorScheme="cyan"
+                  variant="solid"
+                  px={3}
+                  fontSize="xs"
+                  fontWeight="700"
+                  isLoading={remoteSearchLoading}
+                  isDisabled={!locationQuery.trim()}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    handleDistrictPlaceSearch();
+                  }}
+                >
+                  Find
+                </Button>
+              </HStack>
+
+              {locationMenuOpen && (localSearchOptions.length > 0 || remoteSearchResults.length > 0 || remoteSearchLoading) && (
+                <Box
+                  position="absolute"
+                  top="calc(100% + 4px)"
+                  left={0}
+                  right={0}
+                  bg="#0f172a"
+                  border="1px solid"
+                  borderColor="cyan.600"
+                  borderRadius="10px"
+                  boxShadow="0 12px 28px rgba(0,0,0,0.55)"
+                  maxH="270px"
+                  overflowY="auto"
+                  zIndex={1500}
+                  py={1}
+                >
+                  {remoteSearchResults.length > 0 && (
+                    <>
+                      <Text px={3} py={1} fontSize="10px" fontWeight="700" color="cyan.300" textTransform="uppercase">
+                        Map Places Inside {canonicalActiveDistrict}
+                      </Text>
+                      {remoteSearchResults.map((entry) => (
+                        <Box
+                          key={entry.key}
+                          px={3}
+                          py={1.5}
+                          cursor="pointer"
+                          _hover={{ bg: "rgba(6, 182, 212, 0.2)" }}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            handleSelectSearchEntry(entry);
+                          }}
+                        >
+                          <Text fontSize="xs" fontWeight="700" color="white" isTruncated>
+                            📍 {entry.label}
+                          </Text>
+                          <Text fontSize="10px" color="gray.400" isTruncated>
+                            {entry.subtitle}
+                          </Text>
+                        </Box>
+                      ))}
+                    </>
+                  )}
+                  {localSearchOptions.length > 0 && (
+                    <>
+                      <Text px={3} py={1} fontSize="10px" fontWeight="700" color="teal.300" textTransform="uppercase">
+                        {canonicalActiveDistrict} Towns &amp; Hubs ({localSearchOptions.length})
+                      </Text>
+                      {localSearchOptions.map((entry) => (
+                        <Box
+                          key={entry.key}
+                          px={3}
+                          py={1.5}
+                          cursor="pointer"
+                          _hover={{ bg: "rgba(20, 184, 166, 0.2)" }}
+                          onMouseDown={(e) => {
+                            e.preventDefault();
+                            handleSelectSearchEntry(entry);
+                          }}
+                        >
+                          <Text fontSize="xs" fontWeight="700" color="white" isTruncated>
+                            {entry.kind === "city" ? "🏙️" : "⚡"} {entry.label}
+                          </Text>
+                          <Text fontSize="10px" color="gray.400" isTruncated>
+                            {entry.subtitle}
+                          </Text>
+                        </Box>
+                      ))}
+                    </>
+                  )}
+                </Box>
+              )}
+            </Box>
           )}
 
           {/* District Switcher (Only shown when navigation controls are enabled) */}
@@ -1912,6 +2309,23 @@ export default function ZoneMap({
                   </ButtonGroup>
                 )}
 
+                {editable && liveOverlap.hasOverlap && (
+                  <Tooltip
+                    label={`Shares area with ${liveOverlap.conflictNames}. Overlapping zones inside the same district are allowed.`}
+                    hasArrow
+                  >
+                    <Badge colorScheme="purple" variant="solid" px={2.5} py={1} borderRadius="6px" fontSize="11px" fontWeight="700">
+                      ✓ Shared with {liveOverlap.overlappingZones.length} Zone{liveOverlap.overlappingZones.length > 1 ? "s" : ""} (Allowed)
+                    </Badge>
+                  </Tooltip>
+                )}
+
+                {editable && parsedPolygon && (
+                  <Badge colorScheme="blue" variant="subtle" px={2} py={1} borderRadius="6px" fontSize="10px" fontWeight="700">
+                    📐 {estimatePolygonAreaSqKm(parsedPolygon)} km²
+                  </Badge>
+                )}
+
                 {/* Radius Kilometres Selection */}
                 {(!drawMode || !showDrawTools) && allowRadiusSelect && (
                   <HStack spacing={1.5} align="center" flexWrap="wrap">
@@ -1975,7 +2389,6 @@ export default function ZoneMap({
                     colorScheme="red"
                     onClick={() => {
                       emitPolygon(null);
-                      setConflictZoneKeys([]);
                       setStatus("Boundary cleared.");
                     }}
                   >

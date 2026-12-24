@@ -805,8 +805,8 @@ export const TAMIL_NADU_CITIES = [
     "name": "Chennai North",
     "code": "MAA-N",
     "district": "Chennai",
-    "lat": 13.13,
-    "lng": 80.25
+    "lat": 13.122,
+    "lng": 80.265
   },
   {
     "name": "Chennai South",
@@ -833,8 +833,8 @@ export const TAMIL_NADU_CITIES = [
     "name": "Guindy",
     "code": "GNY",
     "district": "Chennai",
-    "lat": 13.0067,
-    "lng": 80.203
+    "lat": 13.0113,
+    "lng": 80.206
   },
   {
     "name": "Velachery",
@@ -21556,8 +21556,8 @@ const buildPresetPlusCode = (lat, lon) => {
 // the pin, radius preview, and saved zone all agree with the district border.
 const PRESET_CENTER_OVERRIDES = {
   "Guindy / Alandur": { lat: 13.0113, lng: 80.206 },
-  "Madathukulam Canals": { lat: 10.59141, lng: 77.38556 },
-  "Paramathi Velur Cauvery": { lat: 11.08633, lng: 78.03466 },
+  "Madathukulam Canals": { lat: 10.595, lng: 77.381 },
+  "Paramathi Velur Cauvery": { lat: 11.095, lng: 78.025 },
 };
 
 const buildNormalizedSubzones = () => {
@@ -21739,6 +21739,33 @@ export function isPointInPolygon(pt, ring) {
     if (intersect) inside = !inside;
   }
   return inside;
+}
+
+/**
+ * Checks whether [lng, lat] lies inside a GeoJSON Polygon or MultiPolygon,
+ * respecting both secondary components and interior hole rings (rings[1...]).
+ */
+export function isPointInGeometry(pt, geometry) {
+  if (!geometry || !Array.isArray(geometry.coordinates)) return false;
+  const parts =
+    geometry.type === "Polygon"
+      ? [geometry.coordinates]
+      : geometry.type === "MultiPolygon"
+      ? geometry.coordinates
+      : [];
+  for (const rings of parts) {
+    if (!Array.isArray(rings) || !rings[0] || rings[0].length < 3) continue;
+    if (!isPointInPolygon(pt, rings[0])) continue;
+    let inHole = false;
+    for (let h = 1; h < rings.length; h++) {
+      if (Array.isArray(rings[h]) && rings[h].length >= 3 && isPointInPolygon(pt, rings[h])) {
+        inHole = true;
+        break;
+      }
+    }
+    if (!inHole) return true;
+  }
+  return false;
 }
 
 /**

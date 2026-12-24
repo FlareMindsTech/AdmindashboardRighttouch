@@ -326,7 +326,9 @@ export const geometriesIntersect = (geometryA, geometryB) => {
   const b = toMultiPolygonCoordinates(geometryB);
   if (!a || !b) return false;
   try {
-    return polygonClipping.intersection(a, b).length > 0;
+    return polygonClipping
+      .intersection(a, b)
+      .some((part) => polygonPartArea(part) > EPS);
   } catch {
     return false;
   }
@@ -486,6 +488,103 @@ export const clipPolygonAgainstZones = (polygon, zones = [], options = {}) => {
     compatible: offending.length === 0,
     failed,
   };
+};
+
+export const ZONE_COLOR_PALETTE = [
+  { border: "#059669", fill: "#10b981", name: "Emerald" },
+  { border: "#2563eb", fill: "#3b82f6", name: "Blue" },
+  { border: "#7c3aed", fill: "#8b5cf6", name: "Violet" },
+  { border: "#ea580c", fill: "#f97316", name: "Orange" },
+  { border: "#db2777", fill: "#ec4899", name: "Pink" },
+  { border: "#0891b2", fill: "#06b6d4", name: "Cyan" },
+  { border: "#ca8a04", fill: "#eab308", name: "Amber" },
+  { border: "#dc2626", fill: "#ef4444", name: "Red" },
+  { border: "#4f46e5", fill: "#6366f1", name: "Indigo" },
+  { border: "#0d9488", fill: "#14b8a6", name: "Teal" },
+  { border: "#65a30d", fill: "#84cc16", name: "Lime" },
+  { border: "#c026d3", fill: "#d946ef", name: "Fuchsia" },
+  { border: "#0f766e", fill: "#2dd4bf", name: "Turquoise" },
+  { border: "#b45309", fill: "#d97706", name: "Bronze" },
+  { border: "#1d4ed8", fill: "#60a5fa", name: "Sky" },
+  { border: "#be123c", fill: "#fb7185", name: "Rose" },
+];
+
+export const hashZoneKey = (value) => {
+  const input = String(value || "");
+  let hash = 0;
+  for (let i = 0; i < input.length; i += 1) {
+    hash = (hash * 31 + input.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash);
+};
+
+/**
+ * Assigns maximally distinct colors across zones in the same view/district,
+ * preferring unused palette hues first and then avoiding same-color overlap.
+ */
+export const assignDistinctZoneColors = (zones = []) => {
+  const assignments = new Map();
+  const assigned = [];
+  const usedPaletteIndices = new Set();
+  const sortedZones = [...(Array.isArray(zones) ? zones : [])].sort((a, b) => {
+    const aKey = String(getZoneId(a) || a?.zoneCode || a?.name || "");
+    const bKey = String(getZoneId(b) || b?.zoneCode || b?.name || "");
+    return aKey.localeCompare(bKey);
+  });
+
+  for (const zone of sortedZones) {
+    const zoneKey = String(getZoneId(zone) || zone?.zoneCode || zone?.name || "");
+    if (!zoneKey) continue;
+    const zonePolygon = getZonePolygon(zone);
+    let chosenIndex = hashZoneKey(zoneKey) % ZONE_COLOR_PALETTE.length;
+
+    if (usedPaletteIndices.size < ZONE_COLOR_PALETTE.length) {
+      let step = 0;
+      while (step < ZONE_COLOR_PALETTE.length && usedPaletteIndices.has(chosenIndex)) {
+        chosenIndex = (chosenIndex + 1) % ZONE_COLOR_PALETTE.length;
+        step += 1;
+      }
+      usedPaletteIndices.add(chosenIndex);
+    } else {
+      let attempts = 0;
+      while (attempts < ZONE_COLOR_PALETTE.length) {
+        let collides = false;
+        for (const entry of assigned) {
+          if (
+            entry.index === chosenIndex &&
+            entry.polygon &&
+            zonePolygon &&
+            geometriesIntersect(entry.polygon, zonePolygon)
+          ) {
+            collides = true;
+            break;
+          }
+        }
+        if (!collides) break;
+        chosenIndex = (chosenIndex + 1) % ZONE_COLOR_PALETTE.length;
+        attempts += 1;
+      }
+    }
+
+    assignments.set(zoneKey, ZONE_COLOR_PALETTE[chosenIndex]);
+    assigned.push({ index: chosenIndex, polygon: zonePolygon });
+  }
+  return assignments;
+};
+
+export const pickNextDistinctZoneColor = (assignments = new Map()) => {
+  const usedColors = new Set(Array.from(assignments.values()).map((c) => c?.fill));
+  return ZONE_COLOR_PALETTE.find((entry) => !usedColors.has(entry.fill)) || ZONE_COLOR_PALETTE[2];
+};
+
+export const estimatePolygonAreaSqKm = (geometry) => {
+  const degArea = geometryArea(geometry);
+  if (!degArea) return 0;
+  const bbox = bboxOfPolygon(geometry);
+  const midLat = bbox ? (bbox[1] + bbox[3]) / 2 : 11.0;
+  const kmPerDegLat = 110.574;
+  const kmPerDegLng = 111.32 * Math.cos((midLat * Math.PI) / 180);
+  return +(degArea * kmPerDegLat * kmPerDegLng).toFixed(2);
 };
 
 export const findZoneByName = (zones = [], name = "") => {

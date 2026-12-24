@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import {
   Box,
   Flex,
@@ -21,6 +21,8 @@ import {
   MdApartment,
   MdArrowBack,
   MdCheckCircle,
+  MdContentCut,
+  MdOpenInNew,
   MdWarning,
   MdErrorOutline,
   MdClear,
@@ -32,6 +34,7 @@ import ZoneMap from "components/Map/ZoneMap";
 import {
   TAMIL_NADU_DISTRICTS,
   findTnDistrict,
+  findTnDistrictForRecord,
   getTnDistrictBoundary,
 } from "data/tamilNaduLocations";
 import {
@@ -39,7 +42,16 @@ import {
   updateDistrict,
   getDistrictById,
   getAllDistricts,
+  syncOfficialDistrictBoundaries,
 } from "views/utils/axiosInstance";
+import {
+  buildDistrictPolygonDecision,
+  evaluateDistrictOverlap,
+  getDistrictLabel,
+  inspectDistrictBoundaryAccuracy,
+  parseGeozoneApiError,
+  trimDistrictOverlapPolygon,
+} from "views/utils/geozonePolicy";
 
 import { getErrorMessage } from "errors/normalizeError";
 const BRAND = "#008080";
@@ -64,6 +76,7 @@ export default function CreateDistrictPage({ isEditing: isEditingProp }) {
 
   const [isLoading, setIsLoading] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSyncingAll, setIsSyncingAll] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   const [existingDistricts, setExistingDistricts] = useState([]);
 
@@ -166,6 +179,169 @@ export default function CreateDistrictPage({ isEditing: isEditingProp }) {
     }));
   };
 
+  const configuredByTnName = useMemo(() => {
+    const map = new Map();
+    (existingDistricts || []).forEach((dist) => {
+      if (isEditing && districtId && String(dist?._id || dist?.id || "") === String(districtId)) {
+        return;
+      }
+      const tn = findTnDistrictForRecord(dist);
+      if (tn?.name && !map.has(tn.name.toLowerCase())) {
+        map.set(tn.name.toLowerCase(), dist);
+      }
+    });
+    return map;
+  }, [existingDistricts, isEditing, districtId]);
+
+  const stateBoundaryAudit = useMemo(() => {
+    const mismatched = [];
+    for (const dist of existingDistricts || []) {
+      const accuracy = inspectDistrictBoundaryAccuracy(dist);
+      if (accuracy.checked && accuracy.needsSync && accuracy.officialGeometry) {
+        mismatched.push({ district: dist, accuracy });
+      }
+    }
+    const missingTnDistricts = TAMIL_NADU_DISTRICTS.filter((d) => {
+      const lower = d.name.toLowerCase();
+      return !(existingDistricts || []).some(
+        (rec) => findTnDistrictForRecord(rec)?.name?.toLowerCase() === lower
+      );
+    });
+    return { mismatched, missingTnDistricts };
+  }, [existingDistricts]);
+
+  const refreshExistingDistricts = async () => {
+    const res = await getAllDistricts();
+    const list = Array.isArray(res) ? res : res?.data || res?.result || [];
+    setExistingDistricts(list);
+    return list;
+  };
+
+  const handleSyncOfficialBoundaries = async (entriesToSync = null) => {
+    const targets = Array.isArray(entriesToSync) ? entriesToSync : stateBoundaryAudit.mismatched;
+    if (!targets.length) return;
+    try {
+      setIsSyncingAll(true);
+      const payloadDistricts = targets.map(({ district: dist, accuracy }) => ({
+        id: dist._id || dist.id,
+        name: dist.name || accuracy.tnDistrict?.name,
+        city: dist.city || accuracy.tnDistrict?.capital || accuracy.tnDistrict?.name,
+        code: dist.code || accuracy.tnDistrict?.code,
+        state: dist.state || "Tamil Nadu",
+        country: dist.country || "India",
+        polygon: accuracy.officialGeometry,
+      }));
+      const res = await syncOfficialDistrictBoundaries({
+        districts: payloadDistricts,
+        createMissing: false,
+      });
+      await refreshExistingDistricts();
+      if (districtTnName) {
+        const syncedSelf = payloadDistricts.find(
+          (p) =>
+            (p.name || "").toLowerCase().includes(districtTnName.toLowerCase()) ||
+            (isEditing && districtId && String(p.id) === String(districtId))
+        );
+        if (syncedSelf?.polygon) {
+          setFormData((prev) => ({
+            ...prev,
+            polygonCoordinates: JSON.stringify(syncedSelf.polygon, null, 2),
+          }));
+        }
+      }
+      toast({
+        title: "Tamil Nadu Boundaries Synced",
+        description: `Updated ${res?.result?.updatedCount ?? payloadDistricts.length} district(s) to official Tamil Nadu boundaries.`,
+        status: "success",
+        duration: 3500,
+        isClosable: true,
+      });
+    } catch (err) {
+      toast({
+        title: "Boundary Sync Failed",
+        description: parseGeozoneApiError(err)?.message || getErrorMessage(err, "Could not sync boundaries."),
+        status: "error",
+        duration: 4000,
+        isClosable: true,
+      });
+    } finally {
+      setIsSyncingAll(false);
+    }
+  };
+
+  const parsedPolygon = useMemo(() => {
+    if (formData.polygonCoordinates) {
+      try {
+        return JSON.parse(formData.polygonCoordinates);
+      } catch {
+        return null;
+      }
+    }
+    return districtTnName ? getTnDistrictBoundary(districtTnName) : null;
+  }, [formData.polygonCoordinates, districtTnName]);
+
+  const districtDecision = useMemo(() => {
+    if (!parsedPolygon) {
+      return {
+        isValid: false,
+        conflictNames: [],
+        error: "",
+        overlapRatio: 0,
+        existingMatch: null,
+      };
+    }
+    const decision = buildDistrictPolygonDecision(
+      parsedPolygon,
+      existingDistricts,
+      isEditing ? districtId : null,
+      districtTnName
+    );
+    const overlap = evaluateDistrictOverlap(
+      parsedPolygon,
+      existingDistricts,
+      isEditing ? districtId : null
+    );
+    const existingMatch = districtTnName
+      ? configuredByTnName.get(districtTnName.toLowerCase()) || null
+      : null;
+    return {
+      ...decision,
+      overlapRatio: overlap.overlapRatio || 0,
+      existingMatch,
+    };
+  }, [parsedPolygon, existingDistricts, isEditing, districtId, districtTnName, configuredByTnName]);
+
+  const handleTrimDistrictOverlap = () => {
+    if (!parsedPolygon) return;
+    const trimmed = trimDistrictOverlapPolygon(
+      parsedPolygon,
+      existingDistricts,
+      isEditing ? districtId : null
+    );
+    if (!trimmed) {
+      toast({
+        title: "Cannot Trim Overlap",
+        description: "Existing districts cover this entire boundary. Select another district.",
+        status: "warning",
+        duration: 3500,
+        isClosable: true,
+      });
+      return;
+    }
+    setFormData((prev) => ({
+      ...prev,
+      polygonCoordinates: JSON.stringify(trimmed, null, 2),
+    }));
+    setErrorMessage("");
+    toast({
+      title: "Overlapping Border Trimmed",
+      description: "Removed overlapping area so borders stay cleanly separated.",
+      status: "success",
+      duration: 2500,
+      isClosable: true,
+    });
+  };
+
   const handleSubmit = async () => {
     setErrorMessage("");
 
@@ -177,17 +353,20 @@ export default function CreateDistrictPage({ isEditing: isEditingProp }) {
       setErrorMessage("Please enter a Default City or Hub for this district.");
       return;
     }
-
-    let parsedPolygon = null;
-    if (formData.polygonCoordinates) {
-      try {
-        parsedPolygon = JSON.parse(formData.polygonCoordinates);
-      } catch {
-        setErrorMessage("Invalid polygon coordinates format.");
-        return;
-      }
-    } else if (districtTnName) {
-      parsedPolygon = getTnDistrictBoundary(districtTnName);
+    if (!parsedPolygon) {
+      setErrorMessage("Please select a district on the dropdown or map to set its boundary.");
+      return;
+    }
+    if (!districtDecision.isValid && districtDecision.error) {
+      setErrorMessage(districtDecision.error);
+      toast({
+        title: "District Conflict Detected",
+        description: districtDecision.error,
+        status: "warning",
+        duration: 4500,
+        isClosable: true,
+      });
+      return;
     }
 
     const payload = {
@@ -228,10 +407,12 @@ export default function CreateDistrictPage({ isEditing: isEditingProp }) {
       }
       navigate("/owner/city-zones");
     } catch (err) {
-      setErrorMessage(err.message || "Failed to save district. Please verify fields and try again.");
+      const parsed = parseGeozoneApiError(err);
+      const errMsg = parsed.message || getErrorMessage(err, "Failed to save district.");
+      setErrorMessage(errMsg);
       toast({
         title: "Save Failed",
-        description: getErrorMessage(err, "An error occurred while saving."),
+        description: errMsg,
         status: "error",
         duration: 4000,
         isClosable: true,
@@ -397,14 +578,17 @@ export default function CreateDistrictPage({ isEditing: isEditingProp }) {
                   cursor="pointer"
                 >
                   <option value="">-- Select from 38 TN Districts --</option>
-                  {TAMIL_NADU_DISTRICTS.map((d) => (
-                    <option key={d.name} value={d.name}>
-                      📍 {d.name} ({d.code || "TN"})
-                    </option>
-                  ))}
+                  {TAMIL_NADU_DISTRICTS.map((d) => {
+                    const alreadyCreated = configuredByTnName.has(d.name.toLowerCase());
+                    return (
+                      <option key={d.name} value={d.name}>
+                        {alreadyCreated ? `✓ ${d.name} (Already Created)` : `📍 ${d.name} (${d.code || "TN"})`}
+                      </option>
+                    );
+                  })}
                 </Select>
                 <Text fontSize="2xs" color="gray.500" mt={1.5} lineHeight="short">
-                  Selecting a district auto-loads the official Survey of India GeoJSON boundary.
+                  Each district must stay separate (no overlapping area between districts).
                 </Text>
               </FormControl>
 
@@ -498,30 +682,163 @@ export default function CreateDistrictPage({ isEditing: isEditingProp }) {
             </Flex>
           </Box>
 
-          {/* Boundary Status Banner */}
+          {/* Boundary & Overlap Status Card */}
           <Box
             p={4}
             borderRadius="14px"
-            bg={formData.polygonCoordinates ? "teal.50" : "orange.50"}
+            bg={
+              !parsedPolygon
+                ? "orange.50"
+                : !districtDecision.isValid
+                ? "red.50"
+                : "teal.50"
+            }
             border="1px solid"
-            borderColor={formData.polygonCoordinates ? "teal.300" : "orange.300"}
+            borderColor={
+              !parsedPolygon
+                ? "orange.300"
+                : !districtDecision.isValid
+                ? "red.300"
+                : "teal.300"
+            }
           >
-            <HStack spacing={2.5} align="center" mb={1}>
+            <HStack spacing={2.5} align="center" mb={1.5}>
               <Icon
-                as={formData.polygonCoordinates ? MdCheckCircle : MdWarning}
-                color={formData.polygonCoordinates ? "teal.600" : "orange.600"}
+                as={
+                  !parsedPolygon
+                    ? MdWarning
+                    : !districtDecision.isValid
+                    ? MdErrorOutline
+                    : MdCheckCircle
+                }
+                color={
+                  !parsedPolygon
+                    ? "orange.600"
+                    : !districtDecision.isValid
+                    ? "red.600"
+                    : "teal.600"
+                }
                 boxSize={5}
               />
-              <Text fontSize="sm" fontWeight="bold" color={formData.polygonCoordinates ? "teal.900" : "orange.900"}>
-                {formData.polygonCoordinates ? "Official SOI Boundary Active" : "Boundary Missing"}
+              <Text
+                fontSize="sm"
+                fontWeight="bold"
+                color={
+                  !parsedPolygon
+                    ? "orange.900"
+                    : !districtDecision.isValid
+                    ? "red.900"
+                    : "teal.900"
+                }
+              >
+                {!parsedPolygon
+                  ? "Select a District Boundary"
+                  : districtDecision.existingMatch
+                  ? "District Already Exists"
+                  : districtDecision.conflictNames?.length > 0
+                  ? `Overlaps ${districtDecision.conflictNames.join(", ")}`
+                  : "Boundary Ready · Zero Overlap"}
               </Text>
             </HStack>
-            <Text fontSize="xs" color={formData.polygonCoordinates ? "teal.800" : "orange.800"}>
-              {formData.polygonCoordinates
-                ? "Official Survey of India revenue boundary geofence is loaded and ready for dispatch."
-                : "Select a Tamil Nadu district from the dropdown or click on the map to load its official boundary."}
+
+            <Text
+              fontSize="xs"
+              color={
+                !parsedPolygon
+                  ? "orange.800"
+                  : !districtDecision.isValid
+                  ? "red.800"
+                  : "teal.800"
+              }
+            >
+              {!parsedPolygon
+                ? "Pick a district from the list above or click directly on the map."
+                : districtDecision.existingMatch
+                ? `${getDistrictLabel(districtDecision.existingMatch)} is already configured. Open it to edit instead of creating a duplicate.`
+                : districtDecision.conflictNames?.length > 0
+                ? `District borders cannot share interior coverage (${Math.round(
+                    (districtDecision.overlapRatio || 0) * 100
+                  )}% overlaps ${districtDecision.conflictNames.join(", ")}).`
+                : "Boundary sits cleanly alongside neighboring districts with zero overlap."}
             </Text>
+
+            {districtDecision.existingMatch && (
+              <HStack mt={3} spacing={2} flexWrap="wrap">
+                <Button
+                  size="xs"
+                  colorScheme="teal"
+                  rightIcon={<MdOpenInNew />}
+                  onClick={() =>
+                    navigate(`/owner/city-zones/edit-district/${districtDecision.existingMatch._id}`)
+                  }
+                >
+                  Open Existing District
+                </Button>
+                {(() => {
+                  const acc = inspectDistrictBoundaryAccuracy(districtDecision.existingMatch);
+                  if (!acc.checked || !acc.needsSync) return null;
+                  return (
+                    <Button
+                      size="xs"
+                      colorScheme="orange"
+                      isLoading={isSyncingAll}
+                      onClick={() =>
+                        handleSyncOfficialBoundaries([{ district: districtDecision.existingMatch, accuracy: acc }])
+                      }
+                    >
+                      Sync Official ({acc.coveragePercent}% in DB)
+                    </Button>
+                  );
+                })()}
+              </HStack>
+            )}
+
+            {!districtDecision.existingMatch && districtDecision.conflictNames?.length > 0 && (
+              <Button
+                mt={3}
+                size="xs"
+                colorScheme="red"
+                leftIcon={<MdContentCut />}
+                onClick={handleTrimDistrictOverlap}
+              >
+                Trim Overlapping Border
+              </Button>
+            )}
           </Box>
+
+          {stateBoundaryAudit.mismatched.length > 0 && (
+            <Box
+              p={4}
+              borderRadius="14px"
+              bg="orange.50"
+              border="1px solid"
+              borderColor="orange.300"
+            >
+              <HStack spacing={2} mb={1}>
+                <Icon as={MdWarning} color="orange.600" boxSize={4} />
+                <Text fontSize="xs" fontWeight="800" color="orange.900" textTransform="uppercase">
+                  Incomplete Saved Boundaries ({stateBoundaryAudit.mismatched.length})
+                </Text>
+              </HStack>
+              <Text fontSize="xs" color="orange.800" mb={2.5} lineHeight="short">
+                {stateBoundaryAudit.mismatched
+                  .map(
+                    ({ district, accuracy }) =>
+                      `${accuracy.tnDistrict?.name || district.name} (${accuracy.coveragePercent}%)`
+                  )
+                  .join(", ")}{" "}
+                currently cover less than the full Tamil Nadu official boundary in DB.
+              </Text>
+              <Button
+                size="xs"
+                colorScheme="orange"
+                isLoading={isSyncingAll}
+                onClick={() => handleSyncOfficialBoundaries()}
+              >
+                Sync {stateBoundaryAudit.mismatched.length} District(s) to Official TN Boundaries
+              </Button>
+            </Box>
+          )}
         </VStack>
 
         {/* Right Map Column */}
@@ -552,6 +869,7 @@ export default function CreateDistrictPage({ isEditing: isEditingProp }) {
             showNavControls={false}
             districts={existingDistricts}
             allDistricts={existingDistricts}
+            conflictDistrictNames={districtDecision.conflictNames || []}
             onlyTamilNadu={true}
             onSelectDistrict={(dist) => {
               handleSelectTnDistrict(dist.name || dist.city);

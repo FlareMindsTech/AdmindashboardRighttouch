@@ -5194,6 +5194,62 @@ export const updateDistrict = async (districtId, districtData) => {
   }
 };
 
+export const syncOfficialDistrictBoundaries = async ({ districts = [], createMissing = false } = {}) => {
+  const token = getToken();
+  const response = await fetch(`${BASE_URL}/admin/districts/sync-official-boundaries`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ districts, createMissing }),
+  });
+  if (response.ok) {
+    return await response.json();
+  }
+  if (response.status !== 404 && response.status !== 405) {
+    throw await createApiError(response);
+  }
+
+  // Fallback for servers that do not expose the batch sync route yet: update each record via PUT.
+  const synced = [];
+  const failed = [];
+  for (const entry of districts) {
+    try {
+      if (entry.id) {
+        const res = await updateDistrict(entry.id, {
+          name: entry.name,
+          city: entry.city,
+          code: entry.code,
+          state: entry.state || "Tamil Nadu",
+          country: entry.country || "India",
+          polygon: entry.polygon,
+          officialBoundary: entry.polygon,
+        });
+        synced.push(res?.result || res?.data || entry);
+      } else if (createMissing && entry.polygon) {
+        const res = await createDistrict({
+          name: entry.name,
+          city: entry.city || entry.name,
+          code: entry.code,
+          state: entry.state || "Tamil Nadu",
+          country: entry.country || "India",
+          active: false,
+          isActive: false,
+          isRegistrationEnabled: false,
+          isJobEnabled: false,
+          polygon: entry.polygon,
+          officialBoundary: entry.polygon,
+        });
+        synced.push(res?.result || res?.data || entry);
+      }
+    } catch (err) {
+      failed.push({ name: entry.name, error: err?.message || "Sync failed" });
+    }
+  }
+  return {
+    success: failed.length === 0,
+    result: { updatedCount: synced.length, synced, failed },
+  };
+};
+
 export const toggleDistrictStatus = async (districtId, active) => {
   try {
     const token = getToken();
